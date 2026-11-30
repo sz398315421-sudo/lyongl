@@ -47,7 +47,7 @@ function createControls(settings,onChange,onPause,onReset){
 }
 
 export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=()=>{},requestFrame=callback=>requestAnimationFrame(callback),cancelFrame=id=>cancelAnimationFrame(id)}={}){
- const simulation=createTrafficSimulation({settings}),fleet=createTrafficVehicles(world.scene,{retain:id=>world.retainVehicle?.(id)||(()=>{})});
+ const simulation=createTrafficSimulation({settings}),fleet=createTrafficVehicles(world.scene);
  let scene=null,ready=false,interactive=false,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,last=null,key=null,context=null,lastAudit=-1,exporting=false,syncKey='';
  const cancel=()=>{if(frame)cancelFrame(frame);frame=0;last=null;};
  const supported=()=>trafficScenes.includes(scene);
@@ -58,7 +58,7 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
   context=world.state?trafficContext(world):null;
   const next=context?JSON.stringify([world.state.id,context.centers,world.state.roadworks,context.y]):null;
   if(next!==key){key=next;simulation.reset(context);audit();}else if(context)simulation.updateContext(context);
-  fleet.group.visible=!!context&&ready&&simulation.settings.enabled&&fleet.ready(world.car.userData.vehicleSpec?.id);
+  fleet.group.visible=!!context&&ready&&simulation.settings.enabled&&fleet.ready();
   if(context)fleet.update(simulation.cars,context.y);
  }
  function audit(){const value=snapshot();onAudit(value);controlsSync();}
@@ -80,9 +80,9 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
   simulation.configure(patch);controls.values(simulation.settings);onSettingsChange(simulation.settings);redraw();
  },()=>{paused=!paused;redraw();},()=>{simulation.reset(context);redraw();});
  controls.values(simulation.settings);
- const api={group:fleet.group,externalAnimation:false,syncWorld,snapshot,
-  setModels(models,egoId){fleet.setModels(models,egoId);syncWorld();audit();},
-  modelsReady:egoId=>fleet.ready(egoId),
+ const api={group:fleet.group,contact:fleet.contact,externalAnimation:false,syncWorld,snapshot,
+  setModel(model){fleet.setModels([model]);syncWorld();audit();},
+  modelReady:()=>fleet.ready(),
   sync(nextScene,nextReady,{interactive:nextInteractive=nextReady}={}){
    const wasVisible=fleet.group.visible;scene=nextScene;ready=nextReady;interactive=nextInteractive;syncWorld();controlsSync();schedule();
    const nextKey=JSON.stringify([scene,ready,key,simulation.cars.length]);if(syncKey!==nextKey){syncKey=nextKey;audit();}

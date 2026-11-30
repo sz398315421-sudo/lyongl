@@ -3,11 +3,11 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {clayVehicleCatalog} from './clay-vehicle-catalog.js';
 
 const shapes={
- sedan:{width:.91,lift:0,roofHeight:1.43,rearRoof:.73,tire:.322,paint:'#d0d9e1'},
- hatchback:{width:.94,lift:.075,roofHeight:1.57,rearRoof:.79,tire:.34,paint:'#d7dde2'},
- suv:{width:.98,lift:.135,roofHeight:1.68,rearRoof:.83,tire:.362,paint:'#cad4dc'}
+ sedan:{width:.91,lift:0,roofHeight:1.43,rearRoof:.73,tire:.322,paint:'#a8b3bd'},
+ hatchback:{width:.94,lift:.075,roofHeight:1.57,rearRoof:.79,tire:.34,paint:'#b7bdc3'},
+ suv:{width:.98,lift:.135,roofHeight:1.68,rearRoof:.83,tire:.362,paint:'#9ba8b5'}
 };
-const glass=new THREE.Color('#93a5b3'),trim=new THREE.Color('#a5b1bb');
+const glass=new THREE.Color('#637585'),trim=new THREE.Color('#626e79');
 const {lerp,smoothstep}=THREE.MathUtils;
 
 function section(profile,t){
@@ -60,7 +60,7 @@ function solid(geometry,color){
 
 function buildModel(spec,finish){
  const {width,lift,roofHeight,rearRoof,tire,paint:bodyColor}=shapes[spec.id];
- const paint=new THREE.Color(bodyColor),lower=paint.clone().lerp(trim,.26),length=spec.length;
+ const paint=new THREE.Color(bodyColor),lower=paint.clone().lerp(trim,.42),length=spec.length;
  const frontAxle=.205,rearAxle=.785,parts=[];
  const bodyProfile=[
   [0,.70,.62],[.016,.85,.67],[.06,.96,.73],[.15,1,.78],[.27,1,.85],
@@ -108,13 +108,14 @@ function buildModel(spec,finish){
  for(const side of [-1,1]){
   for(const axle of [frontAxle,rearAxle]){
    const z=(axle-.5)*length,y=tire+.012;
-   parts.push(solid(new THREE.CylinderGeometry(tire,tire,.208,24).rotateZ(Math.PI/2).translate(side*(width-.081),y,z),'#808c98'));
-   parts.push(solid(new THREE.CylinderGeometry(tire*.69,tire*.69,.018,24).rotateZ(Math.PI/2).translate(side*(width+.028),y,z),'#aebbc7'));
+   parts.push(solid(new THREE.CylinderGeometry(tire,tire,.208,24).rotateZ(Math.PI/2).translate(side*(width-.081),y,z),'#4f5862'));
+   parts.push(solid(new THREE.CylinderGeometry(tire*.69,tire*.69,.018,24).rotateZ(Math.PI/2).translate(side*(width+.028),y,z),'#84919d'));
+   parts.push(solid(new THREE.CylinderGeometry(tire*.22,tire*.22,.023,12).rotateZ(Math.PI/2).translate(side*(width+.034),y,z),'#a4afb9'));
   }
   for(const direction of [-1,1]){
-   const lens=new THREE.SphereGeometry(1,10,6).scale(.15,.037,.048)
+   const lens=new THREE.SphereGeometry(1,10,6).scale(.18,.028,.048)
     .translate(side*width*.56,.607+lift,direction*(length/2-.014));
-   parts.push(solid(lens,direction<0?'#dee8f1':'#b4a9ad'));
+   parts.push(solid(lens,direction<0?'#d5dee5':'#94636c'));
   }
  }
  const geometry=mergeGeometries(parts);
@@ -127,8 +128,8 @@ function buildModel(spec,finish){
 
 export function loadClayModels(){
  const finish=new THREE.MeshPhysicalMaterial({
-  name:'Satin gray traffic exterior',vertexColors:true,roughness:.48,metalness:.05,
-  clearcoat:.22,clearcoatRoughness:.42
+  name:'Satin gray traffic exterior',vertexColors:true,roughness:.56,metalness:.05,
+  clearcoat:.18,clearcoatRoughness:.38
  });
  return clayVehicleCatalog.map(spec=>buildModel(spec,finish));
 }

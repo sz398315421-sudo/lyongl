@@ -66,7 +66,7 @@ function refreshScene(){
   const snapshot=clone(project),key=JSON.stringify([project.scene,project.time,project.buildings,project.trees,project.traffic,project.size]);
   if(key===sceneKey)return scenePreparation;
   sceneKey=key;$('scene-status').hidden=false;$('scene-status-copy').textContent='正在准备 3D 道路场景…';$('retry-scene').hidden=true;$('scene-canvas').dataset.ready='false';
-  if(!stagePromise)stagePromise=import('./scene-stage.bundle.mjs?v=2').then(module=>module.createHUDStage($('scene-canvas'))).then(value=>(stage=value)).catch(error=>{stagePromise=null;throw error;});
+  if(!stagePromise)stagePromise=import('./scene-stage.bundle.mjs?v=3').then(module=>module.createHUDStage($('scene-canvas'))).then(value=>(stage=value)).catch(error=>{stagePromise=null;throw error;});
   scenePreparation=sceneQueue.catch(()=>{}).then(async()=>{const active=await stagePromise;await active.configure(snapshot);if(key!==sceneKey)return;active.render();$('scene-status').hidden=true;draw();});
   sceneQueue=scenePreparation;scenePreparation.catch(()=>{if(key!==sceneKey)return;sceneKey='';$('scene-status-copy').textContent='3D 场景加载失败，请重试。';$('retry-scene').hidden=false;});
   return scenePreparation;

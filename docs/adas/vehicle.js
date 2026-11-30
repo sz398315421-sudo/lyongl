@@ -7,6 +7,7 @@ import {fetchAsset,takePrefetched} from './asset-request.js';
 import {decompressAsset} from './decompress-asset.js';
 import {neutralizePlate} from './vehicle-library/three/neutral-plate.js';
 import {prepareFrontGrilles} from './vehicle-library/three/grille-materials.js?v=grille-14';
+import {finishExteriorSurface} from './vehicle-library/three/exterior-finish.js';
 // Prepared exterior: fixed geometry/material edits are baked once for delivery.
 // Keep createSourceVehicle below as the reproducible source preparation step.
 export async function createVehicle({startup=false}={}){
@@ -18,10 +19,15 @@ export async function createVehicle({startup=false}={}){
  const root=gltf.scene.children[0];
  root.name='Ego vehicle';
  let frameIndex=0;
+ const finishedMaterials=new Set();
  root.traverse(o=>{if(!o.isMesh)return;const hull=frameHulls[frameIndex++];if(!startup&&hull?.name===o.name&&hull.count===o.geometry.attributes.position.count&&hull.indices?.length)o.geometry.userData.frameIndices=hull.indices;o.castShadow=true;o.receiveShadow=false;
   for(const m of (Array.isArray(o.material)?o.material:[o.material])){
    if(m.name==='license')neutralizePlate(m);
-   if(m.name==='body'){m.roughness=Math.max(m.roughness,.24);m.clearcoatRoughness=Math.max(m.clearcoatRoughness,.22);}
+   if(!finishedMaterials.has(m)){
+    const role=m.name==='body'?'paint':m.name==='tail_lens'?'tail-lens':m.name;
+    finishExteriorSurface(m,role);
+    finishedMaterials.add(m);
+   }
    if(m.name==='lights'){
    // Vertex color encodes the original rear/front separation. Unlike source
    // position thresholds, it remains valid after geometry quantization.

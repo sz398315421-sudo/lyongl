@@ -9,10 +9,15 @@ export async function createHUDStage(canvas){
   const models=await loadClayModels(),ego=models[0].root.clone(true);
   const world=await World.create(canvas,ego,{width:1280,height:720,aspectRatio:16/9,palette:'balanced'});
   const traffic=new THREE.Group();traffic.name='HUD shared ADAS traffic models';world.scene.add(traffic);
+  const rearLens=new THREE.BoxGeometry(.32,.046,.026);
+  const rearFinish=new THREE.MeshStandardMaterial({color:'#983e4b',emissive:'#be3445',emissiveIntensity:.65,roughness:.48});
   const cars=[{model:2,lane:0,z:-28},{model:0,lane:1,z:-16},{model:1,lane:1,z:-72},{model:0,lane:0,z:-110},{model:1,lane:-2,z:-44}].map((spec,i)=>{
     const root=models[spec.model].root.clone(true);root.visible=true;root.name=`HUD traffic ${i+1}`;
     root.traverse(mesh=>{if(!mesh.isMesh)return;mesh.material=mesh.material.clone();mesh.material.color.set(i===0?'#d5dce3':i===1?'#6d8296':'#a8b3be');mesh.material.roughness=.42;mesh.material.metalness=.22;});
-    const rear=new THREE.Mesh(new THREE.BoxGeometry(1.45,.065,.025),new THREE.MeshStandardMaterial({color:'#e3403b',emissive:'#ff392d',emissiveIntensity:2}));rear.position.set(0,.64,models[spec.model].length/2+.015);root.add(rear);traffic.add(root);return {root,...spec};
+    for(const side of [-1,1]){
+      const rear=new THREE.Mesh(rearLens,rearFinish);rear.position.set(side*.52,.67,models[spec.model].length/2+.023);root.add(rear);
+    }
+    traffic.add(root);return {root,...spec};
   });
   const cockpit=new THREE.Group();cockpit.name='HUD modeled dashboard';world.scene.add(cockpit);
   const dashMaterial=new THREE.MeshPhysicalMaterial({color:'#161c24',roughness:.62,metalness:.08,clearcoat:.15});

@@ -37,6 +37,7 @@ export function withHudLayers(world, draw, background) {
     if (world.hudSettings?.ego === false) {
       for (const object of [world.car, world.egoContact, world.tailReflection]) hide(object);
     }
+    if (world.traffic) hide(world.traffic.contact);
     for (const object of scene.children) {
       if (!object.isLight && !sceneObjects.includes(object)) hide(object);
     }

@@ -3,6 +3,7 @@ import {deinterleaveGeometry,toCreasedNormals} from 'three/addons/utils/BufferGe
 import {createModel3Reflections} from './model3-reflections.js';
 import {neutralizePlate,addModel3Plate} from './neutral-plate.js';
 import {finishGrille,prepareFrontGrilles} from './grille-materials.js?v=grille-14';
+import {finishExteriorSurface} from './exterior-finish.js';
 
 // Source exports contain numeric material names. Match retained mesh names,
 // rather than the deduplicated glTF material shared by otherwise distinct parts.
@@ -140,6 +141,7 @@ export function prepareVehicleMaterials(model,id,length){
      if(role==='rim-textured'){m.transparent=false;m.opacity=1;m.depthWrite=true;m.alphaTest=0;m.color.set('#c0c7cf');m.metalness=.65;m.roughness=.32;m.emissive.set(0);m.emissiveMap=null;m.envMapIntensity=.9;}
     }
     if(role==='grille-frame'||role==='grille-slat')finishGrille(m,role);
+    finishExteriorSurface(m,role);
     m.userData.surfaceRole=role;m.needsUpdate=true;materials.set(key,m);
    }
    if(role==='rubber'){

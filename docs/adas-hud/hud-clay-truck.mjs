@@ -15,12 +15,13 @@ export function createHudClayTruck() {
   const truck = new Group();
   truck.name = 'HUD stationary left-lane vehicle';
   const matte = color => new MeshStandardMaterial({color, roughness: .85, metalness: 0});
-  const body = matte('#c8d0d6');
-  const panel = matte('#bec8cf');
-  const glazing = matte('#bac6ce');
-  const chassis = matte('#7f8992');
-  const tires = matte('#89939b');
-  const hubs = matte('#aab6bf');
+  const body = matte('#b1bdc7');
+  const panel = matte('#909da8');
+  const glazing = new MeshStandardMaterial({color: '#657684', roughness: .46, metalness: .08});
+  const chassis = matte('#58626d');
+  const tires = matte('#4f5963');
+  const hubs = matte('#8998a6');
+  const rearLamps = matte('#96656c');
 
   function add(geometry, material, x, y, z) {
     const mesh = new Mesh(geometry, material);
@@ -77,7 +78,8 @@ export function createHudClayTruck() {
     box(.23, .115, .08, .025, panel, side * .78, .67, -3.07);
     add(rearDoor, panel, side * .55, 1.89, 2.579);
     box(.045, .31, .065, .017, hubs, side * .16, 1.28, 2.641);
-    box(.305, .115, .085, .027, hubs, side * .86, .648, 2.598);
+    box(.305, .115, .085, .027, chassis, side * .86, .648, 2.598);
+    box(.20, .054, .036, .013, rearLamps, side * .875, .664, 2.646);
 
     for (const z of [-frontAxle, 1.65]) {
       add(tire, tires, side * .89, .385, z);

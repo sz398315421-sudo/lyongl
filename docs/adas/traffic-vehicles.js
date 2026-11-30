@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import {maxTrafficVehicles,trafficVehicleLength} from './traffic-simulation.js';
+import {createTrafficContactShadows} from './contact-shadows.js';
 
-// Each instance reuses its source template's geometry and material. The app
-// supplies the same gray-white clay templates used by parking neighbors.
+// Each instance reuses the traffic template's geometry and material.
 export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
  const group=new THREE.Group();group.name='Dynamic traffic';group.visible=false;scene.add(group);
- const pose=new THREE.Object3D(),matrix=new THREE.Matrix4();
+ const pose=new THREE.Object3D(),matrix=new THREE.Matrix4(),contactPose=new THREE.Object3D();
+ const contact=createTrafficContactShadows(maxTrafficVehicles);
+ group.add(contact);
  let templates=[],assignments=new Map(),egoId=null;
  function release(entries){
   for(const entry of entries){
@@ -45,6 +47,7 @@ export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
  }
  function update(cars,y){
   group.position.y=y;
+  let contactCount=0;
   const alive=new Set(cars.map(car=>car.id));for(const id of assignments.keys())if(!alive.has(id))assignments.delete(id);
   const buckets=templates.map(()=>[]);
   for(const car of cars){
@@ -54,6 +57,13 @@ export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
   }
   templates.forEach((template,index)=>{
    const batch=buckets[index];
+   contactPose.scale.set(template.width*1.2,1,template.length*1.08);
+   for(const car of batch){
+    contactPose.position.set(car.x,.014,car.z);
+    contactPose.rotation.y=car.yaw;
+    contactPose.updateMatrix();
+    contact.setMatrixAt(contactCount++,contactPose.matrix);
+   }
    for(const {mesh,local,morph}of template.parts){
     mesh.count=batch.length;
     batch.forEach((car,i)=>{
@@ -63,10 +73,12 @@ export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
     mesh.instanceMatrix.needsUpdate=true;if(mesh.morphTexture)mesh.morphTexture.needsUpdate=true;
    }
   });
+  contact.count=contactCount;
+  if(contactCount)contact.instanceMatrix.needsUpdate=true;
  }
- return {group,setModels,update,ready(id){return templates.length>0&&egoId===id;},
+ return {group,contact,setModels,update,ready(id){return templates.length>0&&egoId===id;},
   modelId(carId){return templates[assignments.get(carId)]?.id||null;},
-  audit(){return {source:'shared-nearby-clay-models',appearance:'clay',models:templates.map(template=>({id:template.id,length:template.length,width:template.width,meshes:template.parts.length})),renderedCount:templates.reduce((count,template)=>count+(template.parts[0]?.mesh.count||0),0)};},
-  dispose(){release(templates);templates=[];assignments.clear();group.removeFromParent();}
+  audit(){return {source:'drive-scene-traffic',appearance:'clay',models:templates.map(template=>({id:template.id,length:template.length,width:template.width,meshes:template.parts.length})),renderedCount:templates.reduce((count,template)=>count+(template.parts[0]?.mesh.count||0),0)};},
+  dispose(){release(templates);templates=[];assignments.clear();contact.geometry.dispose();contact.material.dispose();contact.dispose();group.removeFromParent();}
  };
 }
