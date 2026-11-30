@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="微物图鉴收录可以旋转、放大和互动的微缩场景。">
+  <meta name="theme-color" content="#f4f3ef">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <title>微物图鉴 · 互动微缩场景合集</title>
+</head>
+<body>
+  <main class="gallery" aria-labelledby="gallery-title">
+    <header class="gallery-heading">
+      <h1 id="gallery-title">微物图鉴</h1>
+      <p id="scene-count" hidden></p>
+    </header>
+
+    <ul class="scene-list" id="scenes" role="list">
+      <li>
+        <a class="scene" href="./tidal-station/index.html" aria-labelledby="tidal-title" aria-describedby="tidal-description">
+          <div class="scene-image"><img src="./images/tidal.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene-caption">
+            <div>
+              <h2 id="tidal-title">潮汐小站</h2>
+              <p id="tidal-description">在山海铁路旁敲站铃，等列车鸣笛。</p>
+            </div>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="scene" href="./jacaranda-stop/index.html" aria-labelledby="jacaranda-title" aria-describedby="jacaranda-description">
+          <div class="scene-image"><img src="./images/jacaranda.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene-caption">
+            <div>
+              <h2 id="jacaranda-title">花间停靠</h2>
+              <p id="jacaranda-description">在蓝花楹下等巴士，摇下一阵花雨。</p>
+            </div>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="scene" href="./sakura-biyori/index.html" aria-labelledby="sakura-title" aria-describedby="sakura-description">
+          <div class="scene-image"><img src="./images/sakura.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene-caption">
+            <div>
+              <h2 id="sakura-title" lang="ja">桜日和</h2>
+              <p id="sakura-description">给水岸小屋的茶杯续茶，拨响檐下风铃。</p>
+            </div>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="scene" href="./zhongshan/index.html" aria-labelledby="zhongshan-title" aria-describedby="zhongshan-description">
+          <div class="scene-image"><img src="./images/zhongshan.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene-caption">
+            <div>
+              <h2 id="zhongshan-title">钟山有风</h2>
+              <p id="zhongshan-description">跟着缆车掠过紫金山，看看山林的四季。</p>
+            </div>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="scene" href="./yoru-mart/dist/index.html" aria-labelledby="yoru-title" aria-describedby="yoru-description">
+          <div class="scene-image"><img src="./images/yoru.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene-caption">
+            <div>
+              <h2 id="yoru-title">雨夜便利店</h2>
+              <p id="yoru-description">走到东京的雨夜街角，从贩卖机取一罐饮料。</p>
+            </div>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="scene" href="./railway-desk/dist/index.html" aria-labelledby="railway-title" aria-describedby="railway-description">
+          <div class="scene-image"><img src="./images/railway.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene-caption">
+            <div>
+              <h2 id="railway-title">微物铁路</h2>
+              <p id="railway-description">在桌面沙盘上追着高铁穿隧道、过大桥。</p>
+            </div>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="scene" href="./living-construction/index.html" aria-labelledby="construction-title" aria-describedby="construction-description">
+          <div class="scene-image"><img src="./images/construction.webp" alt="" loading="lazy" decoding="async"></div>
+          <div class="scene-caption">
+            <div>
+              <h2 id="construction-title">筑城之间</h2>
+              <p id="construction-description">操作塔吊，回看一栋楼从打地基到交付。</p>
+            </div>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </div>
+        </a>
+      </li>
+    </ul>
+  </main>
+
+  <script type="module">
+    const sceneCount = document.getElementById('scene-count');
+    sceneCount.textContent = `${document.getElementById('scenes').children.length} 个场景`;
+    sceneCount.hidden = false;
+  </script>
+</body>
+</html>

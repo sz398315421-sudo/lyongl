@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#111819">
+    <link rel="icon" href="data:,">
+    <meta name="description" content="凌晨三点的雨夜便利店。探索一块会下雨的微缩街角。">
+    <title>YORU MART · 雨夜便利店</title>
+    <script type="module" crossorigin src="./assets/index-D9dD2QZj.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-Bs5ue9yQ.js">
+    <link rel="modulepreload" crossorigin href="./assets/three-addons-DYDfiQrl.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-BqsuCgTd.css">
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="identity"><span class="moonmark" aria-hidden="true"></span><span>YORU MART</span></div>
+      <div class="header-actions">
+        <button id="sound" class="pill" type="button" aria-pressed="false"><span class="sound-symbol" aria-hidden="true">♪</span><span id="sound-label">开启声音</span></button>
+        <button id="quiet" class="pill" type="button" aria-pressed="false"><span aria-hidden="true">⛶</span><span id="quiet-label">纯享模式</span></button>
+      </div>
+    </header>
+    <main id="experience">
+      <div class="workspace">
+        <section class="title" aria-labelledby="title">
+          <p class="overline"><span></span> TOKYO AFTER HOURS</p>
+          <h1 id="title">雨夜<br>便利店</h1>
+          <p class="scene-subtitle" lang="ja">夜のコンビニ</p>
+        </section>
+        <figure class="scene">
+          <div class="view" aria-label="便利店街角">
+            <div id="viewport"></div>
+            <div id="hotspots" aria-label="场景互动标记"></div>
+            <div id="boot" role="status"><span class="moonmark"></span><span>正在点亮街角…</span><progress id="loading-progress" max="100" value="12"></progress></div>
+            <div class="feedback" id="scene-message" role="status" aria-live="polite"></div>
+          </div>
+          <figcaption class="view-footer" id="scene-help">
+            <span class="hints desktop-help">拖动旋转 · 滚轮缩放 · 点击标记互动</span>
+            <span class="hints touch-help">单指旋转 · 双指缩放 · 点按标记</span>
+            <div class="view-tools">
+              <button id="freeze" class="icon" type="button" aria-label="暂停场景动画" title="暂停场景动画" aria-pressed="false">Ⅱ</button>
+              <button id="view-reset" class="icon" type="button" aria-label="重置视角" title="重置视角">⟲</button>
+            </div>
+          </figcaption>
+        </figure>
+        <aside class="rail" aria-label="雨夜街角控制">
+          <nav class="mode-switch" aria-label="控制面板">
+            <button type="button" data-panel="explore" aria-controls="explore" aria-pressed="true">街角</button>
+            <button type="button" data-panel="build" aria-controls="build" aria-pressed="false">施工</button>
+            <button type="button" data-panel="settings" aria-controls="settings" aria-pressed="false">设置</button>
+          </nav>
+          <section id="explore" class="panel" aria-label="探索街角">
+            <div class="time-control">
+              <div class="label-row"><span class="overline">街角时刻</span><output id="time-readout">03:08</output></div>
+              <div class="segmented time-options" aria-label="场景时刻">
+                <button data-time="evening" aria-pressed="false">入夜</button><button data-time="night" aria-pressed="true">深夜</button><button data-time="dawn" aria-pressed="false">破晓</button>
+              </div>
+            </div>
+            <div class="control-group rain-group">
+              <div class="label-row"><label for="rain">雨量</label><span><span id="weather">中雨</span><output id="rain-value" for="rain">58%</output></span></div>
+              <input id="rain" type="range" min="0" max="100" value="58">
+              <div class="segmented weather-options" aria-label="天气预设">
+                <button data-rain="0">停雨</button><button data-rain="28">小雨</button><button data-rain="58" aria-pressed="true">中雨</button><button data-rain="100">暴雨</button>
+              </div>
+            </div>
+            <div class="control-group discoveries">
+              <h2>街角互动</h2>
+              <div id="interaction-list" class="interaction-list"></div>
+            </div>
+          </section>
+          <section id="build" class="panel construction" aria-labelledby="build-title" hidden>
+            <h2 id="build-title">施工回放</h2>
+            <div class="timeline-header"><div><span id="stage-label"></span><label for="progress" id="stage-detail">INTERIOR / 内装</label></div><output id="progress-value" for="progress">100<small>%</small></output></div>
+            <input id="progress" type="range" min="0" max="1000" value="1000" aria-label="施工进度">
+            <div class="stage-markers" id="markers" aria-label="施工阶段"></div>
+            <div class="transport">
+              <div class="transport-buttons"><button id="back" class="icon" title="上一阶段" aria-label="上一阶段">‹</button><button id="play" class="icon primary" title="播放施工" aria-label="播放施工">▶</button><button id="next" class="icon" title="下一阶段" aria-label="下一阶段">›</button><button id="reverse" class="icon" title="倒放施工" aria-label="倒放施工" aria-pressed="false">↶</button></div>
+              <div class="transport-options"><button id="build-reset">重置</button><button id="build-done">完成</button><select id="speed" aria-label="施工播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
+            </div>
+          </section>
+          <section id="settings" class="panel" aria-label="场景设置" hidden>
+            <h2>场景设置</h2>
+            <div class="control-group">
+              <label class="toggle-row">店内灯光<input data-light="inside" type="checkbox" role="switch" checked><span class="switch"></span></label>
+              <label class="toggle-row">招牌灯光<input data-light="sign" type="checkbox" role="switch" checked><span class="switch"></span></label>
+              <label class="toggle-row">街灯<input data-light="street" type="checkbox" role="switch" checked><span class="switch"></span></label>
+              <label class="toggle-row">环境光<input data-light="ambient" type="checkbox" role="switch" checked><span class="switch"></span></label>
+            </div>
+            <div class="control-group">
+              <label class="toggle-row">自动环绕<input id="orbit" type="checkbox" role="switch"><span class="switch"></span></label>
+              <div class="label-row quality"><span>画质</span><div class="segmented" aria-label="画质"><button data-quality="high" aria-pressed="true">HIGH</button><button data-quality="perf" aria-pressed="false">PERF</button></div></div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>
