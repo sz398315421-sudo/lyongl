@@ -1,8 +1,19 @@
-.lane-settings h2 {
-  margin: 0 0 13px;
-  color: var(--text);
-  font-size: var(--type-control, 14px);
-  font-weight: var(--weight-emphasis, 500);
+.hud-workspace .workspace .preview-shell {
+  --lane-preview-height: clamp(76px, 100dvh - var(--header-height) - 220px, 44dvh);
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.hud-workspace .workspace .preview-shell > .preview {
+  width: min(100%, calc(var(--lane-preview-height) * var(--screen-aspect, 1.7777777778)));
+  margin-inline: auto;
+}
+
+@media (min-width: 1000px) {
+  .hud-workspace .workspace .preview-shell {
+    --lane-preview-height: max(180px, 100dvh - 227px);
+    width: calc(100% - 32px);
+  }
 }
 
 .lane-status {
@@ -30,7 +41,7 @@
 }
 
 .lane-controls { display: grid; }
-.lane-control { display: grid; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.lane-control { display: grid; gap: 8px; padding: 8px 0; }
 .lane-duration {
   display: flex;
   align-items: center;
@@ -59,16 +70,6 @@
   font-weight: var(--weight-emphasis, 500);
 }
 
-.lane-pause {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  cursor: pointer;
-  color: var(--text);
-  font-size: var(--type-caption, 12px);
-}
-.lane-pause input { margin: 0; width: 16px; height: 16px; accent-color: #168cff; }
 .lane-control .lane-pause, #lane-resume-control { grid-column: 1 / -1; }
 .lane-curve-controls { gap: 8px; }
 .lane-colors { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; }
@@ -90,14 +91,6 @@
 }
 .lane-color-row .guidance-custom-color { flex: 0 0 34px; }
 
-.lane-camera { margin-top: 16px; border-bottom: 1px solid var(--line); }
-.lane-camera summary {
-  padding: 10px 0;
-  color: var(--text);
-  cursor: pointer;
-  font-size: var(--type-control, 14px);
-  font-weight: var(--weight-emphasis, 500);
-}
 .lane-camera .hud-camera-controls { padding: 6px 0 12px; font-size: var(--type-caption, 12px); }
 .lane-camera .hud-camera-controls .scene-motion-buttons button { min-height: 38px; }
 .lane-width-control { margin-top: 14px; font-size: var(--type-caption, 12px); }

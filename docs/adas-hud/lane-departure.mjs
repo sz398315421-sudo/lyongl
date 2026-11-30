@@ -1,6 +1,6 @@
 import {bindHexColor} from './hud-hex.mjs';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageImmersive, initHudSubpageNavigation} from './hud-subpage.mjs';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=2';
 import {initLaneCamera} from './lane-camera.mjs';
 import {initLaneExport} from './lane-export.mjs?v=3';
 import {easeLaneMotion, renderLanes} from './lane-render.mjs?v=3';
@@ -213,7 +213,7 @@ for (const row of document.querySelectorAll('[data-lane-color]')) {
 }
 
 if (curveMode) {
-  document.title = '弯道模拟 · HUD';
+  document.title = '弯道模拟 · AR-HUD编辑器';
   get('scene-title').textContent = '弯道模拟';
   get('departure-navigation').removeAttribute('aria-current');
   get('curve-navigation').setAttribute('aria-current', 'page');
@@ -227,7 +227,7 @@ initHudSubpageFormats(get('lane-dimensions'), ({width, height}) => {
   canvas.height = height;
   draw();
 });
-initHudSubpageNavigation();
+initHudSubpageHeader();
 initHudSubpageImmersive(canvas);
 
 const initTime = performance.now();

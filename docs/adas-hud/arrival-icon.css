@@ -1,0 +1,52 @@
+.arrival-transport #arrival-play { flex: 1; }
+.workspace .arrival-stage-choices button { flex: 1 1 auto; }
+
+.arrival-field {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.arrival-field > label { display: block; }
+.workspace .arrival-sides button {
+  min-height: 32px;
+  padding: 5px 12px;
+}
+.workspace .arrival-sides button[aria-pressed="true"] {
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px #2198ff;
+}
+.arrival-road-setting { margin: 0; }
+
+#arrival-frame { position: relative; width: 100%; height: 100%; }
+#hud-immersive-dialog #arrival-frame { width: fit-content; height: auto; }
+#arrival-caption {
+  position: absolute;
+  top: clamp(9px, 1.5vw, 20px);
+  right: clamp(9px, 1.5vw, 20px);
+  padding: .4em .65em;
+  border-radius: 4px;
+  background: rgb(10 16 23 / .8);
+  color: #effaff;
+  font-size: clamp(12px, 1.2vw, 17px);
+  font-weight: var(--weight-emphasis, 500);
+  line-height: 1.3;
+  pointer-events: none;
+}
+.preview[aria-busy=true] #arrival-caption { visibility: hidden; }
+
+.arrival-svg-controls { display: grid; gap: 8px; }
+.arrival-svg-controls .arrival-field > input {
+  grid-column: auto;
+  width: 100%;
+  min-width: 0;
+  font-size: inherit;
+}
+.arrival-svg-controls .toggle { min-height: 40px; padding-block: 4px; }
+.arrival-svg-controls [hidden], .arrival-setting-status:empty { display: none; }
+.arrival-setting-status {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}

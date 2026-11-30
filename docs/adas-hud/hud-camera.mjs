@@ -57,7 +57,7 @@ export function createHudCamera(world, settings) {
         transform.makeRotationFromQuaternion(rotation).setPosition(translation);
         untransform.copy(transform).invert();
 
-        for (const object of [world.root, car, world.roadGuidance.mesh, world.traffic?.group, world.hudPresetTraffic, world.egoContact, world.tailReflection, world.sun, world.sun.target, world.fill]) {
+        for (const object of [world.root, car, world.roadGuidance.mesh, world.traffic?.group, world.hudPresetTraffic, world.hudJunctionStopLine, world.egoContact, world.tailReflection, world.sun, world.sun.target, world.fill]) {
           if (!object) continue;
           transformed.push([object, object.position.clone(), object.quaternion.clone()]);
           object.position.applyMatrix4(transform);

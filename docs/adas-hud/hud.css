@@ -4,29 +4,6 @@
 
 .hud-workspace #scenes a.scene { text-decoration: none; }
 
-.hud-subpage-heading {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px 16px;
-  margin-bottom: 12px;
-}
-.hud-subpage-heading h1 {
-  margin: 0;
-  font-size: clamp(18px, 1.6vw, 25px);
-  line-height: 1.3;
-}
-.hud-subpage-heading .screen-format-toolbar {
-  flex: 0 1 396px;
-  margin: 0 0 0 auto;
-}
-.hud-subpage .structure-items .scene[aria-current="page"] {
-  background: var(--selected);
-  color: var(--text);
-  font-weight: var(--weight-emphasis, 500);
-}
-
 .hud-workspace {
   --shell-width: 1920px;
   height: 100dvh;
@@ -67,12 +44,6 @@
 
 .hud-workspace .workspace .preview-settings :is(button, input, select) {
   scroll-margin-block: 8px;
-}
-
-.hud-subpage.hud-workspace .workspace .preview-settings { padding: 0 4px 18px 0; }
-
-.hud-workspace .scene-options:has(> #road-controls[hidden]):has(> .toolbar[hidden]):has(> #scene-animation-control:not([hidden])) {
-  display: flex;
 }
 
 .hud-workspace .preview-settings:focus-visible {
@@ -134,10 +105,6 @@
   .hud-subpage .preview-settings { width: 100%; }
 }
 
-@media (max-width: 600px) {
-  .hud-subpage-heading .screen-format-toolbar { margin-left: 0; }
-}
-
 .appearance-control { display: flex; align-items: center; gap: 12px; }
 .studio-tool-link { color: var(--text-secondary); font-size: 12px; white-space: nowrap; text-decoration: none; }
 .studio-tool-link:hover { color: var(--text); }
@@ -147,10 +114,14 @@
   margin-top: 10px;
 }
 
-.hud-settings { margin-top: 24px; font-size: var(--type-control); }
-.hud-settings-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.hud-settings-heading .settings-label { margin: 0; }
+.hud-settings { font-size: var(--type-control); }
 .hud-animation-choices { margin-bottom: 12px; }
+.hud-signal-status {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: var(--type-caption, 12px);
+  font-variant-numeric: tabular-nums;
+}
 .workspace :is(.hud-animation-choices, .hud-setting-actions) button { flex: 1 1 0; min-width: 0; }
 .workspace .hud-animation-choices button[aria-pressed="true"] {
   background: var(--selected);
@@ -164,7 +135,6 @@
 .hud-workspace .workspace .hud-switches > .toggle:not([hidden]) { max-width: none; }
 .hud-section { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
 .hud-section legend { padding: 0; }
-.hud-effect summary { width: fit-content; padding: 4px 0; cursor: pointer; }
 .hud-value-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--control-height); }
 :is(.hud-settings :is(select, input[type="number"]), .hud-color-inputs .hud-hex, .hud-sequence-fields input) {
   min-width: 0;
@@ -202,14 +172,18 @@
 #hud-guide-reset, #hud-marking-reset, #hud-lane-reset { margin: 7px 0 0; }
 .hud-camera-presets { flex-wrap: wrap; margin: 0 0 8px; }
 .workspace .hud-camera-presets button { flex-basis: 120px; }
-.workspace .hud-settings button:not(.scene-motion-buttons button, .guidance-color-swatch) {
+.workspace .hud-settings button:is(
+  #hud-reset-settings, #hud-marking-reset, #hud-lane-reset, #hud-guide-reset
+) {
   min-height: var(--control-height);
   padding: 10px 14px;
   border-radius: var(--ui-radius);
   background: var(--control-surface);
   color: var(--text);
 }
-.workspace .hud-settings button:not(.scene-motion-buttons button, .guidance-color-swatch):enabled:hover { background: var(--control-hover); }
+.workspace .hud-settings button:is(
+  #hud-reset-settings, #hud-marking-reset, #hud-lane-reset, #hud-guide-reset
+):enabled:hover { background: var(--control-hover); }
 .hud-settings button:disabled { opacity: .4; }
 .hud-camera-controls { display: grid; gap: 16px; padding: 4px 0; }
 .hud-camera-controls label, .hud-color-setting > .traffic-field { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; }

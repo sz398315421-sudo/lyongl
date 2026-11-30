@@ -1,0 +1,56 @@
+import {Color, PerspectiveCamera, Scene, WebGLRenderer} from 'three';
+import {arrivalColor, createArrivalMarker} from './arrival-marker.mjs';
+import {carpetView, hudCameraPose} from './hud-camera-view.mjs';
+
+export {arrivalColor};
+
+export function createArrivalScene(canvas) {
+  const renderer = new WebGLRenderer({canvas, antialias: true});
+  const black = new Scene();
+  black.background = new Color(0x000000);
+  const camera = new PerspectiveCamera(carpetView.fov, 1, .1, 1500);
+  const marker = createArrivalMarker();
+  let pose = hudCameraPose(carpetView);
+  let road;
+  let roadRequest;
+  let showRoad;
+
+  return {
+    setView(view) {
+      pose = hudCameraPose(view);
+      camera.fov = view.fov;
+      camera.updateProjectionMatrix();
+    },
+    setAppearance({color, showRoad: visible, originalColor}) {
+      marker.setColor(color, originalColor);
+      showRoad = visible;
+    },
+    setIcon(picture) {
+      marker.setIcon(picture);
+    },
+    prepareRoad(mode) {
+      roadRequest ??= import('./arrival-adas-road.mjs').then(({createArrivalRoad}) => {
+        road = createArrivalRoad(canvas, renderer, mode);
+      }).catch(error => {
+        roadRequest = undefined;
+        throw error;
+      });
+      return roadRequest;
+    },
+    resize(width, height) {
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    },
+    draw(frame, {size, side}) {
+      const {position, target} = pose;
+      camera.position.set(position[0], position[1], position[2] - frame.travel);
+      camera.lookAt(target[0], target[1], target[2] - frame.travel);
+      const scene = showRoad && road ? road : black;
+      if (marker.root.parent !== scene) scene.add(marker.root);
+      marker.root.position.set(side === 'left' ? -5.0 : 5.0, 0, -35.5);
+      marker.draw(frame, size / 100, side);
+      renderer.render(scene, camera);
+    }
+  };
+}

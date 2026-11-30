@@ -11,7 +11,7 @@ export function withHudLayers(world, draw, background) {
   const beamOnly = settings?.preset === 'carpet' && settings.beamOnly;
 
   const {scene, root} = world;
-  const sceneObjects = [world.car, root, world.roadGuidance.mesh, world.traffic?.group, world.hudPresetTraffic];
+  const sceneObjects = [world.car, root, world.roadGuidance.mesh, world.traffic?.group, world.hudPresetTraffic, world.hudJunctionStopLine];
   const hidden = [];
   const hide = object => {
     if (!object.visible) return;

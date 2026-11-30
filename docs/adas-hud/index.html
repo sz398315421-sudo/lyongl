@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Generated from the ADAS page by scripts/build-hud-preview.mjs. -->
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>const hudQuery=new URLSearchParams(location.search);if(hudQuery.has('projection')||hudQuery.has('preset'))location.replace('./studio.html'+location.search+location.hash);
 (()=>{var s="last-settings-v1",o=!1,n={getItem(e){return localStorage.getItem(`hud:${e}`)},setItem(e,t){o||localStorage.setItem(`hud:${e}`,t)}};function a(){try{let e=JSON.parse(n.getItem(s));if(typeof e?.query=="string"&&new URLSearchParams(e.query).has("scene"))return e}catch{}return null}function r(){if(location.search)return;let e=a();if(!e)return;let t=new URL(location.href);t.search=e.query,history.replaceState(history.state,"",t)}r();})();
 
 let saved;try{saved=localStorage.getItem("hud:sr-theme")}catch{}const q=new URLSearchParams(location.search),theme=q.get("mode")||saved||"dark";document.documentElement.dataset.navDesign="1";document.documentElement.dataset.theme=theme==="dark"?"dark":"light";
@@ -14,128 +14,143 @@ let poster=`../adas/assets/startup/states/${junction?"02":posterScene}-${junctio
 try{const cached=JSON.parse(sessionStorage.getItem('hud:drivescene-preview-v10'));if(!junction&&snapshotSearch(cached?.search)===snapshotSearch(location.search)&&/^data:image\/(png|webp);base64,/.test(cached.image)){poster=cached.image;document.documentElement.dataset.cachedPreview='true';cachedPreviewScroll=Number.isFinite(cached.viewScroll)?cached.viewScroll:0;}}catch{}
 document.documentElement.style.setProperty("--startup-frame",`url("${poster}")`);const link=document.createElement("link");link.rel="preload";link.as="image";link.href=poster;link.fetchPriority="high";document.head.append(link);
 async function preloadAsset(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(url,{priority:"high",signal:c.signal});if(!r.ok)throw Error("Asset request failed");return await r.arrayBuffer()}catch(cause){throw Object.assign(new Error("Scene asset could not load",{cause}),{code:"asset"})}finally{clearTimeout(t)}}
-globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-environment.bin.gz?v=1");globalThis.__studioEnvironmentRequest.catch(()=>{});if(!q.get("model")||q.get("model")==="x6"){globalThis.__fullVehicleRequest=preloadAsset("../adas/ego-vehicle-ready.glb.gz?v=17.9");globalThis.__fullVehicleRequest.catch(()=>{});}</script><title>HUD</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E"><link rel="stylesheet" href="../adas/style.css?v=20261013-scene-polish-111"><link rel="stylesheet" href="../adas/workspace.css?v=20261021-screen-format-3"><link rel="stylesheet" href="../adas/corners.css?v=20261013-continuous-4"><link rel="stylesheet" href="../adas/export.css?v=dialog-motion-1"><link rel="stylesheet" href="../adas/vehicle-selector.css?v=20261021-settings-1"><link rel="stylesheet" href="../adas/ui-typography.css?v=zh-CN-1"><link rel="stylesheet" href="../adas/analytics.css?v=1"><link rel="stylesheet" href="../adas/startup.css?v=3"><link rel="stylesheet" href="../adas/ui-refinements.css?v=20261017"><link rel="stylesheet" href="../adas/scene-playback.css?v=20261020-all-lanes-1"><link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1"><link rel="stylesheet" href="./hud.css?v=919ce041af47"></head>
-<body class="hud-workspace"><a class="skip-link" href="#main-content">跳转到预览与设置</a><div role="region" id="analytics-choice" class="analytics-choice" hidden aria-label="可选使用统计"><p>是否允许基本使用统计，以帮助改进 DriveScene？<a href="../adas/privacy.html">隐私说明</a></p><div><button type="button" data-analytics-choice="deny">暂不允许</button><button type="button" data-analytics-choice="allow">允许</button></div></div><div id="header-sentinel" aria-hidden="true"></div><header><div class="header-backdrop" aria-hidden="true"><span></span><span></span><span></span><span></span></div><button id="scene-picker" type="button" aria-label="选择场景" aria-expanded="false" aria-controls="mobile-scene-menu"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true"><path class="menu-line menu-line-top" d="M2.5 10h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 10h15"/></svg></button><div class="brand"><a class="wordmark" href="./">HUD</a></div><div class="control-group appearance-control"><a class="studio-tool-link" href="../adas/">返回 ADAS</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为深色主题" title="切换为深色主题" aria-pressed="false"><svg class="theme-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="moon-cutout"><rect width="24" height="24" fill="white"/><circle class="moon-cutout" cx="25" cy="-2" r="6" fill="black"/></mask></defs><g mask="url(#moon-cutout)"><circle class="sun-disc" cx="12" cy="12" r="4.5" fill="currentColor"/><g class="sun-rays" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></g></svg></button></div></header><main id="main-content" tabindex="-1"><aside><div id="mobile-scene-menu" inert aria-hidden="true"><div class="mobile-menu-content"><div id="mobile-scene-nav"></div></div></div><nav aria-label="场景列表" id="scenes"><section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section><section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section></nav><button id="reference" class="reference-button" hidden>视觉参考</button></aside><section class="workspace" aria-labelledby="scene-title"><div class="preview-shell"><div class="screen-format-toolbar"><span id="screen-format-label">屏幕比例</span><div class="view-segments screen-format-options" role="group" aria-labelledby="screen-format-label"><button type="button" data-screen-format="16:9" aria-pressed="true" title="1920 × 1080" disabled>1920 × 1080</button><button type="button" data-screen-format="21:9" aria-pressed="false" title="2560 × 1080" disabled>2560 × 1080</button><button type="button" data-screen-format="1920x720" aria-pressed="false" title="1920 × 720" disabled>1920 × 720</button></div></div><h1 id="scene-title" hidden>普通道路</h1><div class="preview" id="preview" aria-busy="true"><img id="reference-image" alt="滨水材质参考" hidden><canvas id="scene-canvas" width="1920" height="1080" role="img" aria-label="行驶环境"></canvas><span id="dimensions" class="dimensions">1920 × 1080</span><button id="download" class="download" aria-label="下载 PNG" title="下载 PNG" disabled><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v10m-3.5-3.5 3.5 3.5 3.5-3.5M2.5 13.5v4h15v-4"/></svg></button></div>
+globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-environment.bin.gz?v=1");globalThis.__studioEnvironmentRequest.catch(()=>{});if(!q.get("model")||q.get("model")==="x6"){globalThis.__fullVehicleRequest=preloadAsset("../adas/ego-vehicle-ready.glb.gz?v=17.9");globalThis.__fullVehicleRequest.catch(()=>{});}</script><title>AR-HUD编辑器</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E"><link rel="stylesheet" href="../adas/style.css?v=20261013-scene-polish-111"><link rel="stylesheet" href="../adas/workspace.css?v=20261021-screen-format-3"><link rel="stylesheet" href="../adas/corners.css?v=20261013-continuous-4"><link rel="stylesheet" href="../adas/export.css?v=dialog-motion-1"><link rel="stylesheet" href="../adas/vehicle-selector.css?v=20261021-settings-1"><link rel="stylesheet" href="../adas/ui-typography.css?v=zh-CN-1"><link rel="stylesheet" href="../adas/analytics.css?v=1"><link rel="stylesheet" href="../adas/startup.css?v=3"><link rel="stylesheet" href="../adas/ui-refinements.css?v=20261017"><link rel="stylesheet" href="../adas/scene-playback.css?v=20261020-all-lanes-1"><link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1"><link rel="stylesheet" href="./hud.css?v=36749c527de0"><link rel="stylesheet" href="./hud-workbench.css?v=3"></head>
+<body class="hud-workspace"><a class="skip-link" href="#main-content">跳转到预览与设置</a><div role="region" id="analytics-choice" class="analytics-choice" hidden aria-label="可选使用统计"><p>是否允许基本使用统计，以帮助改进 DriveScene？<a href="../adas/privacy.html">隐私说明</a></p><div><button type="button" data-analytics-choice="deny">暂不允许</button><button type="button" data-analytics-choice="allow">允许</button></div></div><div id="header-sentinel" aria-hidden="true"></div><header><div class="header-backdrop" aria-hidden="true"><span></span><span></span><span></span><span></span></div><button id="scene-picker" type="button" aria-label="选择场景" aria-expanded="false" aria-controls="mobile-scene-menu"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true"><path class="menu-line menu-line-top" d="M2.5 10h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 10h15"/></svg></button><div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.3">v0.3</span></div><div class="control-group appearance-control"><a class="studio-tool-link" href="../adas/">返回 ADAS</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为深色主题" title="切换为深色主题" aria-pressed="false"><svg class="theme-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><defs><mask id="moon-cutout"><rect width="24" height="24" fill="white"/><circle class="moon-cutout" cx="25" cy="-2" r="6" fill="black"/></mask></defs><g mask="url(#moon-cutout)"><circle class="sun-disc" cx="12" cy="12" r="4.5" fill="currentColor"/><g class="sun-rays" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></g></svg></button></div></header><main id="main-content" tabindex="-1"><aside><div id="mobile-scene-menu" inert aria-hidden="true"><div class="mobile-menu-content"><div id="mobile-scene-nav"></div></div></div><nav aria-label="场景列表" id="scenes"><section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section><section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section><section class="scene-group"><h2 class="structure-heading">3D图标状态</h2><div class="structure-items"><a class="scene" href="./arrival-icon.html">到达图标模块</a></div></section></nav><button id="reference" class="reference-button" hidden>视觉参考</button><div id="hud-vehicle-dock" hidden></div></aside><section class="workspace" aria-labelledby="scene-title"><div class="preview-shell"><div class="screen-format-toolbar"><span id="screen-format-label">屏幕比例</span><div class="view-segments screen-format-options" role="group" aria-labelledby="screen-format-label"><button type="button" data-screen-format="16:9" aria-pressed="true" title="1920 × 1080" disabled>1920 × 1080</button><button type="button" data-screen-format="21:9" aria-pressed="false" title="2560 × 1080" disabled>2560 × 1080</button><button type="button" data-screen-format="1920x720" aria-pressed="false" title="1920 × 720" disabled>1920 × 720</button></div></div><div class="preview" id="preview" aria-busy="true"><img id="reference-image" alt="滨水材质参考" hidden><canvas id="scene-canvas" width="1920" height="1080" role="img" aria-label="行驶环境"></canvas><span id="dimensions" class="dimensions">1920 × 1080</span><button id="download" class="download" aria-label="下载 PNG" title="下载 PNG" disabled><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v10m-3.5-3.5 3.5 3.5 3.5-3.5M2.5 13.5v4h15v-4"/></svg></button></div>
   <div class="scene-motion-buttons hud-preview-actions">
     <button type="button" id="hud-immersive" aria-haspopup="dialog" aria-controls="hud-immersive-dialog" disabled>沉浸预览</button>
   </div>
-<p id="status" role="status"></p></div><div class="preview-settings" role="region" aria-label="HUD 场景设置" tabindex="0"><div class="scene-options"><span class="road-settings-label">道路设置</span><div id="road-controls" hidden><div class="road-option choice-row"><span class="option-label">车道数</span><div class="view-segments" role="group" aria-label="车道数"><button type="button" data-road="laneCount" data-value="2" aria-label="2 车道" aria-pressed="true">2</button><button type="button" data-road="laneCount" data-value="3" aria-label="3 车道" aria-pressed="false">3</button><button type="button" data-road="laneCount" data-value="4" aria-label="4 车道" aria-pressed="false">4</button><button type="button" data-road="laneCount" data-value="6" aria-label="6 车道" aria-pressed="false">6</button></div></div><div class="road-option choice-row"><span class="option-label">相机视角</span><div class="view-segments" role="group" aria-label="相机视角"><button type="button" data-road="cameraView" data-value="low" aria-pressed="true">低位</button><button type="button" data-road="cameraView" data-value="high" aria-pressed="false">高位</button></div></div></div><div class="toolbar"><div id="camera-control" class="control-group"><div id="layout-control" class="choice-row" hidden><span class="choice-label" id="layout-label">布局</span><div id="layout-options" class="view-segments" role="group" aria-label="场景布局"></div><select id="layout" aria-label="布局" hidden></select></div><div id="ramp-camera-control" class="choice-row" hidden><span class="choice-label">相机视角</span><div id="ramp-views" class="view-segments" role="group" aria-label="相机视角"><button type="button" data-ramp-view="low" aria-pressed="true">低位</button><button type="button" data-ramp-view="high" aria-pressed="false">高位</button></div></div><div id="junction-position-control" class="choice-row" hidden><span class="choice-label">镜头动画</span><div id="junction-positions" class="junction-transport" data-motion-state="ready"><button type="button" id="junction-play" class="junction-play" data-junction-position="near" aria-label="播放接近路口动画"></button><span class="junction-play-copy" aria-hidden="true"><svg class="junction-motion-icon" width="18" height="18" viewBox="0 0 20 20"><path class="progress-track" d="M7.952 5.123C10.384 6.527 12.816 7.932 15.248 9.335C16.016 9.778 16.016 10.222 15.248 10.665C12.816 12.068 10.384 13.473 7.952 14.877C7.184 15.32 6.8 15.098 6.8 14.212C6.8 11.404 6.8 8.596 6.8 5.788C6.8 4.902 7.184 4.68 7.952 5.123Z"/><path class="progress-value" d="M7.952 5.123C10.384 6.527 12.816 7.932 15.248 9.335C16.016 9.778 16.016 10.222 15.248 10.665C12.816 12.068 10.384 13.473 7.952 14.877C7.184 15.32 6.8 15.098 6.8 14.212C6.8 11.404 6.8 8.596 6.8 5.788C6.8 4.902 7.184 4.68 7.952 5.123Z" pathLength="1"/></svg><span id="junction-play-label">播放</span></span><div id="junction-playing" class="junction-playing" role="status" aria-live="polite" hidden><span>播放中</span><span id="junction-progress" role="progressbar" aria-label="接近路口动画进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span></div></div></div><div id="junction-camera-control" class="choice-row" hidden><span class="choice-label">相机视角</span><div id="junction-views" class="view-segments" role="group" aria-label="路口相机视角"><button type="button" data-junction-view="low" aria-pressed="false">低位</button><button type="button" data-junction-view="high" aria-pressed="true">高位</button></div></div><div id="junction-lane-control" class="choice-row" hidden><span class="choice-label">当前车道</span><div class="view-segments" role="group" aria-label="路口车道"><button type="button" data-junction-lane="left" aria-pressed="false">左转</button><button type="button" data-junction-lane="middle" aria-pressed="true">直行</button><button type="button" data-junction-lane="right" aria-pressed="false">右转</button></div></div><div id="parking-control" class="choice-row"><span class="choice-label">相机视角</span><div id="parking-views" class="view-segments" role="group" aria-label="停车场相机视角" hidden><button type="button" data-view="10" aria-pressed="true">默认</button><button type="button" data-view="16" aria-pressed="false">抬高</button><button type="button" data-view="14" aria-pressed="false">俯视</button></div></div></div></div><div class="vehicle-entry"><span class="vehicle-entry-label">车辆模型</span><button type="button" id="vehicle-picker-trigger" class="vehicle-entry-button" aria-label="选择车辆：宝马 X6" aria-haspopup="dialog" aria-expanded="false" aria-controls="vehicle-picker"><span id="vehicle-current">宝马 X6</span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button></div></div>
-<section class="hud-settings" aria-labelledby="hud-settings-title">
-  <div class="hud-settings-heading">
-    <h2 class="settings-label" id="hud-settings-title">HUD 设置</h2>
-    <button id="hud-reset-settings" type="button" disabled>恢复默认设置</button>
-  </div>
-  <fieldset id="hud-junction-controls" class="hud-section" hidden>
-    <legend class="choice-label">路口显示</legend>
+<p id="status" role="status"></p></div><div class="preview-settings" role="region" aria-label="HUD 场景设置" tabindex="0"><h1 id="scene-title" class="hud-inspector-title">普通道路</h1><div class="scene-options"><span class="road-settings-label">道路设置</span><div id="road-controls" hidden><div class="road-option choice-row"><span class="option-label">车道数</span><div class="view-segments" role="group" aria-label="车道数"><button type="button" data-road="laneCount" data-value="2" aria-label="2 车道" aria-pressed="true">2</button><button type="button" data-road="laneCount" data-value="3" aria-label="3 车道" aria-pressed="false">3</button><button type="button" data-road="laneCount" data-value="4" aria-label="4 车道" aria-pressed="false">4</button><button type="button" data-road="laneCount" data-value="6" aria-label="6 车道" aria-pressed="false">6</button></div></div><div class="road-option choice-row"><span class="option-label">相机视角</span><div class="view-segments" role="group" aria-label="相机视角"><button type="button" data-road="cameraView" data-value="low" aria-pressed="true">低位</button><button type="button" data-road="cameraView" data-value="high" aria-pressed="false">高位</button></div></div></div><div class="toolbar"><div id="camera-control" class="control-group"><div id="layout-control" class="choice-row" hidden><span class="choice-label" id="layout-label">布局</span><div id="layout-options" class="view-segments" role="group" aria-label="场景布局"></div><select id="layout" aria-label="布局" hidden></select></div><div id="ramp-camera-control" class="choice-row" hidden><span class="choice-label">相机视角</span><div id="ramp-views" class="view-segments" role="group" aria-label="相机视角"><button type="button" data-ramp-view="low" aria-pressed="true">低位</button><button type="button" data-ramp-view="high" aria-pressed="false">高位</button></div></div><div id="junction-position-control" class="choice-row" hidden><span class="choice-label">镜头动画</span><div id="junction-positions" class="junction-transport" data-motion-state="ready"><button type="button" id="junction-play" class="junction-play" data-junction-position="near" aria-label="播放接近路口动画"></button><span class="junction-play-copy" aria-hidden="true"><svg class="junction-motion-icon" width="18" height="18" viewBox="0 0 20 20"><path class="progress-track" d="M7.952 5.123C10.384 6.527 12.816 7.932 15.248 9.335C16.016 9.778 16.016 10.222 15.248 10.665C12.816 12.068 10.384 13.473 7.952 14.877C7.184 15.32 6.8 15.098 6.8 14.212C6.8 11.404 6.8 8.596 6.8 5.788C6.8 4.902 7.184 4.68 7.952 5.123Z"/><path class="progress-value" d="M7.952 5.123C10.384 6.527 12.816 7.932 15.248 9.335C16.016 9.778 16.016 10.222 15.248 10.665C12.816 12.068 10.384 13.473 7.952 14.877C7.184 15.32 6.8 15.098 6.8 14.212C6.8 11.404 6.8 8.596 6.8 5.788C6.8 4.902 7.184 4.68 7.952 5.123Z" pathLength="1"/></svg><span id="junction-play-label">播放</span></span><div id="junction-playing" class="junction-playing" role="status" aria-live="polite" hidden><span>播放中</span><span id="junction-progress" role="progressbar" aria-label="接近路口动画进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span></div></div></div><div id="junction-camera-control" class="choice-row" hidden><span class="choice-label">相机视角</span><div id="junction-views" class="view-segments" role="group" aria-label="路口相机视角"><button type="button" data-junction-view="low" aria-pressed="false">低位</button><button type="button" data-junction-view="high" aria-pressed="true">高位</button></div></div><div id="junction-lane-control" class="choice-row" hidden><span class="choice-label">当前车道</span><div class="view-segments" role="group" aria-label="路口车道"><button type="button" data-junction-lane="left" aria-pressed="false">左转</button><button type="button" data-junction-lane="middle" aria-pressed="true">直行</button><button type="button" data-junction-lane="right" aria-pressed="false">右转</button></div></div><div id="parking-control" class="choice-row"><span class="choice-label">相机视角</span><div id="parking-views" class="view-segments" role="group" aria-label="停车场相机视角" hidden><button type="button" data-view="10" aria-pressed="true">默认</button><button type="button" data-view="16" aria-pressed="false">抬高</button><button type="button" data-view="14" aria-pressed="false">俯视</button></div></div></div></div><div class="vehicle-entry"><span class="vehicle-entry-label">车辆模型</span><button type="button" id="vehicle-picker-trigger" class="vehicle-entry-button" aria-label="选择车辆：宝马 X6" aria-haspopup="dialog" aria-expanded="false" aria-controls="vehicle-picker"><span id="vehicle-current">宝马 X6</span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button></div></div>
+<div class="hud-settings">
+  <section class="hud-inspector-group" aria-labelledby="hud-display-title">
+    <h2 class="hud-group-title" id="hud-display-title">场景与视角</h2>
+    <div id="hud-scene-basics"></div>
+    <fieldset id="hud-junction-controls" class="hud-section" hidden>
+      <legend class="choice-label">路口显示</legend>
+      <div class="switches hud-switches">
+        <label class="toggle">
+          <span class="setting-title">只显示3车道</span>
+          <input id="hud-junction-three-lanes" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+        </label>
+        <label class="toggle">
+          <span class="setting-title">显示旁车</span>
+          <input id="hud-junction-truck" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+    </fieldset>
     <div class="switches hud-switches">
-      <label class="toggle">
-        <span class="setting-title">只显示3车道</span>
-        <input id="hud-junction-three-lanes" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+      <label class="toggle" hidden>
+        <span class="setting-title">仅显示光毯</span>
+        <input id="hud-beam-only" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
       </label>
       <label class="toggle">
-        <span class="setting-title">显示旁车</span>
-        <input id="hud-junction-truck" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+        <span class="setting-title">显示本车</span>
+        <input id="hud-ego" type="checkbox" role="switch" checked><span class="track" aria-hidden="true"></span>
       </label>
     </div>
-  </fieldset>
-  <div class="switches hud-switches">
-    <label class="toggle" hidden>
-      <span class="setting-title">仅显示光毯</span>
-      <input id="hud-beam-only" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
-    </label>
-    <label class="toggle">
-      <span class="setting-title">显示本车</span>
-      <input id="hud-ego" type="checkbox" role="switch" checked><span class="track" aria-hidden="true"></span>
-    </label>
-    <label class="toggle">
-      <span class="setting-title">固定跟随本车</span>
-      <input id="hud-follow" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
-    </label>
-  </div>
+  </section>
 
-  <fieldset class="hud-section" id="hud-start-controls" hidden>
-    <legend class="choice-label">起始位置</legend>
-    <label id="hud-start-lane-row" class="hud-value-row">起始车道<select id="hud-start-lane"></select></label>
-    <label class="hud-value-row">沿道路偏移（m）<input id="hud-start-distance" type="number" step="1" value="0" required></label>
-    <p class="hud-control-note" id="hud-start-note">正值向前，负值向后。</p>
-    <div class="scene-motion-buttons hud-setting-actions"><button type="button" id="hud-start-apply">应用起始位置</button><button type="button" id="hud-start-reset">恢复默认</button></div>
-  </fieldset>
+  <section class="hud-inspector-group" aria-labelledby="hud-driving-title">
+    <h2 class="hud-group-title" id="hud-driving-title">行驶演示</h2>
+    <div id="hud-driving-actions"></div>
+    <details class="hud-inspector-detail" id="hud-start-settings" name="hud-inspector">
+      <summary>起始位置</summary>
+      <fieldset class="hud-section" id="hud-start-controls" hidden>
+        <legend class="sr-only">起始位置</legend>
+        <label id="hud-start-lane-row" class="hud-value-row">起始车道<select id="hud-start-lane"></select></label>
+        <label class="hud-value-row">沿道路偏移（m）<input id="hud-start-distance" type="number" step="1" value="0" required></label>
+        <p class="hud-control-note" id="hud-start-note">正值向前，负值向后。</p>
+        <div class="scene-motion-buttons hud-setting-actions"><button type="button" id="hud-start-apply">应用起始位置</button><button type="button" id="hud-start-reset">恢复默认</button></div>
+      </fieldset>
+    </details>
+  </section>
 
-  <div id="hud-lane-controls" class="hud-section" hidden>
-    <div class="hud-value-row">
-      <label class="choice-label" for="hud-lane">车道填色</label>
-      <select id="hud-lane" aria-label="选择车道"></select>
-    </div>
-    <div id="hud-lane-color-setting" class="hud-color-setting" role="group" aria-labelledby="hud-lane-color-label">
-      <div class="hud-color-field">
-        <label id="hud-lane-color-label" for="hud-lane-hex">填色</label>
-        <div class="hud-color-inputs">
-          <input id="hud-lane-color" class="guidance-custom-color" type="color" aria-label="指定车道颜色">
-          <input id="hud-lane-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
+  <section class="hud-inspector-group" aria-labelledby="hud-guidance-title">
+    <h2 class="hud-group-title" id="hud-guidance-title">引导与车道</h2>
+    <div id="hud-guidance-actions"></div>
+    <details class="hud-inspector-detail" id="hud-guide-controls" name="hud-inspector" hidden>
+      <summary>引导线效果</summary>
+      <div id="hud-guide-values" class="hud-camera-controls"></div>
+      <p class="hud-control-note">起点偏移为 0 时使用默认位置。负值拉近，正值推远。</p>
+      <div class="switches hud-switches">
+        <label class="toggle">
+          <span class="setting-title">启用渐变</span>
+          <input id="hud-guide-gradient" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <p class="hud-control-note" id="hud-guide-position-note" hidden>位置按画面中的光带长度计算。0% 靠近本车，100% 是光带末端。</p>
+      <div id="hud-guide-near-row" class="hud-color-setting" role="group" aria-labelledby="hud-guide-near-label">
+        <div class="hud-color-field">
+          <label id="hud-guide-near-label" for="hud-guide-near-hex">引导线颜色</label>
+          <div class="hud-color-inputs">
+            <input id="hud-guide-near-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
+          </div>
+        </div>
+        <div id="hud-guide-swatches" class="hud-color-swatches"></div>
+      </div>
+      <div id="hud-guide-far-row" class="hud-color-setting" role="group" aria-labelledby="hud-guide-far-label" hidden>
+        <div class="hud-color-field">
+          <label id="hud-guide-far-label" for="hud-guide-far-hex">远端颜色</label>
+          <div class="hud-color-inputs">
+            <input id="hud-guide-far" class="guidance-custom-color" type="color" aria-label="选择远端颜色">
+            <input id="hud-guide-far-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
+          </div>
         </div>
       </div>
-    </div>
-    <button type="button" id="hud-lane-reset">恢复车道填色</button>
-  </div>
+      <button type="button" id="hud-guide-reset">重置引导线效果</button>
+    </details>
 
-  <details class="hud-section hud-effect" id="hud-marking-controls">
-    <summary class="choice-label">车道标线</summary>
-    <div id="hud-marking-values" class="hud-camera-controls"></div>
-    <div id="hud-marking-base-row" class="hud-color-setting" role="group" aria-labelledby="hud-marking-base-label">
-      <div class="hud-color-field">
-        <label id="hud-marking-base-label" for="hud-marking-base-hex">普通标线颜色</label>
-        <div class="hud-color-inputs">
-          <input id="hud-marking-base-color" class="guidance-custom-color" type="color" aria-label="选择普通标线颜色">
-          <input id="hud-marking-base-hex" class="hud-hex" type="text" maxlength="7" spellcheck="false">
+    <details class="hud-inspector-detail" id="hud-lane-settings" name="hud-inspector">
+      <summary>车道填色</summary>
+      <div id="hud-lane-controls" class="hud-section" hidden>
+        <div class="hud-value-row">
+          <label class="choice-label" for="hud-lane">适用车道</label>
+          <select id="hud-lane" aria-label="选择车道"></select>
+        </div>
+        <div id="hud-lane-color-setting" class="hud-color-setting" role="group" aria-labelledby="hud-lane-color-label">
+          <div class="hud-color-field">
+            <label id="hud-lane-color-label" for="hud-lane-hex">填色</label>
+            <div class="hud-color-inputs">
+              <input id="hud-lane-color" class="guidance-custom-color" type="color" aria-label="指定车道颜色">
+              <input id="hud-lane-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
+            </div>
+          </div>
+        </div>
+        <button type="button" id="hud-lane-reset">恢复车道填色</button>
+      </div>
+    </details>
+
+    <details class="hud-inspector-detail" id="hud-marking-controls" name="hud-inspector">
+      <summary>车道标线</summary>
+      <div id="hud-marking-values" class="hud-camera-controls"></div>
+      <div id="hud-marking-base-row" class="hud-color-setting" role="group" aria-labelledby="hud-marking-base-label">
+        <div class="hud-color-field">
+          <label id="hud-marking-base-label" for="hud-marking-base-hex">普通标线颜色</label>
+          <div class="hud-color-inputs">
+            <input id="hud-marking-base-color" class="guidance-custom-color" type="color" aria-label="选择普通标线颜色">
+            <input id="hud-marking-base-hex" class="hud-hex" type="text" maxlength="7" spellcheck="false">
+          </div>
         </div>
       </div>
-    </div>
-    <div id="hud-marking-highlight-row" class="hud-color-setting" role="group" aria-labelledby="hud-marking-highlight-label">
-      <div class="hud-color-field">
-        <label id="hud-marking-highlight-label" for="hud-marking-highlight-hex">高亮标线颜色</label>
-        <div class="hud-color-inputs">
-          <input id="hud-marking-highlight-color" class="guidance-custom-color" type="color" aria-label="选择高亮标线颜色">
-          <input id="hud-marking-highlight-hex" class="hud-hex" type="text" maxlength="7" spellcheck="false">
+      <div id="hud-marking-highlight-row" class="hud-color-setting" role="group" aria-labelledby="hud-marking-highlight-label">
+        <div class="hud-color-field">
+          <label id="hud-marking-highlight-label" for="hud-marking-highlight-hex">高亮标线颜色</label>
+          <div class="hud-color-inputs">
+            <input id="hud-marking-highlight-color" class="guidance-custom-color" type="color" aria-label="选择高亮标线颜色">
+            <input id="hud-marking-highlight-hex" class="hud-hex" type="text" maxlength="7" spellcheck="false">
+          </div>
         </div>
       </div>
-    </div>
-    <button type="button" id="hud-marking-reset">恢复默认标线</button>
-  </details>
+      <button type="button" id="hud-marking-reset">恢复默认标线</button>
+    </details>
+  </section>
 
-  <details class="hud-section hud-effect" id="hud-guide-controls" hidden>
-    <summary class="choice-label">引导线效果</summary>
-    <div id="hud-guide-values" class="hud-camera-controls"></div>
-    <p class="hud-control-note">起点偏移为 0 时使用默认位置。负值拉近，正值推远。</p>
+  <section class="hud-inspector-group" aria-labelledby="hud-camera-title">
+    <h2 class="hud-group-title" id="hud-camera-title">相机设置</h2>
     <div class="switches hud-switches">
       <label class="toggle">
-        <span class="setting-title">启用渐变</span>
-        <input id="hud-guide-gradient" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+        <span class="setting-title">固定跟随本车</span>
+        <input id="hud-follow" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
       </label>
-    </div>
-    <p class="hud-control-note" id="hud-guide-position-note" hidden>位置按画面中的光带长度计算。0% 靠近本车，100% 是光带末端。</p>
-    <div id="hud-guide-near-row" class="hud-color-setting" role="group" aria-labelledby="hud-guide-near-label">
-      <div class="hud-color-field">
-        <label id="hud-guide-near-label" for="hud-guide-near-hex">引导线颜色</label>
-        <div class="hud-color-inputs">
-          <input id="hud-guide-near-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
-        </div>
-      </div>
-      <div id="hud-guide-swatches" class="hud-color-swatches"></div>
-    </div>
-    <div id="hud-guide-far-row" class="hud-color-setting" role="group" aria-labelledby="hud-guide-far-label" hidden>
-      <div class="hud-color-field">
-        <label id="hud-guide-far-label" for="hud-guide-far-hex">远端颜色</label>
-        <div class="hud-color-inputs">
-          <input id="hud-guide-far" class="guidance-custom-color" type="color" aria-label="选择远端颜色">
-          <input id="hud-guide-far-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" placeholder="#FFFFFF">
-        </div>
-      </div>
-    </div>
-    <button type="button" id="hud-guide-reset">重置引导线效果</button>
-  </details>
-
-  <div class="hud-section">
-    <div class="switches hud-switches">
       <label class="toggle">
         <span class="setting-title">自定义相机</span>
         <input id="hud-camera" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
@@ -145,16 +160,22 @@ globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-enviro
       <button type="button" id="hud-preset-camera">预设视角1(双焦面)</button>
       <button type="button" id="hud-preset-camera-waveguide">预设视角2(光波导)</button>
     </div>
-    <div id="hud-camera-controls" class="hud-camera-controls" hidden>
-      <button type="button" id="hud-camera-reset">重置相机参数</button>
-    </div>
+    <details class="hud-inspector-detail" id="hud-camera-details" name="hud-inspector">
+      <summary>相机参数</summary>
+      <div id="hud-camera-controls" class="hud-camera-controls" hidden>
+        <button type="button" id="hud-camera-reset">重置相机参数</button>
+      </div>
+    </details>
+  </section>
+  <div class="hud-inspector-footer">
+    <button id="hud-reset-settings" type="button" disabled>恢复默认设置</button>
   </div>
-</section>
+</div>
 </div></section></main><section id="credits-view" class="credits-page" hidden aria-labelledby="credits-title"><a id="credits-back" class="back-link" href="./"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8.5 4-6 6 6 6M2.5 10h15"/></svg><span>返回场景</span></a><h1 id="credits-title" tabindex="-1">鸣谢与授权</h1><p>车辆模型：<a href="https://sketchfab.com/3d-models/bmw-x6m-competition-assetto-wwwvecarzcom-3979a908081948e0971f5a5380b60a0f">BMW X6M Competition Assetto</a> 作者：<a href="https://sketchfab.com/heynic">vecarz</a>。模型元数据声明采用 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可。已调整亮白车漆、玻璃、发光尾灯、朝向和比例，并移除游离装饰部件。环境与界面为本项目原创。</p><p>其他车辆：<a href="https://sketchfab.com/3d-models/2024-tesla-model-3-fd22be415215453693d67e33aa7812d0">Tesla Model 3</a> 作者：RBLXSupercars； <a href="https://sketchfab.com/3d-models/2024-bmw-ix-b277d6b6109845ffb3cc5de325e71948">BMW iX</a> 作者：DisneyCars (supercarmodels)； <a href="https://sketchfab.com/3d-models/volvo-xc90-8135a6c9c9344079bfaefc9d747e2ceb">Volvo XC90</a> 作者：Nieve5677。模型元数据声明采用 CC BY 4.0 许可。已调整白色车漆、玻璃、车灯、朝向、比例及用于网页交付的几何结构。<a href="../adas/vehicle-library/README.md">车辆资源库与处理说明</a>.</p><p>原作：Peixin。原始代码许可：<a href="../adas/LICENSE">MIT</a>。原创环境与图像许可：<a href="../adas/ASSET-LICENSE.md">CC BY 4.0</a>.</p><p>Three.js 0.180.0 · MIT 许可。<a href="../adas/CREDITS.md">完整鸣谢信息</a></p></section><script>
 // Resolve the controls before the deferred renderer loads, keeping refresh layout fixed.
 (()=>{
  const get=id=>document.getElementById(id),key=road?'road':scene==='03'?'elevated':junction?'junction':ramp?'ramp':['17','18','19'].includes(scene)?'outdoor':'parking',parking=['parking','outdoor'].includes(key),layouts=ramp?[['06','驶出'],['07','并入']]:[];
- const sceneNames={road:'3车道变道',elevated:'光毯变道',junction:'直行过路口',ramp:'匝道',parking:'室内停车场',outdoor:'室外停车场'};get('scene-title').textContent=sceneNames[key];
+ const sceneNames={road:'3车道变道',elevated:'光毯变道',junction:q.get('signal')==='1'?'路口等红绿灯':'直行过路口',ramp:'匝道',parking:'室内停车场',outdoor:'室外停车场'};get('scene-title').textContent=sceneNames[key];
  const show=(id,visible)=>get(id).hidden=!visible;
  show('road-controls',road);show('layout-control',layouts.length>0);show('ramp-camera-control',ramp||key==='elevated');show('junction-position-control',false);show('junction-lane-control',false);show('junction-camera-control',false);show('parking-control',parking);show('parking-views',parking);show('camera-control',!road&&!junction);document.querySelector('.toolbar').hidden=road||junction;
  if(layouts.length){get('layout-label').textContent=junction?'路口类型':'匝道类型';get('layout-options').replaceChildren(...layouts.map(([id,title])=>{const b=document.createElement('button');b.type='button';b.textContent=title;b.dataset.layout=id;b.setAttribute('aria-pressed',String(scene===id));return b;}));}
@@ -170,4 +191,4 @@ globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-enviro
 if(cachedPreviewScroll>0)window.scrollTo({top:cachedPreviewScroll,behavior:'instant'});
 })();
 </script><dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-<script type="module" src="./hud.mjs"></script><script src="./hud-startup.js?v=9f3bfdbd767b"></script></body></html>
+<script type="module" src="./hud.mjs?v=3"></script><script src="./hud-startup.js?v=23b7a6bd82bb"></script></body></html>

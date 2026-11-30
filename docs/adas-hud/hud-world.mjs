@@ -1,11 +1,11 @@
-import {Color, Group} from 'three';
+import {Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry} from 'three';
 import {World as AdasWorld} from '../adas/world.js';
 import {withHudLayers} from './hud-layers.mjs';
 import {createHudControls} from './hud-controls.mjs';
 import {createHudCamera} from './hud-camera.mjs';
 import {createLaneColors, hudLaneLayout} from './hud-lane-colors.mjs';
 import {vehicleFrame} from '../adas/framing.js';
-import {guidanceSceneIds} from '../adas/road-assist.js';
+import {guidanceSceneIds, laneWidth} from '../adas/road-assist.js';
 import {startLayout} from './hud-start.mjs';
 import {prepareTransparentOutput} from './hud-export.mjs';
 import {installHudGuideGradient} from './hud-guide-gradient.mjs';
@@ -68,6 +68,19 @@ export const World = {
       const supportsGuidance = guidanceSceneIds.includes(world.state.id);
       const blueRoad = controls.settings.preset === 'blueRoad';
       const straightJunction = world.state.id === '05';
+      const showStopLine = straightJunction && world.hudSignalJunction && world.junctionDimensions;
+      if (showStopLine && !world.hudJunctionStopLine) {
+        const halfWidth = laneWidth * 3;
+        const line = new Mesh(new PlaneGeometry(halfWidth - .50, .30), new MeshBasicMaterial({color: '#bec7cf'}));
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(halfWidth / 2, .037, 0);
+        world.hudJunctionStopLine = line;
+        world.scene.add(line);
+      }
+      if (world.hudJunctionStopLine) {
+        world.hudJunctionStopLine.visible = Boolean(showStopLine);
+        if (showStopLine) world.hudJunctionStopLine.position.z = world.junctionDimensions.markingEnd;
+      }
       traffic.visible = straightJunction ? controls.settings.junction.truck :
         blueRoad && isBlueRoad(world) && !world.roadGuidePath?.rightTurn && !world.traffic?.settings.enabled;
       if (traffic.visible) {

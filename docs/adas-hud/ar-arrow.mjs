@@ -4,7 +4,8 @@ import {createArArrowScene, loadArArrow, loadArArrowMotion} from './ar-arrow-sce
 import {initArArrowExport} from './ar-arrow-export.mjs?v=17';
 import {carpetView} from './hud-camera-view.mjs';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageImmersive, initHudSubpageNavigation} from './hud-subpage.mjs';
+import {bindHudRange} from './hud-range.mjs';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=2';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');
@@ -36,7 +37,7 @@ let frameRequest = 0;
 let startedAt = 0;
 let activeStage = -1;
 
-document.title = `${clip.name} · AR箭头 · HUD`;
+document.title = `${clip.name} · AR箭头 · AR-HUD编辑器`;
 get('scene-title').textContent = clip.name;
 canvas.setAttribute('aria-label', `蓝色折面箭头的${clip.name}预览`);
 for (const link of document.querySelectorAll('[data-ar-preset]')) {
@@ -107,7 +108,7 @@ if (clip.guideFlash) {
   }
   for (const input of guideControls.querySelectorAll('input[type="range"]')) {
     const key = input.dataset.guide;
-    bindRange(input, {
+    bindHudRange(input, {
       saved: saved?.[key],
       update: value => { settings[key] = value; },
       change() {
@@ -125,30 +126,6 @@ if (clip.guideFlash) {
   });
 }
 
-function bindRange(input, {saved, fallback = input.defaultValue, signed = false, update, change}) {
-  const output = input.closest('label').querySelector('output');
-  const min = Number(input.min);
-  const max = Number(input.max);
-  const unit = input.dataset.unit ?? '%';
-  input.value = Number.isFinite(saved) ? saved : fallback;
-  const syncField = () => {
-    const value = input.valueAsNumber;
-    update(value);
-    output.value = `${signed && value > 0 ? '+' : ''}${value}${unit}`;
-    input.setAttribute('aria-valuetext', output.value);
-    input.style.setProperty('--range-fill', `${(value - min) / (max - min) * 100}%`);
-  };
-  input.addEventListener('input', () => {
-    syncField();
-    change();
-  });
-  syncField();
-  return () => {
-    input.value = fallback;
-    syncField();
-  };
-}
-
 function updatePositions(endpoint) {
   try { hudPreferences.setItem(positionStorageKey, JSON.stringify(offsets)); } catch {}
   renderer?.setOffsets(offsets);
@@ -163,7 +140,7 @@ const savedOffsets = readSetting(positionStorageKey);
 const positionFields = [...positionControls.querySelectorAll('input')].map(input => {
   const endpoint = input.closest('[data-ar-endpoint]').dataset.arEndpoint;
   const axis = Number(input.dataset.axis);
-  return bindRange(input, {
+  return bindHudRange(input, {
     saved: savedOffsets?.[endpoint]?.[axis], signed: true,
     update: value => { offsets[endpoint][axis] = value; },
     change: () => updatePositions(endpoint)
@@ -183,7 +160,7 @@ function updateCamera() {
 const savedView = readSetting(cameraStorageKey);
 const cameraFields = [...cameraControls.querySelectorAll('input')].map(input => {
   const key = input.dataset.camera;
-  return bindRange(input, {
+  return bindHudRange(input, {
     saved: savedView?.[key], fallback: carpetView[key],
     update: value => { view[key] = value; },
     change: updateCamera
@@ -223,7 +200,7 @@ function resizePreview() {
   renderer.draw(elapsed);
 }
 
-initHudSubpageNavigation();
+initHudSubpageHeader();
 initHudSubpageFormats(get('ar-dimensions'), resizePreview);
 if (clip.referenceMotion) document.querySelector('[data-screen-format="1920x720"]').click();
 initHudSubpageImmersive(canvas);

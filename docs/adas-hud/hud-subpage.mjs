@@ -1,6 +1,37 @@
 import {setScreenFormat, sizeLabel} from '../adas/screen-format.js';
+import {hudPreferences, readHudLastSettings, saveHudLastSettings} from './hud-storage.mjs';
 
-export function initHudSubpageNavigation() {
+export function initHudSubpageHeader() {
+  const themeButton = document.getElementById('theme-toggle');
+  const {dataset} = document.documentElement;
+  const syncTheme = theme => {
+    dataset.theme = theme;
+    const dark = theme === 'dark';
+    themeButton.title = dark ? '切换为浅色主题' : '切换为深色主题';
+    themeButton.setAttribute('aria-label', themeButton.title);
+    themeButton.setAttribute('aria-pressed', String(dark));
+  };
+  syncTheme(dataset.theme);
+  themeButton.addEventListener('click', () => {
+    const theme = dataset.theme === 'dark' ? 'light' : 'dark';
+    syncTheme(theme);
+    try { hudPreferences.setItem('sr-theme', theme); } catch {}
+    // The HUD home page restores its last URL, including the theme.
+    const saved = readHudLastSettings();
+    if (saved) {
+      const query = new URLSearchParams(saved.query);
+      query.set('mode', theme);
+      saveHudLastSettings(query.toString(), saved.controls);
+    }
+  });
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    try {
+      const theme = hudPreferences.getItem('sr-theme');
+      if (theme === 'dark' || theme === 'light') syncTheme(theme);
+    } catch {}
+  });
+
   const picker = document.getElementById('scene-picker');
   const menu = document.getElementById('mobile-scene-menu');
   const nav = document.getElementById('scenes');

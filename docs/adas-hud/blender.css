@@ -1,0 +1,28 @@
+/* The Blender asset uses the same ADAS shell and controls as the HUD editor. */
+#blender-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.preview[data-background=black],#large-preview[data-background=black]{background:#000}
+#large-preview>.large-blender{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.blender-animation{margin-top:24px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--page);font-size:12px;line-height:16px}
+.blender-heading{display:flex;align-items:center;gap:8px;color:var(--text-secondary)}
+.blender-heading>span:first-child{margin-right:auto;color:var(--text);font-weight:500}
+.blender-heading [role=status]{color:var(--muted);font-size:12px}
+.blender-source{margin-left:8px;color:var(--muted);font-weight:400}
+.blender-transport{display:flex;align-items:center;gap:12px;margin:12px 0}
+.blender-scrubber{display:flex;flex:1;min-width:0}
+#blender-time{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);font-size:12px}
+.blender-options{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.blender-options .view-segments{border-radius:8px;padding:4px;min-height:40px;gap:0}
+.blender-options .view-segments::before{display:none}
+.blender-options .view-segments button{border-radius:4px;min-width:48px;font-size:12px;padding:4px 12px;line-height:20px}
+.blender-rate{display:flex;align-items:center;gap:8px;color:var(--muted)}
+.blender-rate select{border:0;background:var(--control-surface);color:var(--text);border-radius:4px;padding:8px;min-height:40px}
+.blender-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;color:var(--muted);font-size:12px}
+.blender-meta a{color:var(--muted);text-decoration:none}
+.blender-meta a:hover{color:var(--text);text-decoration:underline}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.projection-styles{max-width:440px}
+.projection-styles button{min-width:0;padding-inline:12px}
+button:active{transform:scale(.98)}
+@media(max-width:1450px){.projection-styles{max-width:440px}.projection-styles button{padding-inline:8px}}
+@media(max-width:760px){.blender-animation{padding:12px;margin-top:16px}.blender-heading{flex-wrap:wrap}.blender-heading [role=status]{font-size:12px}.blender-transport{gap:8px}.blender-options{gap:8px}.blender-options .view-segments{flex:1}.blender-options .view-segments button{flex:1;padding-inline:4px;min-width:0}.blender-rate{gap:4px;font-size:12px}.blender-meta{font-size:12px}.projection-styles button{padding-inline:4px}.projection-styles{max-width:none}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}

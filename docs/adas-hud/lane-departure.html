@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>压线提醒 · HUD</title>
+  <title>压线提醒 · AR-HUD编辑器</title>
   <link rel="stylesheet" href="../adas/style.css?v=20261013-scene-polish-111">
   <link rel="stylesheet" href="../adas/workspace.css?v=20261021-screen-format-3">
   <link rel="stylesheet" href="../adas/corners.css?v=20261013-continuous-4">
@@ -12,13 +12,14 @@
   <link rel="stylesheet" href="../adas/ui-refinements.css?v=20261017">
   <link rel="stylesheet" href="../adas/scene-playback.css?v=20261020-all-lanes-1">
   <link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1">
-  <link rel="stylesheet" href="./hud.css?v=subpage-1">
-  <link rel="stylesheet" href="./lane-departure.css?v=6">
+  <link rel="stylesheet" href="./hud.css?v=1ba5eb6e556e">
   <script>
     try {
       if (localStorage.getItem('hud:sr-theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
   </script>
+  <link rel="stylesheet" href="./hud-workbench.css?v=3">
+  <link rel="stylesheet" href="./lane-departure.css?v=8">
 </head>
 <body class="hud-workspace hud-subpage">
   <a class="skip-link" href="#main-content">跳转到预览与设置</a>
@@ -28,9 +29,20 @@
         <path class="menu-line menu-line-top" d="M2.5 10h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 10h15"/>
       </svg>
     </button>
-    <div class="brand"><a class="wordmark" href="./">HUD</a></div>
+    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.3">v0.3</span></div>
     <div class="control-group appearance-control">
       <a class="studio-tool-link" href="../adas/">返回 ADAS</a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为浅色主题" title="切换为浅色主题" aria-pressed="true">
+        <svg class="theme-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <defs><mask id="moon-cutout"><rect width="24" height="24" fill="white"/><circle class="moon-cutout" cx="25" cy="-2" r="6" fill="black"/></mask></defs>
+          <g mask="url(#moon-cutout)">
+            <circle class="sun-disc" cx="12" cy="12" r="4.5" fill="currentColor"/>
+            <g class="sun-rays" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+            </g>
+          </g>
+        </svg>
+      </button>
     </div>
   </header>
   <main id="main-content" tabindex="-1">
@@ -39,7 +51,7 @@
       <nav aria-label="场景列表" id="scenes">
         <section class="scene-group">
           <h2 class="structure-heading">ADAS场景</h2>
-          <div class="structure-items"><a class="scene" href="./?scene=02">3车道变道</a><a class="scene" href="./?scene=05">直行过路口</a></div>
+          <div class="structure-items"><a class="scene" href="./?scene=02">3车道变道</a><a class="scene" href="./?scene=05">直行过路口</a><a class="scene" href="./?scene=05&amp;signal=1">路口等红绿灯</a></div>
         </section>
         <section class="scene-group">
           <h2 class="structure-heading">HUD光毯</h2>
@@ -60,19 +72,20 @@
             <a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a>
           </div>
         </section>
+        <section class="scene-group">
+          <h2 class="structure-heading">3D图标状态</h2>
+          <div class="structure-items"><a class="scene" href="./arrival-icon.html">到达图标模块</a></div>
+        </section>
       </nav>
     </aside>
     <section class="workspace" aria-labelledby="scene-title">
       <div class="preview-shell">
-        <div class="hud-subpage-heading">
-          <h1 id="scene-title">压线提醒</h1>
-          <div class="screen-format-toolbar">
-            <span id="screen-format-label">屏幕比例</span>
-            <div class="view-segments screen-format-options" role="group" aria-labelledby="screen-format-label">
-              <button type="button" data-screen-format="16:9" aria-pressed="true">1920 × 1080</button>
-              <button type="button" data-screen-format="21:9" aria-pressed="false">2560 × 1080</button>
-              <button type="button" data-screen-format="1920x720" aria-pressed="false">1920 × 720</button>
-            </div>
+        <div class="screen-format-toolbar">
+          <span id="screen-format-label">屏幕比例</span>
+          <div class="view-segments screen-format-options" role="group" aria-labelledby="screen-format-label">
+            <button type="button" data-screen-format="16:9" aria-pressed="true">1920 × 1080</button>
+            <button type="button" data-screen-format="21:9" aria-pressed="false">2560 × 1080</button>
+            <button type="button" data-screen-format="1920x720" aria-pressed="false">1920 × 720</button>
           </div>
         </div>
         <div class="preview" id="preview">
@@ -87,78 +100,87 @@
         </div>
       </div>
       <section class="preview-settings lane-settings" aria-labelledby="lane-settings-title">
-        <h2 id="lane-settings-title">演示控制</h2>
-        <div class="lane-status" id="lane-status" data-state="recognition">
-          <span class="lane-status-dot" aria-hidden="true"></span>
-          <span id="lane-current-state" role="status">识别车道线</span>
-          <span id="lane-remaining" aria-hidden="true" hidden></span>
-          <progress id="lane-progress" aria-label="当前状态播放进度" value="0" max="1" hidden></progress>
-        </div>
-        <div id="departure-controls" class="lane-controls">
-          <div class="lane-control">
-            <div class="lane-duration"><label for="recognition-duration">识别车道线</label><input type="number" id="recognition-duration" value="3" min="0.5" max="60" step="0.1" required aria-label="识别车道线持续秒数"><span aria-hidden="true">秒</span></div>
-            <div class="scene-motion-buttons"><button type="button" data-lane-state="recognition" data-duration="recognition-duration" aria-pressed="true">识别车道线</button></div>
+        <h1 id="scene-title" class="hud-inspector-title">压线提醒</h1>
+        <section class="hud-inspector-group" aria-labelledby="lane-settings-title">
+          <h2 class="hud-group-title" id="lane-settings-title">演示控制</h2>
+          <div class="lane-status" id="lane-status" data-state="recognition">
+            <span class="lane-status-dot" aria-hidden="true"></span>
+            <span id="lane-current-state" role="status">识别车道线</span>
+            <span id="lane-remaining" aria-hidden="true" hidden></span>
+            <progress id="lane-progress" aria-label="当前状态播放进度" value="0" max="1" hidden></progress>
           </div>
-          <div class="lane-control">
-            <div class="lane-duration"><label for="departure-duration">车道偏离</label><input type="number" id="departure-duration" value="2" min="0.5" max="60" step="0.1" required aria-label="车道偏离持续秒数"><span aria-hidden="true">秒</span></div>
-            <div class="scene-motion-buttons"><button type="button" data-lane-state="left" data-duration="departure-duration" aria-pressed="false">向左偏离</button><button type="button" data-lane-state="right" data-duration="departure-duration" aria-pressed="false">向右偏离</button></div>
-            <label class="lane-pause"><input type="checkbox" id="pause-on-departure">偏移后暂停</label>
-            <div class="scene-motion-buttons" id="lane-resume-control" hidden><button type="button" id="lane-resume">继续播放</button></div>
-          </div>
-          <div class="lane-control">
-            <div class="lane-duration"><label for="lcc-duration">LCC</label><input type="number" id="lcc-duration" value="4" min="0.5" max="60" step="0.1" required aria-label="LCC 持续秒数"><span aria-hidden="true">秒</span></div>
-            <div class="scene-motion-buttons"><button type="button" data-lane-state="lcc" data-duration="lcc-duration" aria-pressed="false">启动 LCC</button></div>
-          </div>
-        </div>
-        <div id="curve-controls" class="lane-control lane-curve-controls" hidden>
-          <div class="scene-motion-buttons">
-            <button type="button" data-lane-state="curve-left" aria-pressed="false">进入左弯</button>
-            <button type="button" data-lane-state="curve-right" aria-pressed="false">进入右弯</button>
-          </div>
-          <div class="scene-motion-buttons"><button type="button" data-lane-state="straight" aria-pressed="false">出弯回正</button></div>
-        </div>
-        <p class="lane-note" id="departure-note">偏移时逐渐变色，到位后开始倒计时。开启「偏移后暂停」可定格压线画面。</p>
-        <details class="lane-camera">
-          <summary>摄像机控制</summary>
-          <div class="hud-camera-controls" id="lane-camera-controls">
-            <div class="scene-motion-buttons"><button type="button">重置相机参数</button></div>
-          </div>
-        </details>
-        <div class="hud-camera-controls lane-width-control">
-          <label class="traffic-field">
-            <span id="lane-width-label">车道线粗细</span>
-            <output for="lane-width" id="lane-width-value">100%</output>
-            <input id="lane-width" type="range" min="25" max="300" step="5" value="100" aria-labelledby="lane-width-label">
-          </label>
-        </div>
-        <fieldset class="lane-colors">
-          <legend>车道线颜色</legend>
-          <div class="lane-color-row" data-lane-color="recognition">
-            <label for="lane-recognition-hex">常规车道线</label>
-            <div class="hud-color-inputs">
-              <input type="color" class="guidance-custom-color" value="#0787ff" aria-label="常规车道线取色">
-              <input type="text" class="hud-hex" id="lane-recognition-hex" value="#0787FF" maxlength="7" spellcheck="false" autocomplete="off">
+          <div id="departure-controls" class="lane-controls">
+            <div class="lane-control">
+              <div class="lane-duration"><label for="recognition-duration">识别车道线</label><input type="number" id="recognition-duration" value="3" min="0.5" max="60" step="0.1" required aria-label="识别车道线持续秒数"><span aria-hidden="true">秒</span></div>
+              <div class="scene-motion-buttons"><button type="button" data-lane-state="recognition" data-duration="recognition-duration" aria-pressed="true">识别车道线</button></div>
+            </div>
+            <div class="lane-control">
+              <div class="lane-duration"><label for="departure-duration">车道偏离</label><input type="number" id="departure-duration" value="2" min="0.5" max="60" step="0.1" required aria-label="车道偏离持续秒数"><span aria-hidden="true">秒</span></div>
+              <div class="scene-motion-buttons"><button type="button" data-lane-state="left" data-duration="departure-duration" aria-pressed="false">向左偏离</button><button type="button" data-lane-state="right" data-duration="departure-duration" aria-pressed="false">向右偏离</button></div>
+              <div class="switches hud-switches lane-pause"><label class="toggle"><span class="setting-title">偏移后暂停</span><input type="checkbox" id="pause-on-departure" role="switch"><span class="track" aria-hidden="true"></span></label></div>
+              <div class="scene-motion-buttons" id="lane-resume-control" hidden><button type="button" id="lane-resume">继续播放</button></div>
+            </div>
+            <div class="lane-control">
+              <div class="lane-duration"><label for="lcc-duration">LCC</label><input type="number" id="lcc-duration" value="4" min="0.5" max="60" step="0.1" required aria-label="LCC 持续秒数"><span aria-hidden="true">秒</span></div>
+              <div class="scene-motion-buttons"><button type="button" data-lane-state="lcc" data-duration="lcc-duration" aria-pressed="false">启动 LCC</button></div>
             </div>
           </div>
-          <div class="lane-color-row" data-lane-color="warning" data-departure-only>
-            <label for="lane-warning-hex">压线提醒</label>
-            <div class="hud-color-inputs">
-              <input type="color" class="guidance-custom-color" value="#ffba2b" aria-label="压线提醒取色">
-              <input type="text" class="hud-hex" id="lane-warning-hex" value="#FFBA2B" maxlength="7" spellcheck="false" autocomplete="off">
+          <div id="curve-controls" class="lane-control lane-curve-controls" hidden>
+            <div class="scene-motion-buttons">
+              <button type="button" data-lane-state="curve-left" aria-pressed="false">进入左弯</button>
+              <button type="button" data-lane-state="curve-right" aria-pressed="false">进入右弯</button>
             </div>
+            <div class="scene-motion-buttons"><button type="button" data-lane-state="straight" aria-pressed="false">出弯回正</button></div>
           </div>
-          <div class="lane-color-row" data-lane-color="lcc" data-departure-only>
-            <label for="lane-lcc-hex">LCC</label>
-            <div class="hud-color-inputs">
-              <input type="color" class="guidance-custom-color" value="#4ab1ff" aria-label="LCC 取色">
-              <input type="text" class="hud-hex" id="lane-lcc-hex" value="#4AB1FF" maxlength="7" spellcheck="false" autocomplete="off">
+          <p class="lane-note" id="departure-note">偏移时逐渐变色，到位后开始倒计时。开启「偏移后暂停」可定格压线画面。</p>
+        </section>
+        <section class="hud-inspector-group" aria-labelledby="hud-adjust-title">
+          <h2 class="hud-group-title" id="hud-adjust-title">相机与车道线</h2>
+          <details class="lane-camera hud-inspector-detail" name="hud-inspector">
+            <summary>摄像机控制</summary>
+            <div class="hud-camera-controls" id="lane-camera-controls">
+              <div class="scene-motion-buttons"><button type="button">重置相机参数</button></div>
             </div>
-          </div>
-        </fieldset>
+          </details>
+          <details class="hud-inspector-detail" name="hud-inspector">
+            <summary>车道线样式</summary>
+            <div class="hud-camera-controls lane-width-control">
+              <label class="traffic-field">
+                <span id="lane-width-label">车道线粗细</span>
+                <output for="lane-width" id="lane-width-value">100%</output>
+                <input id="lane-width" type="range" min="25" max="300" step="5" value="100" aria-labelledby="lane-width-label">
+              </label>
+            </div>
+            <fieldset class="lane-colors">
+              <legend>车道线颜色</legend>
+              <div class="lane-color-row" data-lane-color="recognition">
+                <label for="lane-recognition-hex">常规车道线</label>
+                <div class="hud-color-inputs">
+                  <input type="color" class="guidance-custom-color" value="#0787ff" aria-label="常规车道线取色">
+                  <input type="text" class="hud-hex" id="lane-recognition-hex" value="#0787FF" maxlength="7" spellcheck="false" autocomplete="off">
+                </div>
+              </div>
+              <div class="lane-color-row" data-lane-color="warning" data-departure-only>
+                <label for="lane-warning-hex">压线提醒</label>
+                <div class="hud-color-inputs">
+                  <input type="color" class="guidance-custom-color" value="#ffba2b" aria-label="压线提醒取色">
+                  <input type="text" class="hud-hex" id="lane-warning-hex" value="#FFBA2B" maxlength="7" spellcheck="false" autocomplete="off">
+                </div>
+              </div>
+              <div class="lane-color-row" data-lane-color="lcc" data-departure-only>
+                <label for="lane-lcc-hex">LCC</label>
+                <div class="hud-color-inputs">
+                  <input type="color" class="guidance-custom-color" value="#4ab1ff" aria-label="LCC 取色">
+                  <input type="text" class="hud-hex" id="lane-lcc-hex" value="#4AB1FF" maxlength="7" spellcheck="false" autocomplete="off">
+                </div>
+              </div>
+            </fieldset>
+          </details>
+        </section>
       </section>
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./lane-departure.mjs?v=8"></script>
+  <script type="module" src="./lane-departure.mjs?v=11"></script>
 </body>
 </html>

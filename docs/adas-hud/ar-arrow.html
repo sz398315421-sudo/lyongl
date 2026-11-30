@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>路口右转 · AR箭头 · HUD</title>
+  <title>路口右转 · AR箭头 · AR-HUD编辑器</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E">
   <link rel="stylesheet" href="../adas/style.css?v=20261013-scene-polish-111">
   <link rel="stylesheet" href="../adas/workspace.css?v=20261021-screen-format-3">
@@ -13,13 +13,14 @@
   <link rel="stylesheet" href="../adas/ui-refinements.css?v=20261017">
   <link rel="stylesheet" href="../adas/scene-playback.css?v=20261020-all-lanes-1">
   <link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1">
-  <link rel="stylesheet" href="./hud.css?v=subpage-1">
-  <link rel="stylesheet" href="./ar-arrow.css?v=3">
+  <link rel="stylesheet" href="./hud.css?v=1ba5eb6e556e">
+  <link rel="stylesheet" href="./ar-arrow.css?v=4">
   <script>
     try {
       if (localStorage.getItem('hud:sr-theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
   </script>
+  <link rel="stylesheet" href="./hud-workbench.css?v=3">
 </head>
 <body class="hud-workspace hud-subpage">
   <a class="skip-link" href="#main-content">跳转到预览与设置</a>
@@ -29,9 +30,20 @@
         <path class="menu-line menu-line-top" d="M2.5 6.5h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 13.5h15"/>
       </svg>
     </button>
-    <div class="brand"><a class="wordmark" href="./">HUD</a></div>
+    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.3">v0.3</span></div>
     <div class="control-group appearance-control">
       <a class="studio-tool-link" href="../adas/">返回 ADAS</a>
+      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为浅色主题" title="切换为浅色主题" aria-pressed="true">
+        <svg class="theme-icon" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <defs><mask id="moon-cutout"><rect width="24" height="24" fill="white"/><circle class="moon-cutout" cx="25" cy="-2" r="6" fill="black"/></mask></defs>
+          <g mask="url(#moon-cutout)">
+            <circle class="sun-disc" cx="12" cy="12" r="4.5" fill="currentColor"/>
+            <g class="sun-rays" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+            </g>
+          </g>
+        </svg>
+      </button>
     </div>
   </header>
   <main id="main-content" tabindex="-1">
@@ -40,7 +52,7 @@
       <nav aria-label="场景列表" id="scenes">
         <section class="scene-group">
           <h2 class="structure-heading">ADAS场景</h2>
-          <div class="structure-items"><a class="scene" href="./?scene=02">3车道变道</a><a class="scene" href="./?scene=05">直行过路口</a></div>
+          <div class="structure-items"><a class="scene" href="./?scene=02">3车道变道</a><a class="scene" href="./?scene=05">直行过路口</a><a class="scene" href="./?scene=05&amp;signal=1">路口等红绿灯</a></div>
         </section>
         <section class="scene-group">
           <h2 class="structure-heading">HUD光毯</h2>
@@ -58,19 +70,20 @@
             <a class="scene" href="./ar-arrow.html?scene=u-turn" data-ar-preset="u-turn">左侧掉头</a>
           </div>
         </section>
+        <section class="scene-group">
+          <h2 class="structure-heading">3D图标状态</h2>
+          <div class="structure-items"><a class="scene" href="./arrival-icon.html">到达图标模块</a></div>
+        </section>
       </nav>
     </aside>
     <section class="workspace" aria-labelledby="scene-title">
       <div class="preview-shell">
-        <div class="hud-subpage-heading">
-          <h1 id="scene-title">路口右转</h1>
-          <div class="screen-format-toolbar">
-            <span id="screen-format-label">屏幕比例</span>
-            <div class="view-segments screen-format-options" role="group" aria-labelledby="screen-format-label">
-              <button type="button" data-screen-format="16:9" aria-pressed="true">1920 × 1080</button>
-              <button type="button" data-screen-format="21:9" aria-pressed="false">2560 × 1080</button>
-              <button type="button" data-screen-format="1920x720" aria-pressed="false">1920 × 720</button>
-            </div>
+        <div class="screen-format-toolbar">
+          <span id="screen-format-label">屏幕比例</span>
+          <div class="view-segments screen-format-options" role="group" aria-labelledby="screen-format-label">
+            <button type="button" data-screen-format="16:9" aria-pressed="true">1920 × 1080</button>
+            <button type="button" data-screen-format="21:9" aria-pressed="false">2560 × 1080</button>
+            <button type="button" data-screen-format="1920x720" aria-pressed="false">1920 × 720</button>
           </div>
         </div>
         <div class="preview" id="preview" aria-busy="true">
@@ -86,103 +99,111 @@
         </div>
       </div>
       <section class="preview-settings ar-settings" aria-labelledby="ar-settings-title">
-        <h2 id="ar-settings-title">演示控制</h2>
-        <div class="ar-stage" id="ar-stage" role="status">直行</div>
-        <fieldset id="ar-playback" class="ar-playback" aria-labelledby="ar-settings-title" disabled>
-          <div class="scene-motion-buttons">
-            <button type="button" id="ar-play">播放</button>
-            <button type="button" id="ar-reset">回到起点</button>
-          </div>
-          <div class="ar-timeline">
-            <label for="ar-time">时间轴</label>
-            <output for="ar-time" id="ar-time-display"></output>
-            <input type="range" id="ar-time" min="0" step="10" value="0">
-          </div>
-          <div id="ar-stage-choices" class="scene-motion-buttons ar-stage-choices" role="group" aria-label="跳转到动画阶段"></div>
-          <div id="ar-guide-controls" hidden>
-            <div class="hud-camera-controls">
-              <label class="traffic-field" for="ar-guide-hold">
-                <span>引导停留时间</span><output for="ar-guide-hold"></output>
-                <input type="range" id="ar-guide-hold" min="1" max="8" step="0.1" value="2.5" data-guide="holdSeconds" data-unit=" 秒" aria-label="引导停留时间">
-              </label>
-              <label class="traffic-field" for="ar-guide-speed">
-                <span>闪烁速度</span><output for="ar-guide-speed"></output>
-                <input type="range" id="ar-guide-speed" min="0.5" max="2" step="0.1" value="1" data-guide="flashSpeed" data-unit="×" aria-label="闪烁速度">
-              </label>
+        <h1 id="scene-title" class="hud-inspector-title">路口右转</h1>
+        <section class="hud-inspector-group" aria-labelledby="ar-settings-title">
+          <h2 class="hud-group-title" id="ar-settings-title">演示控制</h2>
+          <div class="ar-stage" id="ar-stage" role="status">直行</div>
+          <fieldset id="ar-playback" class="ar-playback" aria-labelledby="ar-settings-title" disabled>
+            <div class="scene-motion-buttons">
+              <button type="button" id="ar-play">播放</button>
+              <button type="button" id="ar-reset">回到起点</button>
             </div>
-            <label class="toggle">
-              <span class="setting-title">轮流闪烁</span>
-              <input id="ar-guide-flash" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
-            </label>
-          </div>
-        </fieldset>
-        <details class="ar-camera-settings">
-          <summary>摄像机视角</summary>
-          <fieldset class="ar-camera-controls hud-camera-controls" id="ar-camera-controls" aria-label="摄像机视角" disabled>
-            <label class="traffic-field" for="ar-camera-yaw">
-              <span>水平角</span><output for="ar-camera-yaw"></output>
-              <input type="range" id="ar-camera-yaw" min="-40" max="40" step="1" data-camera="yaw" data-unit="°" aria-label="水平角">
-            </label>
-            <label class="traffic-field" for="ar-camera-pitch">
-              <span>俯角</span><output for="ar-camera-pitch"></output>
-              <input type="range" id="ar-camera-pitch" min="4" max="36" step="1" data-camera="pitch" data-unit="°" aria-label="俯角">
-            </label>
-            <label class="traffic-field" for="ar-camera-distance">
-              <span>相机距离</span><output for="ar-camera-distance"></output>
-              <input type="range" id="ar-camera-distance" min="4" max="18" step="0.5" data-camera="distance" data-unit=" 米" aria-label="相机距离">
-            </label>
-            <label class="traffic-field" for="ar-camera-fov">
-              <span>视野角</span><output for="ar-camera-fov"></output>
-              <input type="range" id="ar-camera-fov" min="24" max="60" step="1" data-camera="fov" data-unit="°" aria-label="视野角">
-            </label>
-            <label class="traffic-field" for="ar-camera-ahead">
-              <span>向前看</span><output for="ar-camera-ahead"></output>
-              <input type="range" id="ar-camera-ahead" min="5" max="24" step="0.5" data-camera="ahead" data-unit=" 米" aria-label="向前看">
-            </label>
-            <div class="scene-motion-buttons"><button type="button" id="ar-camera-reset">恢复光毯视角</button></div>
+            <div class="ar-timeline">
+              <label for="ar-time">时间轴</label>
+              <output for="ar-time" id="ar-time-display"></output>
+              <input type="range" id="ar-time" min="0" step="10" value="0">
+            </div>
+            <div id="ar-stage-choices" class="scene-motion-buttons ar-stage-choices" role="group" aria-label="跳转到动画阶段"></div>
+            <div id="ar-guide-controls" hidden>
+              <div class="hud-camera-controls">
+                <label class="traffic-field" for="ar-guide-hold">
+                  <span>引导停留时间</span><output for="ar-guide-hold"></output>
+                  <input type="range" id="ar-guide-hold" min="1" max="8" step="0.1" value="2.5" data-guide="holdSeconds" data-unit=" 秒" aria-label="引导停留时间">
+                </label>
+                <label class="traffic-field" for="ar-guide-speed">
+                  <span>闪烁速度</span><output for="ar-guide-speed"></output>
+                  <input type="range" id="ar-guide-speed" min="0.5" max="2" step="0.1" value="1" data-guide="flashSpeed" data-unit="×" aria-label="闪烁速度">
+                </label>
+              </div>
+              <div class="switches hud-switches">
+                <label class="toggle">
+                  <span class="setting-title">轮流闪烁</span>
+                  <input id="ar-guide-flash" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+                </label>
+              </div>
+            </div>
           </fieldset>
-        </details>
-        <details class="ar-position-settings">
-          <summary>箭头位置</summary>
-          <p class="hud-control-note" id="ar-position-note">横、纵向按默认镜头的画面宽高偏移。远近按米调节，正值推远，负值拉近。</p>
-          <fieldset class="ar-position-groups" id="ar-position-controls" aria-label="箭头位置" aria-describedby="ar-position-note" disabled>
-            <fieldset class="ar-position-group hud-camera-controls" data-ar-endpoint="start">
-              <legend>起点位置</legend>
-              <label class="traffic-field" for="ar-start-x">
-                <span>横向偏移</span><output for="ar-start-x"></output>
-                <input type="range" id="ar-start-x" min="-25" max="25" step="1" value="0" data-axis="0" aria-label="起点横向偏移">
+        </section>
+        <section class="hud-inspector-group" aria-labelledby="hud-adjust-title">
+          <h2 class="hud-group-title" id="hud-adjust-title">相机与箭头</h2>
+          <details class="ar-camera-settings hud-inspector-detail" name="hud-inspector">
+            <summary>摄像机视角</summary>
+            <fieldset class="ar-camera-controls hud-camera-controls" id="ar-camera-controls" aria-label="摄像机视角" disabled>
+              <label class="traffic-field" for="ar-camera-yaw">
+                <span>水平角</span><output for="ar-camera-yaw"></output>
+                <input type="range" id="ar-camera-yaw" min="-40" max="40" step="1" data-camera="yaw" data-unit="°" aria-label="水平角">
               </label>
-              <label class="traffic-field" for="ar-start-y">
-                <span>纵向偏移</span><output for="ar-start-y"></output>
-                <input type="range" id="ar-start-y" min="-25" max="25" step="1" value="0" data-axis="1" aria-label="起点纵向偏移">
+              <label class="traffic-field" for="ar-camera-pitch">
+                <span>俯角</span><output for="ar-camera-pitch"></output>
+                <input type="range" id="ar-camera-pitch" min="4" max="36" step="1" data-camera="pitch" data-unit="°" aria-label="俯角">
               </label>
-              <label class="traffic-field" for="ar-start-depth">
-                <span>远近偏移</span><output for="ar-start-depth"></output>
-                <input type="range" id="ar-start-depth" min="-8" max="15" step="0.5" value="0" data-axis="2" data-unit=" 米" aria-label="起点远近偏移">
+              <label class="traffic-field" for="ar-camera-distance">
+                <span>相机距离</span><output for="ar-camera-distance"></output>
+                <input type="range" id="ar-camera-distance" min="4" max="18" step="0.5" data-camera="distance" data-unit=" 米" aria-label="相机距离">
               </label>
+              <label class="traffic-field" for="ar-camera-fov">
+                <span>视野角</span><output for="ar-camera-fov"></output>
+                <input type="range" id="ar-camera-fov" min="24" max="60" step="1" data-camera="fov" data-unit="°" aria-label="视野角">
+              </label>
+              <label class="traffic-field" for="ar-camera-ahead">
+                <span>向前看</span><output for="ar-camera-ahead"></output>
+                <input type="range" id="ar-camera-ahead" min="5" max="24" step="0.5" data-camera="ahead" data-unit=" 米" aria-label="向前看">
+              </label>
+              <div class="scene-motion-buttons"><button type="button" id="ar-camera-reset">恢复光毯视角</button></div>
             </fieldset>
-            <fieldset class="ar-position-group hud-camera-controls" data-ar-endpoint="far">
-              <legend>远点位置</legend>
-              <label class="traffic-field" for="ar-far-x">
-                <span>横向偏移</span><output for="ar-far-x"></output>
-                <input type="range" id="ar-far-x" min="-25" max="25" step="1" value="0" data-axis="0" aria-label="远点横向偏移">
-              </label>
-              <label class="traffic-field" for="ar-far-y">
-                <span>纵向偏移</span><output for="ar-far-y"></output>
-                <input type="range" id="ar-far-y" min="-25" max="25" step="1" value="0" data-axis="1" aria-label="远点纵向偏移">
-              </label>
-              <label class="traffic-field" for="ar-far-depth">
-                <span>远近偏移</span><output for="ar-far-depth"></output>
-                <input type="range" id="ar-far-depth" min="-10" max="25" step="0.5" value="0" data-axis="2" data-unit=" 米" aria-label="远点远近偏移">
-              </label>
+          </details>
+          <details class="ar-position-settings hud-inspector-detail" name="hud-inspector">
+            <summary>箭头位置</summary>
+            <p class="hud-control-note" id="ar-position-note">横、纵向按默认镜头的画面宽高偏移。远近按米调节，正值推远，负值拉近。</p>
+            <fieldset class="ar-position-groups" id="ar-position-controls" aria-label="箭头位置" aria-describedby="ar-position-note" disabled>
+              <fieldset class="ar-position-group hud-camera-controls" data-ar-endpoint="start">
+                <legend>起点位置</legend>
+                <label class="traffic-field" for="ar-start-x">
+                  <span>横向偏移</span><output for="ar-start-x"></output>
+                  <input type="range" id="ar-start-x" min="-25" max="25" step="1" value="0" data-axis="0" aria-label="起点横向偏移">
+                </label>
+                <label class="traffic-field" for="ar-start-y">
+                  <span>纵向偏移</span><output for="ar-start-y"></output>
+                  <input type="range" id="ar-start-y" min="-25" max="25" step="1" value="0" data-axis="1" aria-label="起点纵向偏移">
+                </label>
+                <label class="traffic-field" for="ar-start-depth">
+                  <span>远近偏移</span><output for="ar-start-depth"></output>
+                  <input type="range" id="ar-start-depth" min="-8" max="15" step="0.5" value="0" data-axis="2" data-unit=" 米" aria-label="起点远近偏移">
+                </label>
+              </fieldset>
+              <fieldset class="ar-position-group hud-camera-controls" data-ar-endpoint="far">
+                <legend>远点位置</legend>
+                <label class="traffic-field" for="ar-far-x">
+                  <span>横向偏移</span><output for="ar-far-x"></output>
+                  <input type="range" id="ar-far-x" min="-25" max="25" step="1" value="0" data-axis="0" aria-label="远点横向偏移">
+                </label>
+                <label class="traffic-field" for="ar-far-y">
+                  <span>纵向偏移</span><output for="ar-far-y"></output>
+                  <input type="range" id="ar-far-y" min="-25" max="25" step="1" value="0" data-axis="1" aria-label="远点纵向偏移">
+                </label>
+                <label class="traffic-field" for="ar-far-depth">
+                  <span>远近偏移</span><output for="ar-far-depth"></output>
+                  <input type="range" id="ar-far-depth" min="-10" max="25" step="0.5" value="0" data-axis="2" data-unit=" 米" aria-label="远点远近偏移">
+                </label>
+              </fieldset>
+              <div class="scene-motion-buttons"><button type="button" id="ar-position-reset">恢复默认位置</button></div>
             </fieldset>
-            <div class="scene-motion-buttons"><button type="button" id="ar-position-reset">恢复默认位置</button></div>
-          </fieldset>
-        </details>
+          </details>
+        </section>
       </section>
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./ar-arrow.mjs?v=17"></script>
+  <script type="module" src="./ar-arrow.mjs?v=19"></script>
 </body>
 </html>

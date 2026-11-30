@@ -1,0 +1,168 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createProject,validateProject,applyPreset,applyProjectionStyle,projectionStyles,presets,sizes,boardGeometry} from '../docs/adas-hud/model.mjs';
+import {researchSources,projectionReferences} from '../docs/adas-hud/references.mjs';
+import {renderSVG} from '../docs/adas-hud/render.mjs';
+import {roadProjection,projectRoadPoint,driverCamera} from '../docs/adas-hud/projection.mjs';
+import {arrowVolume} from '../docs/adas-hud/arrow-volume.mjs';
+import {hudIcon,iconNames} from '../docs/adas-hud/icons.mjs';
+import {arrivalDuration, arrivalStages, sampleArrival} from '../docs/adas-hud/arrival-motion.mjs';
+import {planSignalJunction, sampleSignalJunction} from '../docs/adas-hud/hud-signal-junction.mjs';
+
+test('signal junction stops before the line for the full red interval and then clears the crossing', () => {
+  const startZ = 65;
+  const lineZ = -22.55;
+  const length = 4.85;
+  const plan = planSignalJunction(startZ, lineZ, length, -75);
+  assert.equal(sampleSignalJunction(plan, 0).lamp, 'red');
+  const braking = sampleSignalJunction(plan, plan.stopSeconds * 1000 - 500);
+  assert.equal(braking.phase, 'braking');
+  assert.ok(braking.distance < plan.approachDistance);
+  assert.ok(Math.abs(plan.greenSeconds - plan.stopSeconds - 3) < 1e-8);
+  const stopped = sampleSignalJunction(plan, (plan.stopSeconds + 1) * 1000);
+  const beforeGreen = sampleSignalJunction(plan, plan.greenSeconds * 1000 - 1);
+  assert.equal(stopped.phase, 'waiting');
+  assert.equal(stopped.distance, beforeGreen.distance);
+  assert.ok(Math.abs(startZ - stopped.distance - length / 2 - lineZ - .75) < 1e-8);
+  const depart = sampleSignalJunction(plan, (plan.greenSeconds + 1) * 1000);
+  assert.equal(depart.lamp, 'green');
+  assert.ok(depart.distance > stopped.distance);
+  assert.ok(Math.abs(startZ - sampleSignalJunction(plan, plan.durationMs).distance + 75) < 1e-8);
+});
+
+test('arrival marker animates from the start until arrival, then holds the confirmed position', () => {
+  const [approach, nearby, arrived] = arrivalStages;
+  assert.equal(sampleArrival(-100).stage, approach);
+  assert.ok(sampleArrival(0).pulse > 0);
+  assert.equal(sampleArrival(300).stage, approach);
+  assert.ok(sampleArrival(300).pulse > 0);
+  assert.ok(sampleArrival(300).bounce > 0);
+  const beforeNearby = sampleArrival(nearby.start - 1);
+  const atNearby = sampleArrival(nearby.start);
+  assert.ok(Math.abs(beforeNearby.pulse - atNearby.pulse) < .01);
+  assert.ok(Math.abs(beforeNearby.bounce - atNearby.bounce) < .01);
+  assert.equal(sampleArrival(nearby.start).stage, nearby);
+  assert.ok(sampleArrival(nearby.preview).pulse > .8);
+  assert.ok(sampleArrival(nearby.preview).bounce > .4);
+  assert.equal(sampleArrival(nearby.preview, true).pulse, 0);
+  assert.equal(sampleArrival(nearby.preview, true).bounce, 0);
+  assert.equal(sampleArrival(nearby.preview, false, {flash: false}).pulse, 0);
+  assert.ok(sampleArrival(nearby.preview, false, {flash: false}).bounce > 0);
+  assert.equal(sampleArrival(nearby.preview, false, {jump: false}).bounce, 0);
+  assert.ok(sampleArrival(nearby.preview, false, {jump: false}).pulse > 0);
+  assert.equal(sampleArrival(arrived.start).stage, arrived);
+  assert.equal(sampleArrival(arrived.start).pulse, 0);
+  assert.equal(sampleArrival(arrived.start).bounce, 0);
+  assert.equal(sampleArrival(arrived.start, true).confirmation, 1);
+  assert.equal(sampleArrival(arrived.preview).confirmation, 1);
+  assert.ok(sampleArrival(nearby.preview).travel < sampleArrival(arrived.start).travel);
+  assert.equal(sampleArrival(arrived.start).travel, sampleArrival(arrivalDuration).travel);
+  assert.deepEqual(sampleArrival(arrivalDuration + 100), sampleArrival(arrivalDuration));
+});
+
+test('all HUD presets and resolutions roundtrip as validated projects',()=>{
+  for(const preset of Object.keys(presets))for(const size of Object.keys(sizes)){
+    const p=createProject(preset);p.size=size;assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);
+    const g=boardGeometry(p);assert.ok(g.scale>0);assert.ok(g.x>=0&&g.y>=0);
+    const svg=renderSVG(p);assert.ok(svg.includes(`viewBox="0 0 ${g.width} ${g.height}"`));assert.ok(!svg.includes('undefined'));assert.ok(!svg.includes('NaN'));
+  }
+});
+test('preset changes retain driving data and isolate mutable layer positions',()=>{
+  const p=createProject();p.speed=120;p.road='自定义道路';const before=structuredClone(p.positions);const next=applyPreset(p,'sport');assert.equal(next.speed,120);assert.equal(next.road,'自定义道路');next.positions.speed[0]=400;assert.equal(presets.sport.positions.speed[0],960);assert.deepEqual(p.positions,before);
+});
+test('imports reject malformed enums, numeric types, positions and excessive road names',()=>{
+  for(const change of [p=>p.version=2,p=>p.background='remote',p=>p.speed='86',p=>p.speed=Infinity,p=>p.size='8000x8000',p=>p.scale=0,p=>p.layers.speed='true',p=>p.positions.speed=[{},200],p=>p.positions.speed=[10,NaN],p=>p.road='x'.repeat(41)]){const p=createProject();change(p);assert.throws(()=>validateProject(p));}
+  assert.throws(()=>validateProject(null));
+});
+test('transparent output omits the road, checkerboard and editing helpers, preserves enabled layers',()=>{
+  const p=createProject();p.layers.assist=false;const svg=renderSVG(p,{transparent:true});assert.ok(!svg.includes('id="sky"'));assert.ok(!svg.includes('layer-hit'));assert.ok(!svg.includes('checker'));assert.ok(!svg.includes('data-layer="assist"'));assert.ok(svg.includes('data-layer="speed"'));assert.ok(!renderSVG(p).includes('id="sky"'));
+});
+test('AR projection follows the driver camera and is invariant under road elevation',()=>{
+  const city=createProject(),highway={...city,scene:'highway'},a=roadProjection(city),b=roadProjection(highway);
+  assert.deepEqual(a,b);assert.ok(a.left[0][0]<a.left.at(-1)[0]);assert.ok(a.left[0][1]>a.left.at(-1)[1]);assert.ok(a.box.width>0&&a.box.height>0);
+  const c=driverCamera(city);assert.equal(projectRoadPoint(city,[c.x,0,-10])[0],960);
+  const shifted=roadProjection(city,{leadZ:-42,phase:.5});assert.ok(shifted.box.width<a.box.width);assert.notDeepEqual(shifted.chevrons,a.chevrons);
+});
+test('legacy projects upgrade default layouts and preserve manually moved components',()=>{
+  const p=createProject();delete p.layoutVersion;delete p.scene;delete p.traffic;delete p.buildings;delete p.trees;delete p.layers.target;delete p.positions.target;
+  p.positions={speed:[600,790],navigation:[1280,420],lanes:[960,600],limit:[400,810],assist:[1410,800],media:[960,960]};
+  const upgraded=validateProject(p);assert.equal(upgraded.layoutVersion,2);assert.equal(upgraded.scene,'city');assert.deepEqual(upgraded.positions,presets.ar.positions);
+  p.positions.speed=[720,810];assert.deepEqual(validateProject(p).positions.speed,[720,810]);
+});
+test('target detection follows traffic visibility and scene options are validated',()=>{
+  const p=createProject();p.traffic=false;assert.ok(!renderSVG(p).includes('data-layer="target"'));
+  assert.throws(()=>validateProject({...p,scene:'remote'}));assert.throws(()=>validateProject({...p,traffic:'true'}));
+});
+test('SVG text is escaped and exported text cannot inject markup',()=>{
+  const p=createProject();p.road='<script>alert("x")</script>&';const svg=renderSVG(p,{transparent:true});assert.ok(!svg.includes('<script>'));assert.ok(svg.includes('&lt;script&gt;'));assert.ok(svg.includes('&amp;'));
+});
+test('export composition does not use transient animation values or editing marks',()=>{
+  const p=createProject();const original=renderSVG(p);const transient=renderSVG(p,{demoSpeed:119,editing:true,selected:'speed'});assert.notEqual(transient,original);assert.equal(renderSVG(p),original);assert.equal(p.speed,86);
+});
+test('the HUD preview exposes the public scenes and theme switch', async()=>{
+  const html=await readFile(new URL('../docs/adas-hud/index.html',import.meta.url),'utf8');
+  assert.match(html, /href="\.\/lane-departure\.html"/);
+  assert.match(html, /href="\.\/ar-arrow\.html"/);
+  assert.match(html, /href="\.\/arrival-icon\.html"/);
+  assert.doesNotMatch(html, /<a class="studio-tool-link" href="\.\/studio\.html"/);
+  assert.match(html, /id="theme-toggle"/);
+});
+test('all projection schemes preserve driving data and roundtrip with their distinct artwork',()=>{
+  const base=createProject();base.speed=113;base.road='滨江大道';
+  const variants=[];for(const style of Object.keys(projectionStyles)){
+    const p=applyProjectionStyle(base,style);assert.equal(p.speed,113);assert.equal(p.road,'滨江大道');assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);
+    const svg=renderSVG(p,{transparent:true});assert.ok(svg.includes(`data-projection-design="${style}"`));assert.ok(!svg.includes('undefined'));assert.ok(!svg.includes('NaN'));variants.push(svg);
+    for(const id of projectionReferences[style])assert.ok(researchSources.some(r=>r.id===id&&r.image&&r.url.startsWith('https://www.pinterest.com/pin/')));
+  }
+  assert.equal(new Set(variants).size,Object.keys(projectionStyles).length);assert.throws(()=>validateProject({...base,projectionStyle:'__proto__'}));
+  const custom=applyProjectionStyle(base,'dots');custom.positions.speed[0]=700;assert.equal(applyProjectionStyle(base,'dots').positions.speed[0],670);
+});
+test('Blender projects retain frame, clip and rate and reject invalid playback data',()=>{
+  const p=applyProjectionStyle(createProject(),'blender');
+  Object.assign(p,{blenderFrame:300,blenderClip:'uturn',blenderRate:1.5});
+  assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))),p);
+  for(const change of [{blenderFrame:-1},{blenderFrame:446},{blenderFrame:1.5},{blenderClip:'unknown'},{blenderRate:0},{blenderRate:'1'}])assert.throws(()=>validateProject({...p,...change}));
+  const old=structuredClone(p);delete old.blenderFrame;delete old.blenderClip;delete old.blenderRate;
+  assert.equal(validateProject(old).blenderFrame,212);
+});
+test('Blender asset contains actual face colors, beveled geometry, five animated instances and the matched camera',async()=>{
+  const data=JSON.parse(await readFile(new URL('../docs/adas-hud/assets/blender/motion.json',import.meta.url),'utf8'));
+  assert.equal(data.frameCount,446);assert.equal(data.fps,25);assert.equal(data.width,1920);assert.equal(data.height,720);
+  assert.equal(data.frames.length,446);assert.ok(data.camera.horizontalFov>0&&data.camera.horizontalFov<Math.PI);
+  assert.ok(data.frames.every(f=>f.length===5&&f.every(o=>[...o.p,...o.q,...o.s].every(Number.isFinite))));
+  assert.equal(data.frames[212].filter(o=>o.s[0]>.1).length,5);assert.notDeepEqual(data.frames[0],data.frames[212]);
+  const buffer=await readFile(new URL('../docs/adas-hud/assets/blender/arrow.glb',import.meta.url));
+  assert.equal(buffer.toString('ascii',0,4),'glTF');
+  const gltf=JSON.parse(buffer.subarray(20,20+buffer.readUInt32LE(12)).toString());
+  assert.equal(gltf.nodes.length,3);assert.ok(gltf.meshes[0].primitives.every(p=>p.attributes.COLOR_0!==undefined));
+  assert.ok(gltf.accessors[gltf.meshes[0].primitives[0].attributes.POSITION].count>9);
+  const svg=renderSVG(applyProjectionStyle(createProject(),'blender'),{transparent:true,blenderImage:'data:image/png;base64,dGVzdA=='});
+  assert.ok(svg.includes('<image x="0" y="180" width="1920" height="720" href="data:image/png;base64,dGVzdA=="'));
+  assert.ok(svg.includes('data-layer="speed"'));assert.ok(!svg.includes('layer-hit'));
+});
+test('projection scheme survives preset changes and invalid scheme changes leave the project intact',()=>{
+  const p=applyProjectionStyle(createProject(),'floating');assert.equal(applyPreset(p,'minimal').projectionStyle,'floating');assert.deepEqual(applyProjectionStyle(p,'unknown'),p);
+  const legacy={...createProject(),positions:structuredClone(presets.ar.positions)};delete legacy.projectionStyle;assert.deepEqual(validateProject(legacy).positions.speed,createProject().positions.speed);
+});
+test('all directions have visible front, side and bevel geometry at all output ratios',()=>{
+  for(const direction of ['left','right','straight','uturn'])for(const size of Object.keys(sizes))for(const arrowDepth of [40,100,180]){
+    const p={...createProject(),direction,size,arrowDepth},volume=arrowVolume(p);
+    assert.ok(volume.faces.some(f=>f.role==='front'));assert.ok(volume.faces.some(f=>f.role==='side'));assert.ok(volume.faces.some(f=>f.role==='bevel'));
+    assert.ok(volume.bounds.right>volume.bounds.left&&volume.bounds.bottom>volume.bounds.top);
+    assert.ok(volume.faces.flatMap(f=>f.points).flat().every(Number.isFinite));
+    assert.ok(volume.faces.every((f,i)=>!i||volume.faces[i-1].depth>=f.depth));
+    const svg=renderSVG({...p,projectionStyle:'floating'},{transparent:true});assert.ok(svg.includes('data-arrow-geometry="beveled-extrusion"'));assert.ok(svg.includes('data-arrow-face="side"'));assert.ok(!svg.includes('skewY(-8)'));
+  }
+});
+test('thickness changes actual extrusion geometry and old projects retain the default',()=>{
+  const p=createProject(),thin=arrowVolume({...p,arrowDepth:40}),thick=arrowVolume({...p,arrowDepth:180});assert.ok(thick.depth>thin.depth*4);assert.notDeepEqual(thick.faces[0].points,thin.faces[0].points);
+  const legacy=structuredClone(p);delete legacy.arrowDepth;assert.equal(validateProject(legacy).arrowDepth,100);
+  assert.throws(()=>validateProject({...p,arrowDepth:0}));assert.throws(()=>validateProject({...p,arrowDepth:'100'}));
+  for(const depth of [40,180]){const road=arrowVolume({...p,arrowDepth:depth},{kind:'road',direction:'straight'});assert.ok(road.worldCenter[1]-road.depth/2>=.0399);}
+});
+test('HUD icons are standalone SVG paths from a consistent locally bundled family',async()=>{
+  for(const key of ['turnLeft','turnRight','straight','uturn','assist','music','warning','route','download','expand','undo','redo']){assert.ok(iconNames.includes(key));const icon=hudIcon(key,0,0,32,'#80eeff');assert.ok(icon.includes('data-icon="remix-'));assert.ok(icon.includes('<path'));assert.ok(!/<(?:use|script|image|foreignObject)\b/.test(icon));}
+  const p=createProject();p.alert='collision';p.layers.media=true;const svg=renderSVG(p,{transparent:true});assert.ok(svg.includes('data-icon="remix-assist"'));assert.ok(svg.includes('data-icon="remix-music"'));assert.ok(svg.includes('data-icon="remix-warning"'));
+  const license=await readFile(new URL('../docs/adas-hud/assets/icons/LICENSE.txt',import.meta.url),'utf8');assert.ok(license.includes('Apache License'));
+});

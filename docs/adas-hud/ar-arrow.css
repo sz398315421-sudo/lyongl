@@ -1,8 +1,3 @@
-.ar-settings h2 {
-  margin: 0 0 14px;
-  font-size: var(--type-control, 14px);
-  font-weight: var(--weight-emphasis, 500);
-}
 .ar-stage {
   display: flex;
   align-items: center;
@@ -55,16 +50,6 @@
 .ar-load-status p { margin: 0; }
 #ar-retry { margin-top: 12px; background: #242832; color: #fff; padding: 8px 16px; border-radius: var(--ui-radius); }
 
-:is(.ar-position-settings, .ar-camera-settings) {
-  margin-block-start: 20px;
-  border-block: 1px solid var(--line);
-}
-.ar-position-settings { margin-block-start: 0; border-block-start: 0; }
-:is(.ar-position-settings, .ar-camera-settings) > summary {
-  padding-block: 14px;
-  cursor: pointer;
-  font-size: var(--type-control, 14px);
-}
 .ar-position-settings .hud-control-note { margin: 0 0 14px; }
 .ar-position-groups, .ar-position-group, .ar-camera-controls {
   min-width: 0;
@@ -75,8 +60,6 @@
 .ar-position-groups {
   display: grid;
   gap: 16px;
-  margin-block-end: 16px;
 }
-.ar-camera-controls { margin-block-end: 16px; }
 :is(.ar-position-group, .ar-camera-controls) { font-size: var(--type-caption, 12px); gap: 12px; }
 .ar-position-group legend { padding: 0; margin-block-end: 8px; font-weight: var(--weight-emphasis, 500); }

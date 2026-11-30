@@ -1,0 +1,88 @@
+{
+  "family": "Remix Icon",
+  "revision": "v4.6.0",
+  "iconfont": "https://www.iconfont.cn/collections/detail?cid=34056",
+  "upstream": "https://github.com/Remix-Design/RemixIcon/tree/v4.6.0",
+  "icons": [
+    {
+      "name": "assist",
+      "source": "steering-2-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Map/steering-2-line.svg"
+    },
+    {
+      "name": "car",
+      "source": "car-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Map/car-line.svg"
+    },
+    {
+      "name": "download",
+      "source": "download-2-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/System/download-2-line.svg"
+    },
+    {
+      "name": "edit",
+      "source": "edit-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Design/edit-line.svg"
+    },
+    {
+      "name": "expand",
+      "source": "fullscreen-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Media/fullscreen-line.svg"
+    },
+    {
+      "name": "music",
+      "source": "music-2-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Media/music-2-line.svg"
+    },
+    {
+      "name": "pause",
+      "source": "pause-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Media/pause-line.svg"
+    },
+    {
+      "name": "play",
+      "source": "play-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Media/play-line.svg"
+    },
+    {
+      "name": "redo",
+      "source": "arrow-go-forward-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Arrows/arrow-go-forward-line.svg"
+    },
+    {
+      "name": "route",
+      "source": "route-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Map/route-line.svg"
+    },
+    {
+      "name": "straight",
+      "source": "arrow-up-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Arrows/arrow-up-line.svg"
+    },
+    {
+      "name": "turnLeft",
+      "source": "corner-up-left-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Arrows/corner-up-left-line.svg"
+    },
+    {
+      "name": "turnRight",
+      "source": "corner-up-right-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Arrows/corner-up-right-line.svg"
+    },
+    {
+      "name": "undo",
+      "source": "arrow-go-back-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Arrows/arrow-go-back-line.svg"
+    },
+    {
+      "name": "uturn",
+      "source": "arrow-turn-back-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/Arrows/arrow-turn-back-line.svg"
+    },
+    {
+      "name": "warning",
+      "source": "alert-line",
+      "url": "https://raw.githubusercontent.com/Remix-Design/RemixIcon/v4.6.0/icons/System/alert-line.svg"
+    }
+  ]
+}
