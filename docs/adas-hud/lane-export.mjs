@@ -3,7 +3,7 @@ import {canvasPng, downloadFile} from '../adas/export-files.js';
 import {recordCanvasVideo} from '../adas/video-export.js';
 import {createSequenceFields, renderPngSequence} from './hud-png-sequence.mjs';
 import {supportsHudWebm, transparentVideoFormat} from './hud-video.mjs';
-import {renderLanes} from './lane-render.mjs?v=2';
+import {renderLanes} from './lane-render.mjs?v=3';
 
 const animationFormats = ['video', 'transparent-video', 'png-sequence'];
 

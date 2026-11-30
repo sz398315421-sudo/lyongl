@@ -3,6 +3,18 @@ export function easeLaneMotion(fraction) {
   return t * t * (3 - 2 * t);
 }
 
+function mixLaneColor(normal, warning, amount) {
+  if (amount <= 0) return normal;
+  if (amount >= 1) return warning;
+
+  const channels = [1, 3, 5].map(offset => {
+    const from = Number.parseInt(normal.slice(offset, offset + 2), 16);
+    const to = Number.parseInt(warning.slice(offset, offset + 2), 16);
+    return Math.round(from + (to - from) * amount).toString(16).padStart(2, '0');
+  });
+  return '#' + channels.join('');
+}
+
 function drawLane(context, project, gradient, side, shift, curve, color, widthScale) {
   const farX = side * 59 + shift * 19;
   const lateral = side * 187 + shift * 53;
@@ -56,8 +68,9 @@ export function renderLanes(context, view, {key, shift, curve}, colors, {transpa
   context.translate(width / 2, height / 2);
   context.scale(scale, scale);
   const regular = key === 'lcc' ? colors.lcc : colors.recognition;
+  const warningShift = key === 'lcc' ? 0 : shift;
   const widthScale = lineWidth / 100;
-  drawLane(context, view.project, gradient, -1, shift, curve, key === 'left' ? colors.warning : regular, widthScale);
-  drawLane(context, view.project, gradient, 1, shift, curve, key === 'right' ? colors.warning : regular, widthScale);
+  drawLane(context, view.project, gradient, -1, shift, curve, mixLaneColor(regular, colors.warning, warningShift), widthScale);
+  drawLane(context, view.project, gradient, 1, shift, curve, mixLaneColor(regular, colors.warning, -warningShift), widthScale);
   context.restore();
 }

@@ -2,13 +2,13 @@ import {bindHexColor} from './hud-hex.mjs';
 import {hudPreferences} from './hud-storage.mjs';
 import {initHudSubpageFormats, initHudSubpageImmersive, initHudSubpageNavigation} from './hud-subpage.mjs';
 import {initLaneCamera} from './lane-camera.mjs';
-import {initLaneExport} from './lane-export.mjs?v=2';
-import {easeLaneMotion, renderLanes} from './lane-render.mjs?v=2';
+import {initLaneExport} from './lane-export.mjs?v=3';
+import {easeLaneMotion, renderLanes} from './lane-render.mjs?v=3';
 
 const states = {
   recognition: {label: '识别车道线', description: '两侧显示常规车道线颜色'},
-  left: {label: '左侧压线', description: '左侧车道线显示提醒颜色', approachLabel: '正在向左偏移', shift: 1},
-  right: {label: '右侧压线', description: '右侧车道线显示提醒颜色', approachLabel: '正在向右偏移', shift: -1},
+  left: {label: '左侧压线', description: '左侧车道线显示提醒颜色', approachLabel: '正在向左偏移', approachDescription: '左侧车道线逐渐过渡到提醒颜色', shift: 1},
+  right: {label: '右侧压线', description: '右侧车道线显示提醒颜色', approachLabel: '正在向右偏移', approachDescription: '右侧车道线逐渐过渡到提醒颜色', shift: -1},
   lcc: {label: 'LCC 已启动', description: '两侧车道线显示 LCC 颜色'},
   straight: {label: '直行', description: '两侧车道线为直线', approachLabel: '正在出弯回正'},
   'curve-left': {label: '左弯', description: '两侧车道线向左弯曲', approachLabel: '正在进入左弯', curve: -1},
@@ -137,7 +137,7 @@ function frame(now) {
   const displayState = approaching ? `${key}-approach` : turning ? `${key}-moving` : key;
   if (status.dataset.state !== displayState || status.dataset.paused !== String(paused)) {
     const label = approaching || turning ? target.approachLabel : paused ? `${target.label} · 已暂停` : target.label;
-    const description = approaching ? states.recognition.description : turning ? '车道线弧度正在变化' : target.description;
+    const description = approaching ? target.approachDescription : turning ? '车道线弧度正在变化' : target.description;
     status.dataset.state = displayState;
     status.dataset.paused = String(paused);
     stateLabel.textContent = label;
