@@ -33,7 +33,7 @@ html = replace(html, 'let poster=`assets/', 'let poster=`../adas/assets/');
 html = replace(html, 'preloadAsset("./', 'preloadAsset("../adas/');
 html = replace(html, 'localStorage.getItem("sr-theme")', 'localStorage.getItem("hud:sr-theme")');
 html = replace(html, "localStorage.getItem('sr-screen-format')", "localStorage.getItem('hud:sr-screen-format')");
-html = replace(html, "sessionStorage.getItem('drivescene-preview-v10')", "sessionStorage.getItem('hud:drivescene-preview-v10')");
+html = replace(html, /sessionStorage\.getItem\('drivescene-preview-v\d+'\)/g, "sessionStorage.getItem('hud:drivescene-preview-v10')");
 html = replace(html, '||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")', '||"dark"');
 const editorRedirect = hasEditor ? "const hudQuery=new URLSearchParams(location.search);if(hudQuery.has('projection')||hudQuery.has('preset'))location.replace('./studio.html'+location.search+location.hash);" : '';
 const restoreScript = (await build({

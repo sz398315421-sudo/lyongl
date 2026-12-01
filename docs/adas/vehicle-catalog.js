@@ -4,7 +4,7 @@ export const trafficModelSpec=Object.freeze({
  id:'model-y',name:'Tesla Model Y',label:'特斯拉 Model Y',length:4.75,author:'Nieve5677',
  source:'https://sketchfab.com/3d-models/tesla-model-y-bc8ac22c744b4d11b92f2f31ab0297d0',
  license:'CC BY 4.0',licenseUrl:'https://creativecommons.org/licenses/by/4.0/',
- adaptation:'DriveScene Studio Community prepared exterior, simplified and compressed for this project',
+ adaptation:'Exterior rebuilt from the original model with body seams preserved, rear fascia refined, and neutral materials applied',
  preparedSource:'https://github.com/Paxton0209/DriveScene-Studio-Community/blob/6d09b1e01457c04c22ddf6fb81b8a3a744868345/studio/engine/assets/traffic-README.md'
 });
 export const vehicleCatalog=Object.freeze([

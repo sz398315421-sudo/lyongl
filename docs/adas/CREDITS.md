@@ -4,7 +4,7 @@ Added on 2026-10-20: Mercedes-Benz CLK GTR AMG and McLaren Artura by Nieve5677; 
 
 The live vehicle selector also includes Tesla Model 3 by RBLXSupercars, BMW iX by DisneyCars (supercarmodels), and Volvo XC90 by Nieve5677, with CC BY 4.0 notices declared in their source assets. See [vehicle-library/CREDITS.md](vehicle-library/CREDITS.md) for source links, authors and preparation details. Runtime changes include white paint and glazing, neutral dark-gray plate faces, grille reflections, orientation, scale and ground-contact integration. Preserve the attribution of the selected vehicle when sharing exports.
 
-Dynamic traffic uses the Tesla Model Y by Nieve5677, prepared by DriveScene Studio Community and simplified for this project. See [model attribution and preparation](assets/traffic-model-y/CREDITS.md).
+Moving and parked nearby vehicles use the Tesla Model Y by Nieve5677, rebuilt from the original model using the DriveScene Studio Community exterior selection and rear fascia profile. See [model attribution and preparation](assets/traffic-model-y/CREDITS.md).
 
 Vehicle source: **BMW X6M Competition Assetto | www.vecarz.com**, by **vecarz (heynic)**. The downloaded glTF asset declares **CC BY 4.0** in its embedded metadata.
 

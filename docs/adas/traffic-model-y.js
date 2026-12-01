@@ -9,7 +9,7 @@ let request;
 export function loadTrafficModelY(){
  if(!request){
   request=(async()=>{
-   const url=new URL('./assets/traffic-model-y/model-y.glb.gz?v=2',import.meta.url);
+   const url=new URL('./assets/traffic-model-y/model-y.glb.gz?v=v0.3',import.meta.url);
    const bytes=await decompressAsset(await fetchAsset(url));
    const {scene:root}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'');
    const finish=new MeshPhysicalMaterial({

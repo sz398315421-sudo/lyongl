@@ -1,4 +1,4 @@
-export const previewSnapshotKey='drivescene-preview-v10';
+export const previewSnapshotKey='drivescene-preview-v12';
 export function previewSnapshotSearch(search){const query=new URLSearchParams(search);for(const key of ['review','v','qa','perf','bootqa'])query.delete(key);query.sort();const value=query.toString();return value?'?'+value:'';}
 
 export function savePreviewSnapshot(canvas,search,storage,viewOffset,viewScroll=0){
