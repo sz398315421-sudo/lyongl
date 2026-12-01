@@ -11,7 +11,7 @@ const adas = path.join(docs, 'adas');
 const hud = path.join(docs, process.env.HMI_HUD_DIRECTORY || 'adas-hud');
 const hasEditor = await readFile(path.join(hud, 'studio.html')).then(() => true, () => false);
 const siteTitle = 'AR-HUD编辑器';
-const siteVersion = '<span class="site-version" aria-label="版本 0.3">v0.3</span>';
+const siteVersion = '<span class="site-version" aria-label="版本 0.31">v0.31</span>';
 
 function replace(source, original, replacement) {
   const found = typeof original === 'string' ? source.includes(original) : original.test(source);
@@ -288,12 +288,20 @@ world.onLayoutFrame=moving=>`);
         });
       }
       if (args.path === path.join(adas, 'road-assist.js')) {
-        contents = `import {bindHexColor} from '../hud/hud-hex.mjs';\nimport {sampleRightPassGuidance} from '../hud/hud-right-pass.mjs';\n${contents}`;
+        contents = `import {bindHexColor} from '../hud/hud-hex.mjs';\nimport {sampleRightPassGuidance} from '../hud/hud-right-pass.mjs';\nimport {signalGuideRange} from '../hud/hud-signal-junction.mjs';\n${contents}`;
         contents = replace(contents, 'export function createRoadGuidance(){', 'export function createRoadGuidance(getEffect){');
         contents = replace(contents, "if(plan.kind==='ramp-exit')return sampleRampExit(plan,distance);", "if(plan.kind==='hud-right-pass')return sampleRightPassGuidance(plan,distance);\n  if(plan.kind==='ramp-exit')return sampleRampExit(plan,distance);");
         contents = replace(contents, 'const near=(car.userData.vehicleSpec.length||4.85)*.40;let far=34;', `const effect=getEffect?.(),defaultNear=(car.userData.vehicleSpec.length||4.85)*.40;
-  const near=Math.max(0,defaultNear+(effect?.startOffset??0));
+  let near=Math.max(0,defaultNear+(effect?.startOffset??0));
   let far=effect?defaultNear+effect.length:34;`);
+        contents = replace(contents, 'if(far<=near+.3){mesh.visible=false;return;}', `let opacity=1;
+  if(world.hudSignalJunction&&state.id==='05'&&world.junctionDimensions){
+   ({near,far,opacity}=signalGuideRange({
+    carZ:car.position.z,stopLineZ:world.junctionDimensions.markingEnd,bodyStart:defaultNear,near,far
+   },world.hudPlayback?.signalFrame));
+  }
+  material.uniforms.guideVisibility.value=opacity;
+  if(far<=near+.3||opacity===0){mesh.visible=false;return;}`);
         contents = replace(contents, 'dz=-Math.sin(point.yaw),width=.70;', 'dz=-Math.sin(point.yaw),width=(effect?.width??1.4)*.5;');
         contents = replace(contents, / const colorRow=document\.createElement\('div'\);[^\n]+\r?\n colorRow\.innerHTML=[^\n]+\r?\n const colors=colorRow\.querySelector\('\.guidance-color-options'\);/g, ` const colors=document.getElementById('hud-guide-swatches');
  colors.classList.add('guidance-color-options');colors.setAttribute('role','group');colors.setAttribute('aria-label','引导线预设颜色');`);
@@ -340,15 +348,16 @@ world.onLayoutFrame=moving=>`);
  const wantsRightTurn=()=>presetAnimation==='right-turn'&&turnAvailable();
  const presetDirection=()=>world.hudSettings?.preset&&!world.state?.roadworks?presetLaneDirection(world,roadLaneState(world)):null;
  const signalTrip=()=>createSignalJunctionTrip(world,straightJunctionRoute.endZ);
+ const signalFrame=()=>trip?.signalWait?sampleSignalJunction(trip.signalWait,elapsedMs):null;
  const snapshot=()=>{const rightTurn=trip?!!trip.rightTurn:wantsRightTurn();
   const direction=trip?.hudRightPass?trip.laneChange?.direction:!trip&&!rightTurn?presetDirection():null;
   const signal=world.hudSignalJunction&&world.state?.id==='05'?(trip?.signalWait??signalTrip()):null;
-  const signalJunction=signal?sampleSignalJunction(signal,trip?.signalWait?elapsedMs:0):null;
+  const signalJunction=signal?(signalFrame()??sampleSignalJunction(signal,0)):null;
   return {scene,status,presetDirection:direction,presetRightTurn:rightTurn,turnAvailable:turnAvailable(),presetAnimation,signalJunction,`);
         contents = replace(contents, 'durationMs:trip?.durationMs||sceneTripDurationMs', "durationMs:trip?.durationMs??signal?.durationMs??(rightTurn?junctionDuration:direction?presetLaneDuration(direction):world.state?.id==='05'?sceneTrips.junction.durationMs:sceneTripDurationMs)");
         contents = replace(contents, 'toLane:trip.laneChange.toLane}:null});', 'toLane:trip.laneChange.toLane}:null};};');
         contents = replace(contents, 'function apply(){', 'function apply(){\n  if(trip.hudRightPass){applyRightPassFrame(world,base,trip,elapsedMs);return;}');
-        contents = replace(contents, 'distance=trip.distance*ease;', 'distance=trip.signalWait?sampleSignalJunction(trip.signalWait,elapsedMs).distance:trip.distance*ease;');
+        contents = replace(contents, 'distance=trip.distance*ease;', 'distance=signalFrame()?.distance??trip.distance*ease;');
         contents = replace(contents, "world.roadGuidePath=null;if(world.roadGuidance)world.roadGuidance.time=0;", "world.roadGuidePath=null;if(world.roadGuidance)world.roadGuidance.time=0;\n  if(trip?.signalWait)elapsedMs=0;");
         contents = replace(contents, '(trip.laneChange||trip.rampExit||trip.parkingExit)', '(trip.laneChange||trip.rampExit||trip.parkingExit||trip.rightTurn)');
         contents = replace(contents, ' function play(key){', ` function captureOrigin(key){
@@ -393,7 +402,7 @@ world.onLayoutFrame=moving=>`);
    button.disabled=!ready;
    button.setAttribute('aria-pressed',String(button.dataset.hudAnimation===state.presetAnimation));
   }`);
-        contents = replace(contents, 'seek,snapshot,setLoop(enabled){loop=enabled;},get active()', `seek,snapshot,setLoop(enabled){loop=enabled;},prepareRightTurnPreview,get presetAnimation(){return presetAnimation;},setPresetAnimation(animation){
+        contents = replace(contents, 'seek,snapshot,setLoop(enabled){loop=enabled;},get active()', `seek,snapshot,setLoop(enabled){loop=enabled;},prepareRightTurnPreview,get signalFrame(){return signalFrame();},get presetAnimation(){return presetAnimation;},setPresetAnimation(animation){
   if(!turnAvailable()||presetAnimation===animation||!['lane-change','right-turn'].includes(animation))return false;
   presetAnimation=animation;reset({render:false});return true;
  },get status(){return status;},get basePose(){return base;},get active()`);

@@ -13,7 +13,7 @@ const vertexShader = `
   }`;
 
 const fragmentShader = `
-  uniform float dark, guideGradient, displayOpacity;
+  uniform float dark, guideGradient, displayOpacity, guideVisibility;
   uniform vec3 guideColor, guideFar;
   uniform vec2 guideOpacity, guideStops;
   varying vec2 vUv;
@@ -43,7 +43,7 @@ const fragmentShader = `
       float fade = mix(1. - smoothstep(.42, 1., vUv.y), cap, guideGradient);
       alpha = (body * .76 + glow * .10) * smoothstep(0., .025, vUv.y) * fade * mix(.96, 1., dark);
     }
-    alpha *= mix(guideOpacity.x, guideOpacity.y, blend);
+    alpha *= mix(guideOpacity.x, guideOpacity.y, blend) * guideVisibility;
     if (alpha < .001) discard;
 
     gl_FragColor = vec4(hudDisplayColor(color, alpha), alpha);
@@ -60,6 +60,7 @@ export function installHudGuideGradient(world) {
   Object.assign(uniforms, {
     guideFar: {value: new Vector3()},
     guideGradient: {value: 0},
+    guideVisibility: {value: 1},
     guideOpacity: {value: new Vector2(1, 1)},
     guideStops: {value: new Vector2(0, 1)},
     ...createHudDisplayUniforms(world)

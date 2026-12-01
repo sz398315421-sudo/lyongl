@@ -8,7 +8,7 @@ import {roadProjection,projectRoadPoint,driverCamera} from '../docs/adas-hud/pro
 import {arrowVolume} from '../docs/adas-hud/arrow-volume.mjs';
 import {hudIcon,iconNames} from '../docs/adas-hud/icons.mjs';
 import {arrivalDuration, arrivalStages, sampleArrival} from '../docs/adas-hud/arrival-motion.mjs';
-import {planSignalJunction, sampleSignalJunction} from '../docs/adas-hud/hud-signal-junction.mjs';
+import {planSignalJunction, sampleSignalJunction, signalGuideRange} from '../docs/adas-hud/hud-signal-junction.mjs';
 
 test('signal junction stops before the line for the full red interval and then clears the crossing', () => {
   const startZ = 65;
@@ -25,10 +25,45 @@ test('signal junction stops before the line for the full red interval and then c
   assert.equal(stopped.phase, 'waiting');
   assert.equal(stopped.distance, beforeGreen.distance);
   assert.ok(Math.abs(startZ - stopped.distance - length / 2 - lineZ - .75) < 1e-8);
-  const depart = sampleSignalJunction(plan, (plan.greenSeconds + 1) * 1000);
+  const extend = sampleSignalJunction(plan, (plan.greenSeconds + .4) * 1000);
+  assert.equal(extend.phase, 'extending');
+  assert.equal(extend.lamp, 'green');
+  assert.equal(extend.distance, stopped.distance);
+  const depart = sampleSignalJunction(plan, (plan.departSeconds + .1) * 1000);
   assert.equal(depart.lamp, 'green');
   assert.ok(depart.distance > stopped.distance);
   assert.ok(Math.abs(startZ - sampleSignalJunction(plan, plan.durationMs).distance + 75) < 1e-8);
+});
+
+test('signal junction guidance pins to the line, fades at the stop, then extends before departure', () => {
+  const startZ = 65, stopLineZ = -22.55;
+  const plan = planSignalJunction(startZ, stopLineZ, 4.85, -75);
+  function frameAt(seconds) {
+    const frame = sampleSignalJunction(plan, seconds * 1000);
+    const carZ = startZ - frame.distance;
+    return {
+      carZ,
+      ...signalGuideRange({carZ, stopLineZ, bodyStart: 1.94, near: 2.44, far: 33.94}, frame)
+    };
+  }
+  assert.equal(frameAt(0).far, 33.94);
+  for (const beforeStop of [1.5, .8, .2]) {
+    const approach = frameAt(plan.stopSeconds - beforeStop);
+    assert.ok(Math.abs(approach.carZ - approach.far - stopLineZ) < 1e-8);
+  }
+  assert.ok(frameAt(plan.stopSeconds - .2).opacity < 1);
+  const waiting = frameAt(plan.stopSeconds + .2);
+  assert.equal(waiting.opacity, 0);
+  assert.equal(waiting.far, waiting.near);
+  const early = frameAt(plan.greenSeconds + .15);
+  const late = frameAt(plan.departSeconds - .15);
+  assert.equal(early.carZ, waiting.carZ);
+  assert.equal(late.carZ, waiting.carZ);
+  assert.ok(early.near < 2.1 && early.far > early.near);
+  assert.ok(late.far > early.far);
+  const depart = frameAt(plan.departSeconds + .1);
+  assert.equal(depart.far, 33.94);
+  assert.ok(depart.carZ < waiting.carZ);
 });
 
 test('arrival marker animates from the start until arrival, then holds the confirmed position', () => {
