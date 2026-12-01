@@ -11,7 +11,7 @@ const adas = path.join(docs, 'adas');
 const hud = path.join(docs, process.env.HMI_HUD_DIRECTORY || 'adas-hud');
 const hasEditor = await readFile(path.join(hud, 'studio.html')).then(() => true, () => false);
 const siteTitle = 'AR-HUD编辑器';
-const siteVersion = '<span class="site-version" aria-label="版本 0.33">v0.33</span>';
+const siteVersion = '<span class="site-version" aria-label="版本 0.34">v0.34</span>';
 
 function replace(source, original, replacement) {
   const found = typeof original === 'string' ? source.includes(original) : original.test(source);
@@ -186,6 +186,11 @@ world.hudRefreshStart=()=>{
  render(false);rememberPreview();
 };
 const sceneMotionControls=initScenePlaybackControls`);
+        contents = replace(contents, 'world.traffic=trafficFlow;', `world.traffic=trafficFlow;
+setInterval(()=>{
+ if(world.hudSignalJunction&&!document.hidden&&['idle','finished'].includes(scenePlayback.status))
+  sceneMotionControls.syncSignal(scenePlayback.signalTrafficAt());
+},250);`);
         contents = replace(contents, ' if(!preservePlayback)scenePlayback.reset({render:false});', ` if(!preservePlayback)scenePlayback.reset({render:false});
  const activePreset=hudPresets[selected];
  const nextPresetColor=activePreset&&world.hudApplyPreset(activePreset.key);
@@ -195,7 +200,10 @@ const sceneMotionControls=initScenePlaybackControls`);
   roadAssistControls.setGuideAppearance(roadGuidanceEnabled,roadGuidanceColor);
   try{localStorage.setItem('sr-guidance-color',roadGuidanceColor);}catch{}
  }`);
-        contents = replace(contents, 'const sceneMotionControls=initScenePlaybackControls({onToggle:()=>{', `const sceneMotionControls=initScenePlaybackControls({onJunctionMovement:movement=>{
+        contents = replace(contents, 'const sceneMotionControls=initScenePlaybackControls({onToggle:()=>{', `const sceneMotionControls=initScenePlaybackControls({onJunctionStartChange:enabled=>{
+ if(!scenePlayback.setJunctionStartFromRest(enabled))return;
+ world.hudSaveScene();world.renderFrame();syncScenePlayback();
+},onJunctionMovement:movement=>{
  if(selected!=='junction'||hudSignalSelected||hudJunctionMovement===movement)return;
  hudJunctionMovement=movement;requestRender();
 },onAnimationChange:animation=>{
@@ -338,15 +346,21 @@ world.onLayoutFrame=moving=>`);
         contents = replace(contents, ' const end=new Uint8Array(22)', " if(offset+centralSize+22>0xffffffff)throw new Error('ZIP 超过容量上限，请减少帧数。');\n const end=new Uint8Array(22)");
       }
       if (args.path === path.join(adas, 'scene-playback.js')) {
-        contents = `import {applyRightPassFrame, canTurnAtJunction, createCrossroadsRightTurn, createPresetLaneChange, createPresetRightTurn, junctionDuration, presetLaneDuration, presetLaneDirection} from '../hud/hud-right-pass.mjs';\nimport {straightJunctionRoute} from '../hud/hud-start.mjs';\nimport {createSignalJunctionTrip, sampleSignalJunction, signalJunctionLabel} from '../hud/hud-signal-junction.mjs';\n${contents}`;
+        contents = `import {applyRightPassFrame, canTurnAtJunction, createCrossroadsRightTurn, createPresetLaneChange, createPresetRightTurn, junctionDuration, presetLaneDuration, presetLaneDirection} from '../hud/hud-right-pass.mjs';\nimport {straightJunctionRoute} from '../hud/hud-start.mjs';\nimport {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from '../hud/hud-junction-motion.mjs';\nimport {createSignalJunctionTrip, sampleSignalCycle, sampleSignalJunction, signalJunctionLabel} from '../hud/hud-signal-junction.mjs';\n${contents}`;
         contents = replace(contents, 'junction:{distance:24,durationMs:sceneTripDurationMs}', 'junction:{distance:straightJunctionRoute.startZ-straightJunctionRoute.endZ,durationMs:straightJunctionRoute.durationMs}');
         contents = replace(contents, 'sampleLanePath,junctionLaneEndZ', 'sampleLanePath');
         contents = replace(contents, "if(key==='junction'&&['05','08'].includes(world.state?.id))trip.distance=Math.max(0,Math.min(trip.distance,world.car.position.z-junctionLaneEndZ));", `if(key==='junction'){
-    if(crossroadsMovement()==='right')trip=createCrossroadsRightTurn(world,base);
+    if(crossroadsMovement()==='right')trip=createCrossroadsRightTurn(world,base,junctionStartsFromRest());
     else {
      trip.distance=Math.max(0,base.carPosition.z-straightJunctionRoute.endZ);
      const signal=signalTrip();
-     if(signal)Object.assign(trip,{signalWait:signal,distance:signal.distanceMeters,durationMs:signal.durationMs});
+     if(signal){
+      world.traffic?.prepareSignalApproach();
+      Object.assign(trip,{signalWait:signal,distance:signal.distanceMeters,durationMs:signal.durationMs});
+     }else if(junctionStartsFromRest()){
+      const launch=straightLaunch(base.carPosition.z);
+      Object.assign(trip,{junctionLaunch:launch,durationMs:Math.ceil(launch.seconds*1000)});
+     }
     }
    }`);
         contents = replace(contents, 'onChange=()=>{}}={})', "onChange=()=>{},initialPresetAnimation='lane-change'}={})");
@@ -354,21 +368,37 @@ world.onLayoutFrame=moving=>`);
  const turnAvailable=()=>canTurnAtJunction(world);
  const wantsRightTurn=()=>presetAnimation==='right-turn'&&turnAvailable();
  const presetDirection=()=>world.hudSettings?.preset&&!world.state?.roadworks?presetLaneDirection(world,roadLaneState(world)):null;
- const signalTrip=()=>createSignalJunctionTrip(world,straightJunctionRoute.endZ);
+ const signalClock=performance.now();
+ const signalCycleTime=()=>(performance.now()-signalClock)/1000;
+ const hasJunction=()=>world.state?.id==='05'&&!!world.junctionDimensions;
+ const junctionStartKey=()=>world.hudSignalJunction?'signalFromRest':'crossroadsFromRest';
+ const junctionStartsFromRest=()=>world.hudSettings?.junction[junctionStartKey()]===true;
+ const straightLaunch=startZ=>planJunctionMotion(Math.max(0,startZ-straightJunctionRoute.endZ),14,junctionStartAcceleration,5);
+ const signalTrip=()=>createSignalJunctionTrip(world,straightJunctionRoute.endZ,signalCycleTime(),junctionStartsFromRest());
  const signalFrame=(time=elapsedMs)=>trip?.signalWait?sampleSignalJunction(trip.signalWait,time):null;
- const crossroadsMovement=()=>world.state?.id==='05'&&!world.hudSignalJunction&&world.junctionDimensions
+ function signalTrafficAt(time){
+  if(!world.hudSignalJunction||world.state?.id!=='05')return null;
+  const frame=time!==undefined||status!=='finished'?signalFrame(time):null;
+  return frame?{...frame,carZ:base.carPosition.z-frame.distance}:sampleSignalCycle(signalCycleTime());
+ }
+ const crossroadsMovement=()=>hasJunction()&&!world.hudSignalJunction
   ? world.state.junctionLane==='right'?'right':'straight' : null;
  const snapshot=()=>{const rightTurn=trip?!!trip.rightTurn&&!trip.rightTurn.existingCrossing:wantsRightTurn();
   const direction=trip?.hudRightPass?trip.laneChange?.direction:!trip&&!rightTurn?presetDirection():null;
   const signal=world.hudSignalJunction&&world.state?.id==='05'?(trip?.signalWait??signalTrip()):null;
-  const signalJunction=signal?(signalFrame()??sampleSignalJunction(signal,0)):null;
+  const signalJunction=signal?signalTrafficAt():null;
   const junctionMovement=crossroadsMovement();
-  return {scene,status,presetDirection:direction,presetRightTurn:rightTurn,turnAvailable:turnAvailable(),presetAnimation,signalJunction,junctionMovement,`);
-        contents = replace(contents, 'durationMs:trip?.durationMs||sceneTripDurationMs', "durationMs:trip?.durationMs??signal?.durationMs??(junctionMovement==='right'?createCrossroadsRightTurn(world,{carPosition:world.car.position}).durationMs:rightTurn?junctionDuration:direction?presetLaneDuration(direction):world.state?.id==='05'?sceneTrips.junction.durationMs:sceneTripDurationMs)");
+  const junctionStartFromRest=hasJunction()?junctionStartsFromRest():null;
+  const crossroadsDuration=!trip&&junctionMovement?(junctionMovement==='right'
+   ?createCrossroadsRightTurn(world,{carPosition:world.car.position},junctionStartFromRest).durationMs
+   :junctionStartFromRest?Math.ceil(straightLaunch(world.car.position.z).seconds*1000):sceneTrips.junction.durationMs):null;
+  return {scene,status,presetDirection:direction,presetRightTurn:rightTurn,turnAvailable:turnAvailable(),presetAnimation,signalJunction,junctionMovement,junctionStartFromRest,`);
+        contents = replace(contents, 'durationMs:trip?.durationMs||sceneTripDurationMs', "durationMs:trip?.durationMs??signal?.durationMs??crossroadsDuration??(rightTurn?junctionDuration:direction?presetLaneDuration(direction):sceneTripDurationMs)");
         contents = replace(contents, 'toLane:trip.laneChange.toLane}:null});', 'toLane:trip.laneChange.toLane}:null};};');
         contents = replace(contents, 'function apply(){', 'function apply(){\n  if(trip.hudRightPass){applyRightPassFrame(world,base,trip,elapsedMs);return;}');
-        contents = replace(contents, 'distance=trip.distance*ease;', 'distance=signalFrame()?.distance??trip.distance*ease;');
+        contents = replace(contents, 'distance=trip.distance*ease;', 'distance=signalFrame()?.distance??(trip.junctionLaunch?sampleJunctionMotion(trip.junctionLaunch,elapsedMs/1000):trip.distance*ease);');
         contents = replace(contents, "world.roadGuidePath=null;if(world.roadGuidance)world.roadGuidance.time=0;", "world.roadGuidePath=null;if(world.roadGuidance)world.roadGuidance.time=0;\n  if(trip?.signalWait)elapsedMs=0;");
+        contents = replace(contents, 'world.framing=origin.framing;if(render', 'world.framing=origin.framing;if(trip?.signalWait)world.traffic?.prepareSignalApproach();if(render');
         contents = replace(contents, '(trip.laneChange||trip.rampExit||trip.parkingExit)', '(trip.laneChange||trip.rampExit||trip.parkingExit||trip.rightTurn)');
         contents = replace(contents, ' function play(key){', ` function captureOrigin(key){
   scene=key;root=world.root;base=world.captureCamera();base.carQuaternion=world.car.quaternion.clone();origin=base;
@@ -386,8 +416,8 @@ world.onLayoutFrame=moving=>`);
     if(direction)trip=createPresetLaneChange(base,roadLaneState(world),direction);
    }
    //`);
-        contents = replace(contents, 'if(trip.parking)apply();notify();frame=', 'if(trip.parking||trip.hudRightPass||trip.signalWait)apply();notify();frame=');
-        contents = replace(contents, 'initScenePlaybackControls({onToggle,onReset,onParkingExit})', 'initScenePlaybackControls({onToggle,onReset,onParkingExit,onAnimationChange,onJunctionMovement})');
+        contents = replace(contents, 'if(trip.parking)apply();notify();frame=', 'if(trip.parking||trip.hudRightPass||trip.signalWait||trip.junctionLaunch)apply();notify();frame=');
+        contents = replace(contents, 'initScenePlaybackControls({onToggle,onReset,onParkingExit})', 'initScenePlaybackControls({onToggle,onReset,onParkingExit,onAnimationChange,onJunctionMovement,onJunctionStartChange})');
         contents = replace(contents, " document.querySelector('.vehicle-entry').before(block);", ` const animationChoices=document.createElement('div');
  animationChoices.className='scene-motion-buttons hud-animation-choices';
  animationChoices.setAttribute('role','group');animationChoices.setAttribute('aria-label','ADAS 动画');
@@ -400,20 +430,28 @@ world.onLayoutFrame=moving=>`);
  junctionChoices.hidden=true;block.prepend(junctionChoices);
  const junctionButtons=[...junctionChoices.querySelectorAll('button')];
  for(const button of junctionButtons)button.addEventListener('click',()=>onJunctionMovement(button.dataset.hudJunctionMovement));
+ const junctionStart=document.getElementById('hud-junction-start-from-rest');
+ junctionStart.addEventListener('change',()=>onJunctionStartChange(junctionStart.checked));
  const note=document.createElement('p');note.id='hud-lane-demo-note';note.className='hud-control-note';note.hidden=true;block.append(note);
  const signalStatus=document.createElement('p');
  signalStatus.id='hud-signal-status';signalStatus.className='hud-signal-status';signalStatus.hidden=true;
  signalStatus.setAttribute('role','status');block.querySelector('.scene-motion-heading').after(signalStatus);
+ function syncSignal(signal){
+  signalStatus.hidden=!signal;
+  if(!signal)return;
+  const text=signalJunctionLabel(signal);
+  if(signalStatus.textContent!==text)signalStatus.textContent=text;
+ }
  const animationButtons=[...animationChoices.querySelectorAll('button')];
  for(const button of animationButtons)button.addEventListener('click',()=>onAnimationChange(button.dataset.hudAnimation));
  document.querySelector('.vehicle-entry').before(block);`);
         contents = replace(contents, "block.hidden=scene==='junction'||!sceneTrips[scene]", 'block.hidden=!sceneTrips[scene]');
+        contents = replace(contents, 'return {sync(scene,ready,state){', 'return {syncSignal,sync(scene,ready,state){');
         contents = replace(contents, "heading.textContent=parking?'自动泊车动画':'场景动画';", `heading.textContent=parking?'自动泊车动画':scene==='junction'?(state.signalJunction?'等红绿灯演示':state.junctionMovement==='right'?'右转演示':'直行演示'):state.presetRightTurn?'路口右转演示':state.presetDirection==='left'?'左变道演示':state.presetDirection==='right'?'右变道演示':'场景动画';
-  signalStatus.hidden=!state.signalJunction;
-  if(state.signalJunction){
-   const text=signalJunctionLabel(state.signalJunction);
-   if(signalStatus.textContent!==text)signalStatus.textContent=text;
-  }
+  syncSignal(state.signalJunction);
+  junctionStart.closest('.switches').hidden=scene!=='junction'||state.junctionStartFromRest===null;
+  junctionStart.checked=state.junctionStartFromRest===true;
+  junctionStart.disabled=!ready||status==='playing';
   animationChoices.hidden=scene!=='road'||!state.turnAvailable;
   junctionChoices.hidden=scene!=='junction'||!state.junctionMovement;
   for(const button of junctionButtons){
@@ -424,9 +462,9 @@ world.onLayoutFrame=moving=>`);
    button.disabled=!ready;
    button.setAttribute('aria-pressed',String(button.dataset.hudAnimation===state.presetAnimation));
   }`);
-        contents = replace(contents, 'seek,snapshot,setLoop(enabled){loop=enabled;},get active()', `seek,snapshot,setLoop(enabled){loop=enabled;},prepareRightTurnPreview,get signalFrame(){return signalFrame();},signalTrafficAt(time){
-  const frame=signalFrame(time);
-  return frame?{phase:frame.phase,carZ:base.carPosition.z-frame.distance}:null;
+        contents = replace(contents, 'seek,snapshot,setLoop(enabled){loop=enabled;},get active()', `seek,snapshot,setLoop(enabled){loop=enabled;},prepareRightTurnPreview,get signalFrame(){return signalFrame();},signalTrafficAt,setJunctionStartFromRest(enabled){
+  if(!hasJunction()||status==='playing'||junctionStartsFromRest()===enabled)return false;
+  world.hudSettings.junction[junctionStartKey()]=enabled;reset({render:false});return true;
  },get presetAnimation(){return presetAnimation;},setPresetAnimation(animation){
   if(!turnAvailable()||presetAnimation===animation||!['lane-change','right-turn'].includes(animation))return false;
   presetAnimation=animation;reset({render:false});return true;

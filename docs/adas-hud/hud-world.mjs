@@ -54,7 +54,7 @@ export const World = {
       const frame = signal && world.hudPlayback?.signalTrafficAt(elapsedMs);
       return {
         centers, directions, maxZ: straightJunctionRoute.startZ + 78, crossing: {near, far},
-        signal, signalStopZ: signal && frame?.phase !== 'go' ? near : null,
+        signal, signalStopZ: signal && (frame?.lamp !== 'green' || frame.phase === 'extending') ? near : null,
         egoZ: frame?.carZ
       };
     };

@@ -32,6 +32,8 @@ export function createTrafficSimulation({settings=trafficDefaults,random=Math.ra
  const heading=lane=>direction(lane)===1?Math.PI:0;
  const occupies=(car,lane)=>car.lane===lane||car.change?.to===lane;
  const egoLanes=()=>context.centers.map((x,i)=>Math.abs(x-context.ego.x)<2.8?i:-1).filter(i=>i>=0);
+ const reservedApproach=(lane,z)=>context?.signal&&direction(lane)===-1&&
+  z>=context.crossing.near&&z<context.ego.z&&egoLanes().includes(lane);
  const obstacles=lane=>{
   const list=[];
   if(egoLanes().includes(lane))list.push({z:context.ego.z,length:context.ego.length||5.2,speed:0});
@@ -42,9 +44,16 @@ export function createTrafficSimulation({settings=trafficDefaults,random=Math.ra
   return list;
  };
  function free(lane,z,ignore=null,margin=clearance()){
+  if(reservedApproach(lane,z))return false;
   if(context.closure&&context.centers[lane]+1.05>=context.closure.left&&context.centers[lane]-1.05<=context.closure.right&&z<context.closure.front+margin&&z>context.closure.back-margin)return false;
   return !cars.some(car=>car!==ignore&&occupies(car,lane)&&Math.abs(car.z-z)<margin)&&
    !obstacles(lane).some(car=>Math.abs(car.z-z)<config.gap+(trafficVehicleLength+car.length)/2);
+ }
+ function clearEgoApproach(){
+  const remaining=cars.filter(car=>!reservedApproach(car.lane,car.z)&&
+   (!car.change||!reservedApproach(car.change.to,car.z)));
+  if(remaining.length===cars.length)return false;
+  cars=remaining;return true;
  }
  function capacity(){
   if(!context?.centers.length||config.density===0)return 0;
@@ -150,7 +159,7 @@ export function createTrafficSimulation({settings=trafficDefaults,random=Math.ra
    }
   }
  }
- return {configure,reset,step,capacity,updateContext(value){context=value;},get cars(){return cars;},get time(){return time;},get settings(){return {...config};},
+ return {configure,reset,step,capacity,clearEgoApproach,updateContext(value){context=value;},get cars(){return cars;},get time(){return time;},get settings(){return {...config};},
   snapshot(){return {count:cars.length,target:capacity(),time,changes,serial,cars:cars.map(car=>({...car,change:car.change?{...car.change}:null}))};},
   capture(){return {cars:cars.map(car=>({...car,change:car.change?{...car.change}:null})),time,changes,serial,nextId};},
   restore(value){cars=value.cars.map(car=>({...car,change:car.change?{...car.change}:null}));({time,changes,serial,nextId}=value);}

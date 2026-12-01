@@ -43,7 +43,7 @@ function createControls(settings,onChange,onPause,onReset){
   state.textContent=`${label}${ready&&config.enabled?` · ${count} 辆`:''}`;block.dataset.state=label;block.dataset.count=count;
   pause.textContent=paused?'继续交通流':'暂停交通流';pause.setAttribute('aria-pressed',String(paused));
   for(const input of block.querySelector('[data-traffic-field="overtake"]').querySelectorAll('input'))input.disabled=lanes<2;
-  note.textContent=signal?'同向车辆在停止线前等灯，随本车起步。对向车辆照常通行。':lanes<2?'当前同向仅 1 条车道，旁车只跟车、不超车。车距为车身之间的最小间隔。':'旁车速度为道路绝对速度；跟车时会减速。超车概率按受阻时的变道机会计算，车距为车身间隔。';
+  note.textContent=signal?'信号灯提前循环放行同向车辆。本车在自己的车道排第一，对向车辆照常通行。':lanes<2?'当前同向仅 1 条车道，旁车只跟车、不超车。车距为车身之间的最小间隔。':'旁车速度为道路绝对速度；跟车时会减速。超车概率按受阻时的变道机会计算，车距为车身间隔。';
  }};
 }
 
@@ -92,6 +92,10 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
    if(wasVisible!==fleet.group.visible&&ready&&!world.suspended)world.renderFrame(true);
   },
   pause(){paused=true;redraw();},
+  prepareSignalApproach(){
+   syncWorld();
+   if(simulation.clearEgoApproach()){fleet.update(simulation.cars,context.y);audit();}
+  },
   setExporting(value){if(exporting===value)return;exporting=value;cancel();audit();schedule();},
   capture(){return simulation.capture();},restore(value){simulation.restore(value);syncWorld();audit();},
   advance(seconds,startMs){

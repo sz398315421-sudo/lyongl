@@ -8,8 +8,23 @@ import {roadProjection,projectRoadPoint,driverCamera} from '../docs/adas-hud/pro
 import {arrowVolume} from '../docs/adas-hud/arrow-volume.mjs';
 import {hudIcon,iconNames} from '../docs/adas-hud/icons.mjs';
 import {arrivalDuration, arrivalStages, sampleArrival} from '../docs/adas-hud/arrival-motion.mjs';
-import {planSignalJunction, sampleSignalJunction, signalGuideRange} from '../docs/adas-hud/hud-signal-junction.mjs';
+import {planSignalJunction, sampleSignalCycle, sampleSignalJunction, signalGuideRange} from '../docs/adas-hud/hud-signal-junction.mjs';
+import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from '../docs/adas-hud/hud-junction-motion.mjs';
 import {createTrafficSimulation, trafficVehicleLength} from '../docs/adas/traffic-simulation.js';
+
+test('signal cycles before playback and keeps its phase until the ego car begins to brake', () => {
+  assert.deepEqual([0, 2, 7.99, 8, 10].map(time => sampleSignalCycle(time).lamp),
+    ['red', 'green', 'green', 'red', 'green']);
+  const plan = planSignalJunction(65, -22.55, 4.85, -75, 7);
+  assert.equal(sampleSignalJunction(plan, 0).lamp, 'green');
+  assert.equal(sampleSignalJunction(plan, 1000).lamp, 'red');
+  const approach = sampleSignalJunction(plan, 3000);
+  assert.equal(approach.phase, 'approach');
+  assert.equal(approach.lamp, 'green');
+  const braking = sampleSignalJunction(plan, plan.approach.brakeAt * 1000 + 1);
+  assert.equal(braking.phase, 'braking');
+  assert.equal(braking.lamp, 'red');
+});
 
 test('signal junction stops before the line for the full red interval and then clears the crossing', () => {
   const startZ = 65;
@@ -34,6 +49,30 @@ test('signal junction stops before the line for the full red interval and then c
   assert.equal(depart.lamp, 'green');
   assert.ok(depart.distance > stopped.distance);
   assert.ok(Math.abs(startZ - sampleSignalJunction(plan, plan.durationMs).distance + 75) < 1e-8);
+});
+
+test('optional stationary start accelerates into the signal approach and preserves the red stop', () => {
+  const rolling = planSignalJunction(65, -22.55, 4.85, -75);
+  const fromRest = planSignalJunction(65, -22.55, 4.85, -75, 0, true);
+  assert.equal(sampleSignalJunction(fromRest, 0).distance, 0);
+  assert.equal(sampleSignalJunction(fromRest, 500).distance, junctionStartAcceleration / 8);
+  assert.equal(sampleSignalJunction(rolling, 500).distance, 7);
+  assert.ok(fromRest.stopSeconds > rolling.stopSeconds);
+  const waiting = sampleSignalJunction(fromRest, (fromRest.stopSeconds + 1) * 1000);
+  assert.equal(waiting.phase, 'waiting');
+  assert.equal(waiting.distance, rolling.approachDistance);
+  assert.equal(sampleSignalJunction(fromRest, fromRest.durationMs).distance, 140);
+});
+
+test('stationary launch accelerates and brakes over the requested distance', () => {
+  const straight = planJunctionMotion(140, 14, junctionStartAcceleration, 5);
+  assert.equal(sampleJunctionMotion(straight, .5), junctionStartAcceleration / 8);
+  assert.equal(sampleJunctionMotion(straight, straight.seconds), 140);
+  const short = planJunctionMotion(4, 14, junctionStartAcceleration, 5);
+  assert.ok(short.speed < 14);
+  assert.ok(Math.abs(short.accelerationSeconds - short.brakeAt) < 1e-8);
+  assert.ok(Math.abs(sampleJunctionMotion(short, short.brakeAt) - 2.5) < 1e-8);
+  assert.equal(sampleJunctionMotion(short, short.seconds + 1), 4);
 });
 
 test('signal junction guidance pins to the line, fades at the stop, then extends before departure', () => {
@@ -96,6 +135,31 @@ test('junction traffic queues behind the stop line and releases without stopping
   for (let frame=0;frame<70;frame++) simulation.step(1/30,{...red,signalStopZ:null});
   assert.ok(lead.z<queuedZ-4);
   assert.ok(follower.speed>0);
+});
+
+test('signal traffic reserves the ego approach at setup and clears only that lane on replay', () => {
+  let seed = 42;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  const simulation = createTrafficSimulation({settings:{density:100,speed:60,gap:8,variation:0,overtake:100},random});
+  const context = {centers:[1.85,5.55,-1.85],directions:[-1,-1,1],minZ:-110,maxZ:130,
+    crossing:{near:-22.55,far:-49},signal:true,ego:{x:1.85,z:65,length:4.85}};
+  const inApproach = car => car.z >= context.crossing.near && car.z < context.ego.z;
+  const egoLane = car => car.lane === 0 || car.change?.to === 0;
+  simulation.reset(context);
+  assert.ok(simulation.cars.some(car => car.lane === 1 && inApproach(car)));
+  assert.ok(simulation.cars.some(car => car.lane === 2));
+  assert.ok(simulation.cars.some(car => car.lane === 0 && car.z > context.ego.z));
+  for (let i = 0; i < 480; i++) simulation.step(1 / 30, context);
+  assert.ok(!simulation.cars.some(car => egoLane(car) && inApproach(car)));
+
+  const afterCrossing = {...context,ego:{...context.ego,z:-75}};
+  for (let i = 0; i < 240; i++) simulation.step(1 / 30, afterCrossing);
+  assert.ok(simulation.cars.some(car => egoLane(car) && inApproach(car)));
+  const otherIds = simulation.cars.filter(car => !(egoLane(car) && inApproach(car))).map(car => car.id);
+  simulation.updateContext(context);
+  assert.ok(simulation.clearEgoApproach());
+  assert.deepEqual(simulation.cars.map(car => car.id), otherIds);
+  assert.equal(simulation.clearEgoApproach(), false);
 });
 
 test('arrival marker animates from the start until arrival, then holds the confirmed position', () => {

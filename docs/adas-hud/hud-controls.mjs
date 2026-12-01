@@ -77,7 +77,12 @@ function readSettings() {
     }
   }
   const preset = ['blueRoad', 'carpet'].includes(saved?.preset) ? saved.preset : saved?.carpet === true ? 'carpet' : null;
-  const junction = {threeLanes: saved?.junction?.threeLanes === true, truck: saved?.junction?.truck === true};
+  const junction = {
+    threeLanes: saved?.junction?.threeLanes === true,
+    truck: saved?.junction?.truck === true,
+    crossroadsFromRest: saved?.junction?.crossroadsFromRest === true,
+    signalFromRest: saved?.junction?.signalFromRest === true
+  };
   return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, colors, laneOpacity, marking, view, guide, starts, junction};
 }
 

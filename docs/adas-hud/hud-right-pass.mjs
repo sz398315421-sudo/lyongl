@@ -1,4 +1,5 @@
 import {laneWidth, sampleLanePath} from '../adas/road-assist.js';
+import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from './hud-junction-motion.mjs';
 
 const laneChangeDuration = 9200;
 const carpetStraightExtension = 1000;
@@ -56,15 +57,17 @@ export function createPresetRightTurn(world, base) {
   return {hudRightPass: true, durationMs: junctionDuration, distance: junctionDistance, rightTurn};
 }
 
-export function createCrossroadsRightTurn(world, base) {
+export function createCrossroadsRightTurn(world, base, fromRest = false) {
   const {centerZ, width} = world.junctionDimensions;
   const laneX = base.carPosition.x;
   const turnZ = centerZ + laneX + cornerRadius;
   const leadIn = Math.max(0, base.carPosition.z - turnZ - approachDistance);
   const rightTurn = {width, turnZ, centerZ, laneX, radius: cornerRadius, existingCrossing: true};
+  const launch = fromRest ? planJunctionMotion(leadIn + speed * brakeAt, speed, junctionStartAcceleration) : null;
+  const approachDelay = launch ? launch.seconds - (leadIn / speed + brakeAt) : 0;
   return {
-    hudRightPass: true, rightTurn, leadIn,
-    durationMs: junctionDuration + Math.round(leadIn / speed * 1000),
+    hudRightPass: true, rightTurn, leadIn, launch, approachDelay,
+    durationMs: junctionDuration + Math.round((leadIn / speed + approachDelay) * 1000),
     distance: junctionDistance + leadIn
   };
 }
@@ -108,9 +111,10 @@ export function sampleRightPassGuidance(plan, distance) {
 
 export function applyRightPassFrame(world, base, trip, elapsedMs) {
   const seconds = elapsedMs / 1000;
-  const {rightTurn} = trip;
+  const {rightTurn, launch} = trip;
   const leadIn = trip.leadIn ?? 0;
-  const traveled = Math.max(0, leadIn + traveledDistance(seconds - leadIn / speed, rightTurn));
+  const traveled = launch && seconds < launch.seconds ? sampleJunctionMotion(launch, seconds) :
+    Math.max(0, leadIn + traveledDistance(seconds - leadIn / speed - (trip.approachDelay ?? 0), rightTurn));
   const startZ = base.carPosition.z;
   const laneTravel = rightTurn ? 0 : traveled - speed * trip.turnStart;
   const point = rightTurn
