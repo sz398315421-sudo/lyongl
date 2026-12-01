@@ -43,7 +43,7 @@ export function createHudPresetJunction(world) {
 
   return function drawJunction(draw) {
     const turn = world.roadGuidePath?.rightTurn;
-    if (!turn) {
+    if (!turn || turn.existingCrossing) {
       if (crossing) {
         world.disposeSceneRoot(crossing.group);
         crossing = null;

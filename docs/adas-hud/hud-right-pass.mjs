@@ -56,6 +56,19 @@ export function createPresetRightTurn(world, base) {
   return {hudRightPass: true, durationMs: junctionDuration, distance: junctionDistance, rightTurn};
 }
 
+export function createCrossroadsRightTurn(world, base) {
+  const {centerZ, width} = world.junctionDimensions;
+  const laneX = base.carPosition.x;
+  const turnZ = centerZ + laneX + cornerRadius;
+  const leadIn = Math.max(0, base.carPosition.z - turnZ - approachDistance);
+  const rightTurn = {width, turnZ, centerZ, laneX, radius: cornerRadius, existingCrossing: true};
+  return {
+    hudRightPass: true, rightTurn, leadIn,
+    durationMs: junctionDuration + Math.round(leadIn / speed * 1000),
+    distance: junctionDistance + leadIn
+  };
+}
+
 export function sampleRightTurnArc(turn, angle, offset = 0) {
   const radius = turn.radius - offset;
   return [turn.laneX + turn.radius - radius * Math.cos(angle), turn.turnZ - radius * Math.sin(angle)];
@@ -96,15 +109,15 @@ export function sampleRightPassGuidance(plan, distance) {
 export function applyRightPassFrame(world, base, trip, elapsedMs) {
   const seconds = elapsedMs / 1000;
   const {rightTurn} = trip;
-  const traveled = traveledDistance(seconds, rightTurn);
-  const corner = rightTurn && traveled > approachDistance;
+  const leadIn = trip.leadIn ?? 0;
+  const traveled = Math.max(0, leadIn + traveledDistance(seconds - leadIn / speed, rightTurn));
   const startZ = base.carPosition.z;
   const laneTravel = rightTurn ? 0 : traveled - speed * trip.turnStart;
   const point = rightTurn
     ? sampleRightPassGuidance({rightTurn, startZ}, traveled)
     : sampleLanePath(trip.laneChange, laneTravel);
   const carPosition = base.carPosition.clone().setX(point.x).setZ(rightTurn ? point.z : startZ - traveled);
-  const cameraYaw = corner ? point.yaw : 0;
+  const cameraYaw = rightTurn ? point.yaw : 0;
   const axis = base.carPosition.clone().set(0, 1, 0);
   const shifted = position => position.clone().sub(base.carPosition).applyAxisAngle(axis, cameraYaw).add(carPosition);
 
