@@ -6,7 +6,7 @@ import {createHudCamera} from './hud-camera.mjs';
 import {createLaneColors, hudLaneLayout} from './hud-lane-colors.mjs';
 import {vehicleFrame} from '../adas/framing.js';
 import {guidanceSceneIds, laneWidth} from '../adas/road-assist.js';
-import {startLayout} from './hud-start.mjs';
+import {startLayout, straightJunctionRoute} from './hud-start.mjs';
 import {prepareTransparentOutput} from './hud-export.mjs';
 import {installHudGuideGradient} from './hud-guide-gradient.mjs';
 import {blueRoadPreset, carpetPreset, createBlueRoadTraffic, waveguideView} from './hud-blue-road.mjs';
@@ -43,6 +43,21 @@ export const World = {
       world.renderFrame();
     }, () => world.hudSaveScene?.());
     world.hudSettings = controls.settings;
+    world.hudJunctionTraffic = elapsedMs => {
+      if (world.state?.id !== '05' || !world.junctionDimensions) return null;
+      const layout = hudLaneLayout(world);
+      const centers = Array.from({length:layout.count}, (_, index) => layout.firstX + (index + .5) * laneWidth)
+        .sort((a, b) => (a < 0) - (b < 0));
+      const directions = centers.map(x => x < 0 ? 1 : -1);
+      const near = world.junctionDimensions.markingEnd, far = 2 * layout.crossingZ - near;
+      const signal = Boolean(world.hudSignalJunction);
+      const frame = signal && world.hudPlayback?.signalTrafficAt(elapsedMs);
+      return {
+        centers, directions, maxZ: straightJunctionRoute.startZ + 78, crossing: {near, far},
+        signal, signalStopZ: signal && frame?.phase !== 'go' ? near : null,
+        egoZ: frame?.carZ
+      };
+    };
     world.hudApplyPreset = key => {
       if (key === controls.settings.preset) return null;
       const preset = key === 'carpet' ? carpetPreset : blueRoadPreset;
@@ -81,8 +96,9 @@ export const World = {
         world.hudJunctionStopLine.visible = Boolean(showStopLine);
         if (showStopLine) world.hudJunctionStopLine.position.z = world.junctionDimensions.markingEnd;
       }
-      traffic.visible = straightJunction ? controls.settings.junction.truck :
-        blueRoad && isBlueRoad(world) && !world.roadGuidePath?.rightTurn && !world.traffic?.settings.enabled;
+      const dynamicTraffic = world.traffic?.settings.enabled;
+      traffic.visible = straightJunction ? controls.settings.junction.truck && !dynamicTraffic :
+        blueRoad && isBlueRoad(world) && !world.roadGuidePath?.rightTurn && !dynamicTraffic;
       if (traffic.visible) {
         if (!traffic.children.length) traffic.add(createBlueRoadTraffic());
         const origin = world.hudPlayback?.basePose?.carPosition ?? world.car.position;

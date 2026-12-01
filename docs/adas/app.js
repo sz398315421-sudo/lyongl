@@ -31,7 +31,7 @@ import {mountTurnSignal} from './turn-signal.js';
 import {setScreenFormat,sizeLabel,exportDimensions} from './screen-format.js';
 import {initTrafficFlow} from './traffic-flow.js';
 import {loadTrafficModelY} from './traffic-model-y.js';
-import {readTrafficSettings,writeTrafficQuery,trafficScenes} from './traffic-simulation.js';
+import {readTrafficSettings,writeTrafficQuery} from './traffic-simulation.js';
 import {readVehicleSettings,writeVehicleSettings} from './vehicle-settings.js';
 import {applyVehicleAppearance,restoreVehicleAppearance,supportsVehiclePaint} from './vehicle-appearance.js';
 initAnalyticsChoice();
@@ -102,7 +102,7 @@ const vehicleCache=createVehicleCache({load:loadVehicle,dispose:disposeVehicle,m
 const parkingPool=createClayParkingVehiclePool();
 let pendingNearbyRender=null;
 function needsParkingModels(){return active()?.group==='closed'&&preferences.get(selected).parkedCars;}
-function needsTrafficModels(){return trafficScenes.includes(selected)&&trafficFlow.settings.enabled&&trafficFlow.settings.density>0;}
+function needsTrafficModels(){return trafficFlow.supports(selected)&&trafficFlow.settings.enabled&&trafficFlow.settings.density>0;}
 function needsNearbyModels(){return needsParkingModels()||needsTrafficModels();}
 function nearbyModelsReady(){
  return (!needsParkingModels()||parkingPool.ready(selectedVehicle))&&(!needsTrafficModels()||trafficFlow.modelReady());
@@ -651,7 +651,7 @@ async function exportAnimation(){
   }
   const result=await recordCanvasVideo({canvas,durationMs,signal:controller.signal,onProgress:value=>exportControls.updateVideoProgress(value),renderFrame:elapsed=>{
    if(world.suspended)throw new Error('画面渲染已中断，请恢复页面后重试。');
-   if(animateTraffic){trafficFlow.advance(Math.max(0,elapsed-trafficTime)/1000);trafficTime=elapsed;}
+   if(animateTraffic){trafficFlow.advance(Math.max(0,elapsed-trafficTime)/1000,trafficTime);trafficTime=elapsed;}
    sample(elapsed);context.drawImage(currentFrame(),0,0,canvas.width,canvas.height);
    sceneWeather.draw(context,canvas.width,canvas.height,elapsed);
    // The parking phase title is HTML in the preview, so include it explicitly.

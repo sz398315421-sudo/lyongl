@@ -11,7 +11,7 @@ const adas = path.join(docs, 'adas');
 const hud = path.join(docs, process.env.HMI_HUD_DIRECTORY || 'adas-hud');
 const hasEditor = await readFile(path.join(hud, 'studio.html')).then(() => true, () => false);
 const siteTitle = 'AR-HUD编辑器';
-const siteVersion = '<span class="site-version" aria-label="版本 0.31">v0.31</span>';
+const siteVersion = '<span class="site-version" aria-label="版本 0.32">v0.32</span>';
 
 function replace(source, original, replacement) {
   const found = typeof original === 'string' ? source.includes(original) : original.test(source);
@@ -348,7 +348,7 @@ world.onLayoutFrame=moving=>`);
  const wantsRightTurn=()=>presetAnimation==='right-turn'&&turnAvailable();
  const presetDirection=()=>world.hudSettings?.preset&&!world.state?.roadworks?presetLaneDirection(world,roadLaneState(world)):null;
  const signalTrip=()=>createSignalJunctionTrip(world,straightJunctionRoute.endZ);
- const signalFrame=()=>trip?.signalWait?sampleSignalJunction(trip.signalWait,elapsedMs):null;
+ const signalFrame=(time=elapsedMs)=>trip?.signalWait?sampleSignalJunction(trip.signalWait,time):null;
  const snapshot=()=>{const rightTurn=trip?!!trip.rightTurn:wantsRightTurn();
   const direction=trip?.hudRightPass?trip.laneChange?.direction:!trip&&!rightTurn?presetDirection():null;
   const signal=world.hudSignalJunction&&world.state?.id==='05'?(trip?.signalWait??signalTrip()):null;
@@ -402,7 +402,10 @@ world.onLayoutFrame=moving=>`);
    button.disabled=!ready;
    button.setAttribute('aria-pressed',String(button.dataset.hudAnimation===state.presetAnimation));
   }`);
-        contents = replace(contents, 'seek,snapshot,setLoop(enabled){loop=enabled;},get active()', `seek,snapshot,setLoop(enabled){loop=enabled;},prepareRightTurnPreview,get signalFrame(){return signalFrame();},get presetAnimation(){return presetAnimation;},setPresetAnimation(animation){
+        contents = replace(contents, 'seek,snapshot,setLoop(enabled){loop=enabled;},get active()', `seek,snapshot,setLoop(enabled){loop=enabled;},prepareRightTurnPreview,get signalFrame(){return signalFrame();},signalTrafficAt(time){
+  const frame=signalFrame(time);
+  return frame?{phase:frame.phase,carZ:base.carPosition.z-frame.distance}:null;
+ },get presetAnimation(){return presetAnimation;},setPresetAnimation(animation){
   if(!turnAvailable()||presetAnimation===animation||!['lane-change','right-turn'].includes(animation))return false;
   presetAnimation=animation;reset({render:false});return true;
  },get status(){return status;},get basePose(){return base;},get active()`);

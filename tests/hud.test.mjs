@@ -9,6 +9,7 @@ import {arrowVolume} from '../docs/adas-hud/arrow-volume.mjs';
 import {hudIcon,iconNames} from '../docs/adas-hud/icons.mjs';
 import {arrivalDuration, arrivalStages, sampleArrival} from '../docs/adas-hud/arrival-motion.mjs';
 import {planSignalJunction, sampleSignalJunction, signalGuideRange} from '../docs/adas-hud/hud-signal-junction.mjs';
+import {createTrafficSimulation, trafficVehicleLength} from '../docs/adas/traffic-simulation.js';
 
 test('signal junction stops before the line for the full red interval and then clears the crossing', () => {
   const startZ = 65;
@@ -64,6 +65,37 @@ test('signal junction guidance pins to the line, fades at the stop, then extends
   const depart = frameAt(plan.departSeconds + .1);
   assert.equal(depart.far, 33.94);
   assert.ok(depart.carZ < waiting.carZ);
+});
+
+test('junction traffic queues behind the stop line and releases without stopping oncoming traffic', () => {
+  const simulation = createTrafficSimulation({settings:{density:0,speed:60,gap:8,variation:0,overtake:100}});
+  const stopLine = -22.55;
+  const red = {
+    centers:[1.85,-1.85],directions:[-1,1],minZ:-110,maxZ:120,
+    signalStopZ:stopLine,ego:{x:5.55,z:40,length:4.85}
+  };
+  const setup = (id,lane,z,yaw) => ({
+    id,lane,x:red.centers[lane],z,yaw,speed:12,bias:0,change:null,cooldown:0
+  });
+  simulation.restore({
+    cars:[setup(1,0,7,0),setup(2,0,25,0),setup(3,1,-64,Math.PI),setup(4,0,stopLine+2.1,0)],
+    time:0,changes:0,serial:1,nextId:5
+  });
+  for (let frame=0;frame<30;frame++) simulation.step(1/30,red);
+  assert.ok(simulation.cars.find(car=>car.id===4).z<stopLine-8);
+  for (let frame=30;frame<210;frame++) simulation.step(1/30,red);
+  const [lead,follower,opposite]=simulation.cars;
+  assert.ok(Math.abs(lead.z - trafficVehicleLength/2 - stopLine - .75) < .08);
+  assert.equal(lead.speed,0);
+  assert.ok(follower.z-lead.z>=trafficVehicleLength+8-1e-7);
+  assert.ok(opposite.z>stopLine+20);
+  assert.ok(opposite.speed>10);
+  assert.equal(opposite.yaw,Math.PI);
+  assert.equal(simulation.snapshot().changes,0);
+  const queuedZ=lead.z;
+  for (let frame=0;frame<70;frame++) simulation.step(1/30,{...red,signalStopZ:null});
+  assert.ok(lead.z<queuedZ-4);
+  assert.ok(follower.speed>0);
 });
 
 test('arrival marker animates from the start until arrival, then holds the confirmed position', () => {

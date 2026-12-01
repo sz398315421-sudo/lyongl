@@ -2,11 +2,12 @@ import {createTrafficVehicles} from './traffic-vehicles.js';
 import {roadLaneState} from './road-assist.js';
 import {createTrafficSimulation,trafficScenes,trafficLimits} from './traffic-simulation.js';
 
-function trafficContext(world){
+function trafficContext(world,elapsedMs){
  const info=roadLaneState(world);
- if(!trafficScenes.includes(info.scene))return null;
- return {centers:info.centers,minZ:-238,maxZ:62,y:world.state.id==='03'?8.52:.02,
-  ego:{x:world.car.position.x,z:world.car.position.z,length:world.car.userData.vehicleSpec?.length||5.2},
+ const junction=info.scene==='junction'&&world.hudJunctionTraffic?.(elapsedMs);
+ if(!junction&&!trafficScenes.includes(info.scene))return null;
+ return {centers:info.centers,minZ:-238,maxZ:62,y:world.state.id==='03'?8.52:.02,...junction,
+  ego:{x:world.car.position.x,z:junction?.egoZ??world.car.position.z,length:world.car.userData.vehicleSpec?.length||5.2},
   closure:world.state.roadworks?world.roadworkZone:null};
 }
 
@@ -35,14 +36,14 @@ function createControls(settings,onChange,onPause,onReset){
   block.querySelector(`#traffic-${key}`).addEventListener('input',event=>onChange({[key]:Number(event.target.value)}));
   block.querySelector(`#traffic-${key}-value`).addEventListener('change',event=>{const value=event.target.value;if(value===''){values(settings());return;}onChange({[key]:Number(value)});});
  }
- return {values,sync({supported,ready,interactive,paused,count,lanes}){
+ return {values,sync({supported,ready,interactive,paused,count,lanes,signal}){
   const config=settings();block.hidden=!supported;if(!supported)return;
   enabled.disabled=!interactive;fields.disabled=!ready||!config.enabled;pause.disabled=!ready||!config.enabled||config.density===0;reset.disabled=!ready||!config.enabled;
   const label=!ready?'准备中':!config.enabled?'已关闭':config.density===0?'空车流':paused?'已暂停':'运行中';
   state.textContent=`${label}${ready&&config.enabled?` · ${count} 辆`:''}`;block.dataset.state=label;block.dataset.count=count;
   pause.textContent=paused?'继续交通流':'暂停交通流';pause.setAttribute('aria-pressed',String(paused));
   for(const input of block.querySelector('[data-traffic-field="overtake"]').querySelectorAll('input'))input.disabled=lanes<2;
-  note.textContent=lanes<2?'当前同向仅 1 条车道，旁车只跟车、不超车。车距为车身之间的最小间隔。':'旁车速度为道路绝对速度；跟车时会减速。超车概率按受阻时的变道机会计算，车距为车身间隔。';
+  note.textContent=signal?'同向车辆在停止线前等灯，随本车起步。对向车辆照常通行。':lanes<2?'当前同向仅 1 条车道，旁车只跟车、不超车。车距为车身之间的最小间隔。':'旁车速度为道路绝对速度；跟车时会减速。超车概率按受阻时的变道机会计算，车距为车身间隔。';
  }};
 }
 
@@ -50,13 +51,15 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
  const simulation=createTrafficSimulation({settings}),fleet=createTrafficVehicles(world.scene);
  let scene=null,ready=false,interactive=false,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,frame=0,last=null,key=null,context=null,lastAudit=-1,exporting=false,syncKey='';
  const cancel=()=>{if(frame)cancelFrame(frame);frame=0;last=null;};
- const supported=()=>trafficScenes.includes(scene);
+ const supports=key=>trafficScenes.includes(key)||key==='junction'&&typeof world.hudJunctionTraffic==='function';
+ const supported=()=>supports(scene);
  const running=()=>ready&&supported()&&simulation.settings.enabled&&simulation.settings.density>0&&!paused&&!document.hidden&&!world.suspended&&!exporting;
  const snapshot=()=>{const state=simulation.snapshot();return {...state,cars:state.cars.map(car=>({...car,modelId:fleet.modelId(car.id)})),fleet:fleet.audit(),settings:simulation.settings,paused,running:running(),scene};};
- function controlsSync(){controls.sync({supported:supported(),ready,interactive,paused,count:simulation.cars.length,lanes:context?.centers.length||0});}
+ function controlsSync(){controls.sync({supported:supported(),ready,interactive,paused,count:simulation.cars.length,
+  lanes:context?.directions?.filter(direction=>direction===-1).length??context?.centers.length??0,signal:context?.signal});}
  function syncWorld(){
   context=world.state?trafficContext(world):null;
-  const next=context?JSON.stringify([world.state.id,context.centers,world.state.roadworks,context.y]):null;
+  const next=context?JSON.stringify([world.state.id,context.centers,context.signal,world.state.roadworks,context.y]):null;
   if(next!==key){key=next;simulation.reset(context);audit();}else if(context)simulation.updateContext(context);
   fleet.group.visible=!!context&&ready&&simulation.settings.enabled&&fleet.ready();
   if(context)fleet.update(simulation.cars,context.y);
@@ -80,7 +83,7 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
   simulation.configure(patch);controls.values(simulation.settings);onSettingsChange(simulation.settings);redraw();
  },()=>{paused=!paused;redraw();},()=>{simulation.reset(context);redraw();});
  controls.values(simulation.settings);
- const api={group:fleet.group,contact:fleet.contact,externalAnimation:false,syncWorld,snapshot,
+ const api={group:fleet.group,contact:fleet.contact,externalAnimation:false,syncWorld,snapshot,supports,
   setModel(model){fleet.setModels([model]);syncWorld();audit();},
   modelReady:()=>fleet.ready(),
   sync(nextScene,nextReady,{interactive:nextInteractive=nextReady}={}){
@@ -91,7 +94,13 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
   pause(){paused=true;redraw();},
   setExporting(value){if(exporting===value)return;exporting=value;cancel();audit();schedule();},
   capture(){return simulation.capture();},restore(value){simulation.restore(value);syncWorld();audit();},
-  advance(seconds){syncWorld();for(let left=seconds;left>1e-8;left-=1/30)simulation.step(Math.min(left,1/30),context);},
+  advance(seconds,startMs){
+   syncWorld();
+   for(let time=0;time<seconds-1e-8;time+=1/30){
+    const sample=context?.signal&&Number.isFinite(startMs)?trafficContext(world,startMs+time*1000):context;
+    simulation.step(Math.min(seconds-time,1/30),sample);
+   }
+  },
   get settings(){return simulation.settings;},
   dispose(){cancel();fleet.dispose();}
  };
