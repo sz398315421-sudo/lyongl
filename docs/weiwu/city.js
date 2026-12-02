@@ -9,7 +9,7 @@ const stage = document.querySelector('.city-scroll');
 const ctx = stage.querySelector('canvas').getContext('2d');
 const landmarks = stage.querySelector('.landmarks');
 const places = {
-  zhongshan: [20,-25,27], railway: [31,3,29], sakura: [-5,-28,24],
+  zhongshan: [20,-25,27], railway: [31,3,27], sakura: [-5,-28,24],
   jacaranda: [5,-3,26], construction: [12,27,25], tidal: [-31,-10,30], yoru: [-21,23,25]
 };
 const project = (x, z, h = 0) => [640 + (x + z) * 7.5, 368 + (z - x) * 4.33 - h * 8.66];
@@ -105,7 +105,7 @@ if (ctx) {
     link.style.setProperty('--width', width + '%');
     link.style.setProperty('--depth', Math.round(top));
     const image = new Image();
-    image.src = './images/map-' + slug + '.webp';
+    image.src = card.querySelector('img').src.replace('/images/', '/images/map-');
     image.alt = '';
     image.width = 864;
     image.height = 540;

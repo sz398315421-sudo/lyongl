@@ -159,7 +159,7 @@ a:focus-visible {
 .landmark[data-place="jacaranda"] { --hit-shape: polygon(14% 60%, 23% 35%, 50% 5%, 74% 15%, 85% 26%, 86% 62%, 50% 98%, 14% 62%); }
 .landmark[data-place="sakura"] { --hit-shape: polygon(16% 32%, 29% 13%, 55% 0, 62% 0, 85% 57%, 84% 66%, 50% 95%, 16% 66%); }
 .landmark[data-place="zhongshan"] { --hit-shape: polygon(5% 50%, 48% 8%, 54% 10%, 95% 49%, 95% 58%, 50% 98%, 5% 57%); }
-.landmark[data-place="railway"] { --hit-shape: polygon(5% 61%, 69% 2%, 96% 25%, 91% 42%, 30% 98%, 9% 78%); }
+.landmark[data-place="railway"] { --hit-shape: polygon(4% 50%, 50% 8%, 96% 50%, 96% 54%, 50% 96%, 4% 54%); }
 .landmark[data-place="yoru"] { --hit-shape: polygon(10% 53%, 15% 24%, 45% 0, 49% 0, 90% 53%, 89% 61%, 50% 95%, 10% 59%); }
 .landmark[data-place="construction"] { --hit-shape: polygon(5% 52%, 50% 11%, 95% 52%, 95% 57%, 50% 97%, 5% 58%); }
 .landmark span {

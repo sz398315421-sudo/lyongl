@@ -7,7 +7,7 @@
   --ww-song: "Noto Serif CJK SC", "Songti SC", "SimSun", serif;
 }
 [data-weiwu-scene="yoru-mart"],
-[data-weiwu-scene]:has([data-period="night"],[data-time="night"],.folio.night) {
+[data-weiwu-scene]:has([data-period="night"],[data-time="night"],.folio.night,.canvas-container[data-light="night"]) {
   --ww-glass: #1d2a30ec;
   --ww-border: #c1cbbb55;
   --ww-ink: #f6eee1;
