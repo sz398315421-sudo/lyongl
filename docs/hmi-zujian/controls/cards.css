@@ -1,0 +1,319 @@
+.hmi-control {
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px var(--edge), var(--preview-shadow);
+  font-variant-numeric: tabular-nums;
+  --hmi-segment: #fff;
+  --hmi-segment-shadow: 0 2px 6px rgba(15, 23, 41, .12);
+}
+
+[data-theme="dark"] .hmi-control {
+  --hmi-segment: #46464b;
+  --hmi-segment-shadow: 0 2px 6px rgba(0, 0, 0, .26);
+}
+
+.hmi-temperature { width: 680px; height: 224px; }
+.hmi-defrost { width: 560px; height: 220px; }
+.hmi-volume { width: 560px; height: 176px; }
+.hmi-view { width: 568px; height: 172px; }
+.hmi-source { width: 560px; height: 352px; }
+
+.hmi-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.hmi-heading h3,
+.hmi-volume-reading {
+  font-size: 32px;
+  line-height: 44px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+.hmi-heading small,
+.hmi-temperature-reading small {
+  margin-left: 4px;
+  color: var(--mfg);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 32px;
+  letter-spacing: 0;
+}
+
+.hmi-control :is(.hmi-key, .hmi-tile, .hmi-sync, .hmi-choice) {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  transition: transform 400ms cubic-bezier(.22, 1.12, .36, 1);
+}
+
+.hmi-control button:enabled:active {
+  transform: scale(.96);
+  transition: transform 95ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.hmi-control button:disabled { opacity: .4; cursor: default; }
+.hmi-control button:focus-visible,
+.hmi-range:focus-within {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+.hmi-key, .hmi-sync {
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--muted);
+}
+
+.hmi-key { width: 68px; height: 68px; }
+
+.hmi-control .hmi-sync {
+  width: 116px;
+  height: 56px;
+  font-size: 24px;
+  line-height: 32px;
+}
+
+.hmi-sync > span:not(.dn-wash-layer),
+.hmi-tile > span:not(.dn-wash-layer),
+.hmi-tile > svg { position: relative; z-index: 1; }
+
+.hmi-sync.is-on, .hmi-tile.is-on {
+  background: var(--pri);
+  color: var(--onp, #fff);
+}
+
+.hmi-sync.is-on::after, .hmi-tile.is-on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2px var(--pri-e);
+}
+
+.hmi-sync, .hmi-tile { position: relative; }
+
+.hmi-zones, .hmi-defrost-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.hmi-zone p { color: var(--mfg); font-size: 20px; line-height: 28px; }
+
+.hmi-stepper {
+  display: grid;
+  grid-template-columns: 68px 140px 68px;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.hmi-temperature-reading {
+  text-align: center;
+  font-size: 48px;
+  line-height: 56px;
+}
+
+.hmi-control .hmi-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 112px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 28px;
+  line-height: 40px;
+  text-align: left;
+}
+
+.hmi-tile:not(.is-on) { background: var(--muted); }
+.hmi-tile:not(.is-on) > svg, .hmi-tile:not(.is-on) small { color: var(--mfg); }
+
+.hmi-tile small {
+  display: block;
+  margin-top: 4px;
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.hmi-volume-row {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.hmi-mute-icon,
+.hmi-mute[aria-pressed="true"] .hmi-sound-icon { display: none; }
+.hmi-mute[aria-pressed="true"] .hmi-mute-icon { display: block; }
+
+.hmi-range {
+  --level: 40%;
+  position: relative;
+  height: 68px;
+  border-radius: 16px;
+}
+
+.hmi-range-track {
+  position: absolute;
+  inset: 30px 12px;
+  border-radius: 4px;
+  background: var(--strong);
+}
+
+.hmi-range-track > span {
+  display: block;
+  width: var(--level);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pri);
+}
+
+.hmi-range-track > i {
+  position: absolute;
+  top: -8px;
+  left: var(--level);
+  width: 24px;
+  height: 24px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: var(--pri);
+  box-shadow: inset 0 0 0 2px var(--pri-e);
+}
+
+.hmi-range input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  appearance: none;
+}
+
+.hmi-range input::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; }
+.hmi-range input::-moz-range-thumb { width: 24px; height: 24px; border: 0; }
+
+.hmi-segments {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  height: 64px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--muted);
+}
+
+.hmi-control .hmi-segments .hmi-choice {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border-radius: 12px;
+  color: var(--mfg);
+  background: transparent;
+}
+
+.hmi-control .hmi-segments .hmi-choice.is-on { color: var(--fg); }
+.hmi-control .hmi-segments:not(:has(.hmi-indicator)) .hmi-choice.is-on,
+.hmi-indicator {
+  border-radius: 12px;
+  background: var(--hmi-segment);
+  box-shadow: var(--hmi-segment-shadow);
+}
+
+.hmi-indicator {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.hmi-source-list { display: grid; gap: 8px; }
+
+.hmi-control .hmi-source-list .hmi-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76px;
+  padding: 0 24px;
+  border-radius: 16px;
+  background: var(--subtle);
+  font-size: 28px;
+  line-height: 40px;
+}
+
+.hmi-control .hmi-source-list .hmi-choice.is-on { background: var(--rec); }
+.hmi-source-list .hmi-choice svg { visibility: hidden; color: var(--info); }
+.hmi-source-list .hmi-choice.is-on svg { visibility: visible; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hmi-control button:enabled:active { transform: none; }
+}
+
+/* Comparison sketches retain the same canvas and starting content. */
+.hmi-before {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 24px;
+  color: #1d1d1f;
+  background: #fff;
+  box-shadow: var(--preview-shadow);
+  font: 500 22px/32px var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.hmi-before b { font-size: 24px; font-weight: 600; }
+.hmi-before :is(i, em) { font-style: normal; }
+.hmi-before em { color: #007aff; font-size: 18px; }
+.hmi-before-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hmi-before-zone span { display: flex; align-items: center; gap: 8px; font-size: 20px; }
+.hmi-before-zone i, .hmi-before-view i {
+  display: grid;
+  place-items: center;
+  border: 1px solid #d7d9de;
+  border-radius: 8px;
+}
+.hmi-before-zone i { width: 32px; height: 32px; }
+.hmi-before-zone strong { font-size: 22px; font-weight: 600; }
+.hmi-before-stack { display: grid; }
+.hmi-before-stack > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  border-bottom: 1px solid #d7d9de;
+}
+.hmi-before-stack > div > span { flex: 1; }
+.hmi-before-stack svg, .hmi-before-volume svg { width: 24px; height: 24px; display: block; }
+.hmi-before-stack small { min-width: 64px; color: #5b6069; font-size: 16px; text-align: right; }
+.hmi-before-toggle { width: 38px; height: 20px; border-radius: 10px; background: #d7d9de; }
+.hmi-before-toggle.is-on { background: #007aff; }
+.hmi-before-volume > span {
+  flex: 1;
+  height: 4px;
+  margin: 0 8px;
+  background: linear-gradient(90deg, #007aff 40%, #d7d9de 40%);
+}
+.hmi-before-view i { flex: 1; height: 36px; font-size: 18px; }
+.hmi-before-view .is-on { border: 2px solid #007aff; color: #007aff; }
+.hmi-before-source i {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #5b6069;
+  border-radius: 50%;
+}
+.hmi-before-source .is-on { border: 5px solid #007aff; }

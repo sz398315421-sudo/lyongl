@@ -1087,6 +1087,7 @@ details.it-panel:not([open]) .it-chevron img{transform:rotate(-90deg)}
 </style>
 <link rel="stylesheet" href="vehicle/cards.css">
 <link rel="stylesheet" href="voice/card.css">
+<link rel="stylesheet" href="controls/cards.css">
 </head>
 <body>
 <main id="app"></main>
@@ -1096,6 +1097,7 @@ details.it-panel:not([open]) .it-chevron img{transform:rotate(-90deg)}
 <script src="vehicle/cards.js"></script>
 <script src="voice/before.js"></script>
 <script src="voice/card.js"></script>
+<script src="controls/cards.js"></script>
 <script>
 const TOTAL=100;
 const CDESC={All:'人工智能汽车屏幕修复前后，一次一项规则。',Layout:'画布、分割线以及宽屏幕上的内容。',Hierarchy:'第一眼看到的是什么。',Controls:'移动的手实际上可以击中的目标。',Color:'白天、夜晚和眩光的对比。',Type:'尺寸和重量是在手臂距离处读取的。',Icons:'无需标签即可读取的形状。',Motion:'传达信息的运动，永远不会分散注意力。',States:'正在加载，空载，错误，禁用，在车上。','Voice & AI':'说一次；屏幕会回答正确的金额。',Screens:'全屏，拼凑。'};
@@ -1550,6 +1552,7 @@ const ITINERARY_BEFORE=`<div class="nav-itinerary" role="region" aria-labelledby
   <button class="itinerary-edit" type="button">编辑停靠点</button>
 </div>`;
 const CMP={
+...HMI_CONTROLS.cards,
 ...VEHICLE_CARDS,
 ...VOICE_CARDS,
 J:{W:1080,H:560,cv:{W:984,top:0},fullStage:true,name:"多站点行程",cover:1,
@@ -2978,11 +2981,12 @@ const DATA=[
 ['FS','风量'],
 ['AS','风量刻度条'],
 ['MR','记忆泊车'],
-['PS','泊车摘要']];
+['PS','泊车摘要'],
+...Object.entries(HMI_CONTROLS.cards).map(([key,control])=>[key,control.name])];
 const SYMPTOMS=['手机界面习惯','尺寸过小','信息堆叠','层级不清'];
 const TAGS=[['信息堆叠','层级不清'],['信息堆叠','层级不清'],['层级不清','手机界面习惯'],['尺寸过小','信息堆叠'],['信息堆叠'],['尺寸过小'],['尺寸过小','手机界面习惯'],['尺寸过小','信息堆叠'],['手机界面习惯','层级不清'],['尺寸过小','信息堆叠'],['信息堆叠','手机界面习惯'],['手机界面习惯','尺寸过小']];
 /* where each component lives in the car; sets its cover background (docs/08-cover-backgrounds.md) */
-const CTX={1:'nav',2:'nav',3:'nav',4:'inf',5:'inf',6:'veh',7:'veh',8:'nav',9:'nav',10:'nav',11:'veh',12:'inf',13:'nav',14:'veh',15:'veh',16:'veh',17:'voice',18:'voice',19:'voice',20:'voice',21:'nav',22:'adas',23:'adas',24:'med',25:'inf',26:'veh',27:'veh',28:'cli',29:'cli',30:'adas',31:'adas'};
+const CTX={1:'nav',2:'nav',3:'nav',4:'inf',5:'inf',6:'veh',7:'veh',8:'nav',9:'nav',10:'nav',11:'veh',12:'inf',13:'nav',14:'veh',15:'veh',16:'veh',17:'voice',18:'voice',19:'voice',20:'voice',21:'nav',22:'adas',23:'adas',24:'med',25:'inf',26:'veh',27:'veh',28:'cli',29:'cli',30:'adas',31:'adas',32:'cli',33:'cli',34:'med',35:'nav',36:'med'};
 const ctxOf=n=>CTX[n]||'nav';
 const ENTRIES=Array.from({length:TOTAL},(_,i)=>{const d=DATA[i];return {n:i+1,cat:d?CAT_OF[CTX[i+1]]:null,s:d?.[0],title:d?.[1],sum:d?.[2],prin:d?.[3],cc:d?.[4]}});
 const ARCHIVED_ENTRIES=new Set([4]);
@@ -3162,7 +3166,7 @@ function viewHome(){
   </div>`}
 function gridFor(c){
   /* Index order is curated for rhythm, not number: no two voice pills, lists or tile grids side by side or stacked. Anything not listed follows, newest first. */
-  const MIX=[1,22,24, 25,23,12, 26,27,18, 21,17,11, 16,15,9, 13,14,19, 2,20,3, 6,10,7, 8,5];
+  const MIX=[1,22,24, 25,23,12, 32,26,27, 18,21,34, 17,11,16, 15,35,9, 13,14,19, 2,20,33, 3,6,10, 36,7,8,5];
   const mixed=[...MIX.map(n=>PUBLISHED_ENTRIES.find(e=>e.n===n)).filter(Boolean),...PUBLISHED_ENTRIES.filter(e=>!MIX.includes(e.n)).reverse()];
   const list=c==='All'?[...mixed,...ENTRIES.slice(DATA.length,DATA.length+3)]:PUBLISHED_ENTRIES.filter(e=>e.cat===c);
   return list.map((e,i)=>{const soon=!e.s,C=!soon&&CMP[e.s]&&CMP[e.s].cover?CMP[e.s]:null;
@@ -3537,7 +3541,7 @@ function sheetHTML(n){
       ${afterOnly?'':`<div class="cmpt" id="cmpt">
         ${(CMP[e.s].wrong||[]).slice(0,3).map(([h],i)=>{const nh=((CMP[e.s].notes||[])[i]||[''])[0];return `<div class="cr"><p class="no"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>${h}</p><p class="ok"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.8 8.3l2.2 2.2 4.2-4.6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>${nh}</p></div>`}).join('')}
       </div>
-      <p class="cq">优化前示例来自 AI 对这条提示的首次输出：“${(C.asks||[C.ask||p0]).map(escapeHTML).join('”、“')}”</p>`}
+      <p class="cq">${HMI_CONTROLS.cards[e.s]?'优化前为同内容的对照示例。简版需求为':'优化前示例来自 AI 对这条提示的首次输出：'}“${(C.asks||[C.ask||p0]).map(escapeHTML).join('”、“')}”</p>`}
       <div class="grp">
         <div class="phead"><b>提示词</b>${copyButton('prompt')}<span class="cp-status" role="status"></span></div><div class="pclamp"><pre class="ptxt">${escapeHTML(p1)}</pre></div>
           <div class="pfoot">${TESTED[e.s]?`<span class="tested">${TESTED_BY[e.s]||'Claude Opus 5.5'} 原版测试 · 与 ${C.testReference||'Figma'} 的匹配度 ${TESTED[e.s]}%</span>`:'<span></span>'}${CMP[e.s].svg?copyButton('svg'):''}</div>
@@ -3724,6 +3728,7 @@ function triggerHeartBurst(burst){
 function wireSheet(){
   const st=$('#cstage'),sg=$('#seg4');
   if(sg)seg(sg,b=>morph(st,b.dataset.v));
+  HMI_CONTROLS.wire(ENTRIES[curN-1].s,st);
   wireVehiclePreview(st);
   // 001 turn-by-turn: pure info display — completely static, zero click or reveal motion
   // 002 route selection: vertical DriveScene spring gliding highlight across 3 routes + neutral bloom on bottom buttons
