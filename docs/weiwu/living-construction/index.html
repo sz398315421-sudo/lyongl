@@ -228,8 +228,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none!important; } }
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="../scene-shell.css"></head>
+<body data-weiwu-scene="living-construction">
+      <div id="weiwu-layout" hidden>
+        <header class="weiwu-header">
+          <a class="weiwu-home" href="../index.html">← 微物图鉴</a>
+          <div class="weiwu-actions" role="group" aria-label="场景工具">
+            <button type="button" data-weiwu-view aria-expanded="false" aria-controls="weiwu-views">视图</button>
+            <button type="button" data-weiwu-settings aria-expanded="false" aria-controls="weiwu-settings">调校</button>
+            <button type="button" data-weiwu-sound aria-pressed="false">开启声音</button>
+            <button type="button" data-weiwu-quiet aria-pressed="false">纯享模式</button>
+          </div>
+        </header>
+        <div class="weiwu-heading"><p>桌上工地</p><h1>筑城之间</h1></div>
+        <aside id="weiwu-views" class="weiwu-panel" aria-label="视图" hidden></aside>
+        <aside id="weiwu-settings" class="weiwu-panel" aria-label="调校" hidden></aside>
+        <div class="weiwu-bottom">
+          <div id="weiwu-clock"></div>
+          <div class="weiwu-help"><span>拖动旋转 · 缩放观察</span><button type="button" data-weiwu-reset aria-label="回到默认视角">↺</button></div>
+        </div>
+      </div>
   <main class="shell" id="app">
     <header class="masthead">
       <div class="signature"><span class="brand-mark" aria-hidden="true"><i></i></span><span>微物 <b>/</b> MICRO WORLDS</span></div>
@@ -4189,5 +4207,5 @@ three/build/three.module.js:
    *)
 */
 </script>
-</body>
+<script defer src="../scene-shell.js"></script></body>
 </html>

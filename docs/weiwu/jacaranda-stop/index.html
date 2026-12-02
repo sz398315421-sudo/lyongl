@@ -291,8 +291,26 @@ h1 span { color: var(--accent); font-size: .61em; margin-left: .09em; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-delay: 0ms !important; animation-duration: .01ms !important; }
 }
 </style>
-</head>
-<body>
+<link rel="stylesheet" href="../scene-shell.css"></head>
+<body data-weiwu-scene="jacaranda-stop">
+      <div id="weiwu-layout" hidden>
+        <header class="weiwu-header">
+          <a class="weiwu-home" href="../index.html">← 微物图鉴</a>
+          <div class="weiwu-actions" role="group" aria-label="场景工具">
+            <button type="button" data-weiwu-view aria-expanded="false" aria-controls="weiwu-views">视图</button>
+            <button type="button" data-weiwu-settings aria-expanded="false" aria-controls="weiwu-settings">调校</button>
+            <button type="button" data-weiwu-sound aria-pressed="false">开启声音</button>
+            <button type="button" data-weiwu-quiet aria-pressed="false">纯享模式</button>
+          </div>
+        </header>
+        <div class="weiwu-heading"><p>蓝花楹车站</p><h1>花间停靠</h1></div>
+        <aside id="weiwu-views" class="weiwu-panel" aria-label="视图" hidden></aside>
+        <aside id="weiwu-settings" class="weiwu-panel" aria-label="调校" hidden></aside>
+        <div class="weiwu-bottom">
+          <div id="weiwu-clock"></div>
+          <div class="weiwu-help"><span>拖动旋转 · 缩放观察</span><button type="button" data-weiwu-reset aria-label="回到默认视角">↺</button></div>
+        </div>
+      </div>
   <main id="experience" data-time="day">
     <div class="backdrop" aria-hidden="true"></div>
     <canvas id="paper-landscape" aria-hidden="true"></canvas>
@@ -4259,5 +4277,5 @@ three/build/three.module.js:
    *)
 */
 </script>
-</body>
+<script defer src="../scene-shell.js"></script></body>
 </html>

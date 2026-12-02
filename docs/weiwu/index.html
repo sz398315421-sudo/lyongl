@@ -6,16 +6,25 @@
   <meta name="description" content="微物图鉴收录可以旋转、放大和互动的微缩场景。">
   <meta name="theme-color" content="#f4f3ef">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=city">
   <title>微物图鉴 · 互动微缩场景合集</title>
 </head>
 <body>
   <main class="gallery" aria-labelledby="gallery-title">
     <header class="gallery-heading">
-      <h1 id="gallery-title">微物图鉴</h1>
-      <p id="scene-count" hidden></p>
+      <div><h1 id="gallery-title">微物图鉴</h1><p class="gallery-hint">点击模型，进入这座城市的一隅。</p></div>
+      <a href="#scene-index" class="index-link">场景列表 <span id="scene-count" hidden></span></a>
     </header>
 
+    <section class="city-scroll" aria-label="微缩城市" hidden>
+      <div class="city">
+        <canvas width="1280" height="760" aria-hidden="true"></canvas>
+        <nav class="landmarks" aria-label="城市中的场景"></nav>
+      </div>
+    </section>
+
+    <details class="scene-index" id="scene-index" open>
+    <summary>场景列表</summary>
     <ul class="scene-list" id="scenes" role="list">
       <li>
         <a class="scene" href="./tidal-station/index.html" aria-labelledby="tidal-title" aria-describedby="tidal-description">
@@ -102,12 +111,9 @@
         </a>
       </li>
     </ul>
+    </details>
   </main>
 
-  <script type="module">
-    const sceneCount = document.getElementById('scene-count');
-    sceneCount.textContent = `${document.getElementById('scenes').children.length} 个场景`;
-    sceneCount.hidden = false;
-  </script>
+  <script type="module" src="./city.js"></script>
 </body>
 </html>

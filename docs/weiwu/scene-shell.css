@@ -1,0 +1,200 @@
+[data-weiwu-scene] {
+  --ww-pad: clamp(14px, 3.1vw, 48px);
+  --ww-glass: #f9f5eaea;
+  --ww-border: #81745750;
+  --ww-ink: #333d34;
+  --ww-accent: #894b35;
+  --ww-song: "Noto Serif CJK SC", "Songti SC", "SimSun", serif;
+}
+[data-weiwu-scene="yoru-mart"],
+[data-weiwu-scene]:has([data-period="night"],[data-time="night"],.folio.night) {
+  --ww-glass: #1d2a30ec;
+  --ww-border: #c1cbbb55;
+  --ww-ink: #f6eee1;
+  --ww-accent: #f1d1a3;
+}
+.weiwu-active { margin: 0; height: 100dvh; overflow: hidden; }
+.weiwu-active .weiwu-original { display: none !important; }
+#weiwu-layout {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  color: var(--ww-ink);
+  font: 14px/1.45 "Microsoft YaHei UI","PingFang SC",sans-serif;
+  pointer-events: none;
+}
+#weiwu-layout [hidden] { display: none !important; }
+.weiwu-header {
+  position: absolute;
+  inset: var(--ww-pad) var(--ww-pad) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.weiwu-home, .weiwu-actions > button, .weiwu-help > button, .weiwu-options > button {
+  pointer-events: auto;
+  padding: 7px 12px;
+  min-height: 36px;
+  color: var(--ww-ink);
+  background: var(--ww-glass);
+  border: 1px solid var(--ww-border);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: 0 5px 18px #201d120d;
+  backdrop-filter: blur(15px);
+  cursor: pointer;
+}
+.weiwu-actions { display: flex; gap: clamp(4px, .55vw, 8px); }
+.weiwu-actions > button:is(:hover,[aria-pressed=true],[aria-expanded=true]), .weiwu-home:hover,
+.weiwu-options > button:hover, .weiwu-help > button:hover { color: var(--ww-accent); border-color: currentColor; }
+.weiwu-heading {
+  position: absolute;
+  top: calc(var(--ww-pad) + clamp(48px, 7vh, 76px));
+  left: var(--ww-pad);
+  text-shadow: 0 0 20px var(--ww-glass);
+}
+.weiwu-heading p { margin: 0 0 9px; letter-spacing: .16em; color: var(--ww-accent); }
+.weiwu-heading h1 {
+  margin: 0;
+  color: var(--ww-ink);
+  font: 700 clamp(34px, 5.15vw, 77px)/1.1 var(--ww-song);
+  letter-spacing: .075em;
+}
+.weiwu-panel {
+  position: absolute;
+  top: calc(var(--ww-pad) + 46px);
+  right: var(--ww-pad);
+  width: min(340px, calc(100vw - 2 * var(--ww-pad)));
+  max-height: min(calc(100dvh - var(--ww-pad) - 54px), 580px);
+  overflow: auto;
+  padding: 13px;
+  display: grid;
+  gap: 11px;
+  color: var(--ww-ink);
+  background: var(--ww-glass);
+  border: 1px solid var(--ww-border);
+  border-radius: 13px;
+  box-shadow: 0 12px 35px #1d282632;
+  backdrop-filter: blur(20px);
+  pointer-events: auto;
+  z-index: 2;
+}
+.weiwu-panel h2 { margin: 0; color: inherit; font-size: 1rem; }
+.weiwu-panel > * {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  margin: 0 !important;
+  color: inherit;
+}
+.weiwu-panel > :is(.view-menu,.settings,.rail,.activities,.navigator) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+}
+.weiwu-panel :is(.clock, .popover) { position: static !important; margin-block: 6px; }
+.weiwu-panel > .conditions { flex-wrap: wrap; }
+.weiwu-panel > :is(.about-trigger,.header-icon) { width: 40px !important; justify-self: start; }
+.weiwu-panel > .activities { display: block; }
+.weiwu-panel > .activities .activity-header { margin-top: 0; }
+.weiwu-panel .stage-description { padding-top: 8px; border-top: 1px solid var(--ww-border); }
+.weiwu-panel :is(.views,.camera-tools,.toolbar-actions) { flex-wrap: wrap; height: auto; justify-content: flex-start; }
+.weiwu-panel .playback { flex-wrap: wrap; }
+.weiwu-panel .interaction-list:not([hidden]) { position: static; width: 100%; }
+.weiwu-panel .tools { display: flex; gap: 6px; }
+.weiwu-panel .environment-menu { position: static; width: 100%; margin-top: 6px; }
+.weiwu-options { display: flex; gap: 5px; flex-wrap: wrap; }
+.weiwu-bottom {
+  position: absolute;
+  inset: auto var(--ww-pad) max(13px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+#weiwu-clock {
+  width: min(320px, 100%);
+  position: relative;
+  padding: 9px 11px;
+  border: 1px solid var(--ww-border);
+  border-radius: 12px;
+  background: var(--ww-glass);
+  box-shadow: 0 5px 20px #27302a22;
+  backdrop-filter: blur(18px);
+  pointer-events: auto;
+}
+#weiwu-clock > * {
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+}
+#weiwu-clock .clock.popover { top: auto; bottom: calc(100% + 12px); left: 50%; right: auto; transform: translateX(-50%); min-width: min(305px, 88vw); }
+#weiwu-clock .clock-trigger { width: 100%; }
+#weiwu-clock .clock-trigger output { margin-left: auto; }
+#weiwu-clock .timeline { display: grid; gap: 6px; }
+#weiwu-clock .timeline-track { width: 100%; }
+#weiwu-clock .timeline .milestones, #weiwu-clock .timeline-stops { display: flex; flex-wrap: wrap; gap: 4px; }
+#weiwu-clock .timeline-title { white-space: nowrap; }
+#weiwu-clock .timeline-title span { display: none; }
+#weiwu-clock .timeline .stage-description { display: none; }
+[data-weiwu-scene="railway-desk"] #weiwu-clock .timeline {
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas: "status speed" "track track";
+  min-height: 0;
+}
+[data-weiwu-scene="railway-desk"] #weiwu-clock .timeline-status { grid-area: status; }
+[data-weiwu-scene="railway-desk"] #weiwu-clock .speed-control { grid-area: speed; }
+[data-weiwu-scene="railway-desk"] #weiwu-clock .timeline-track { grid-area: track; }
+[data-weiwu-scene="railway-desk"] #weiwu-clock .timeline-stops { height: auto; justify-content: space-between; }
+[data-weiwu-scene="railway-desk"] #weiwu-clock .timeline-stops :is(button,.timeline-end) { position: static; transform: none; }
+.weiwu-help { display: flex; align-items: center; gap: .65em; font-size: .8rem; text-shadow: 0 1px 8px var(--ww-glass); }
+.weiwu-help > button { padding: 2px 8px; min-height: 30px; font-size: 17px; }
+.weiwu-quiet #weiwu-layout :is(.weiwu-heading,.weiwu-home,.weiwu-actions > :not([data-weiwu-quiet]),.weiwu-bottom,.weiwu-panel) { display: none !important; }
+.weiwu-quiet .weiwu-actions { margin-left: auto; }
+.weiwu-no-markers :is(.hotspots,.scene-markers,.markers,#hotspots) { visibility: hidden; }
+[data-weiwu-scene="zhongshan"].weiwu-active #folio { display: block; min-height: 0; height: 100dvh; }
+[data-weiwu-scene="zhongshan"].weiwu-active #landscape { height: 100%; }
+[data-weiwu-scene="living-construction"].weiwu-active .stage,
+[data-weiwu-scene="railway-desk"].weiwu-active .stage,
+[data-weiwu-scene="yoru-mart"].weiwu-active .view {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-weiwu-scene="railway-desk"].weiwu-active .help-backdrop { z-index: 30; }
+[data-weiwu-scene="railway-desk"].weiwu-active .subject { bottom: 150px; }
+[data-weiwu-scene="tidal-station"].weiwu-active .stage-footer { bottom: 128px; }
+[data-weiwu-scene="jacaranda-stop"].weiwu-active .reader,
+[data-weiwu-scene="jacaranda-stop"].weiwu-active .ticket-modal { z-index: 24; }
+@media (max-width: 530px) {
+  .weiwu-header { align-items: start; gap: 7px; }
+  .weiwu-home, .weiwu-actions > button { padding: 6px 8px; min-height: 34px; font-size: 11px; }
+  .weiwu-actions { gap: 3px; }
+  .weiwu-heading { top: calc(var(--ww-pad) + 54px); }
+  .weiwu-heading p { margin-bottom: 6px; font-size: 11px; }
+  .weiwu-help { font-size: .72rem; }
+  .weiwu-panel { top: calc(var(--ww-pad) + 42px); }
+}
+@media (max-width: 350px) {
+  .weiwu-home, .weiwu-actions > button { padding-inline: 5px; }
+}
