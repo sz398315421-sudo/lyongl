@@ -6,20 +6,21 @@
   <meta name="description" content="微物图鉴收录可以旋转、放大和互动的微缩场景。">
   <meta name="theme-color" content="#f4f3ef">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css?v=square-railway">
+  <link rel="stylesheet" href="./style.css?v=landscape">
   <title>微物图鉴 · 互动微缩场景合集</title>
 </head>
 <body>
   <main class="gallery" aria-labelledby="gallery-title">
     <header class="gallery-heading">
-      <div><h1 id="gallery-title">微物图鉴</h1><p class="gallery-hint">点击模型，进入这座城市的一隅。</p></div>
+      <div><h1 id="gallery-title">微物图鉴</h1><p class="gallery-hint">点击模型，走进微缩世界。</p></div>
       <a href="#scene-index" class="index-link">场景列表 <span id="scene-count" hidden></span></a>
     </header>
 
-    <section class="city-scroll" aria-label="微缩城市" hidden>
+    <section class="city-landscape" aria-label="微缩世界" hidden>
       <div class="city">
-        <canvas width="1280" height="760" aria-hidden="true"></canvas>
-        <nav class="landmarks" aria-label="城市中的场景"></nav>
+        <canvas class="terrain" width="1280" height="680" aria-hidden="true"></canvas>
+        <nav class="landmarks" aria-label="世界中的场景"></nav>
+        <canvas class="greenery" width="1280" height="680" aria-hidden="true"></canvas>
       </div>
     </section>
 
@@ -114,6 +115,6 @@
     </details>
   </main>
 
-  <script type="module" src="./city.js?v=square-railway"></script>
+  <script type="module" src="./city.js?v=landscape"></script>
 </body>
 </html>
