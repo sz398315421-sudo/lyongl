@@ -19,6 +19,9 @@
 .hmi-volume { width: 560px; height: 176px; }
 .hmi-view { width: 568px; height: 172px; }
 .hmi-source { width: 560px; height: 352px; }
+.hmi-wipers { width: 568px; height: 272px; }
+.hmi-route { width: 560px; height: 268px; }
+.hmi-charge { width: 560px; height: 192px; }
 
 .hmi-heading {
   display: flex;
@@ -45,7 +48,7 @@
   letter-spacing: 0;
 }
 
-.hmi-control :is(.hmi-key, .hmi-tile, .hmi-sync, .hmi-choice) {
+.hmi-control :is(.hmi-key, .hmi-tile, .hmi-sync, .hmi-choice, .hmi-switch-row) {
   border: 0;
   color: inherit;
   font: inherit;
@@ -145,6 +148,8 @@
   line-height: 28px;
 }
 
+.hmi-seat:not(.is-on) .hmi-seat-waves { opacity: .25; }
+
 .hmi-volume-row {
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr);
@@ -206,7 +211,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--choice-count, 3), minmax(0, 1fr));
   gap: 4px;
   height: 64px;
   padding: 4px;
@@ -258,6 +263,79 @@
 .hmi-source-list .hmi-choice svg { visibility: hidden; color: var(--info); }
 .hmi-source-list .hmi-choice.is-on svg { visibility: visible; }
 
+.hmi-context, .hmi-wiper-manual p, .hmi-charge-body p {
+  color: var(--mfg);
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.hmi-wiper-options { display: grid; gap: 16px; }
+.hmi-wiper-manual { display: grid; gap: 8px; }
+.hmi-wiper-modes, .hmi-wiper-manual > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.hmi-wiper-manual > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.hmi-control .hmi-wiper-options .hmi-choice {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+.hmi-control .hmi-wiper-options .hmi-choice.is-on {
+  color: var(--onp, #fff);
+  background: var(--pri);
+  box-shadow: inset 0 0 0 2px var(--pri-e);
+}
+
+.hmi-switch-list { display: grid; gap: 8px; }
+
+.hmi-control .hmi-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76px;
+  padding: 0 24px;
+  border-radius: 16px;
+  background: var(--subtle);
+  font-size: 28px;
+  line-height: 40px;
+}
+
+.hmi-switch {
+  position: relative;
+  flex: none;
+  width: 60px;
+  height: 32px;
+  border-radius: 16px;
+  background: var(--strong);
+}
+
+.hmi-switch-row.is-on .hmi-switch { background: var(--pri); }
+
+.hmi-switch i {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--onp, #fff);
+  transform: translateX(0);
+}
+
+.hmi-switch-row.is-on .hmi-switch i { transform: translateX(28px); }
+
+.hmi-control.hmi-charge { gap: 8px; }
+.hmi-charge-body { display: grid; gap: 8px; }
+.hmi-charge .hmi-range { height: 56px; }
+.hmi-charge .hmi-range-track { inset-block: 24px; }
+.hmi-reference { text-decoration: underline; text-underline-offset: 2px; }
+
 @media (prefers-reduced-motion: reduce) {
   .hmi-control button:enabled:active { transform: none; }
 }
@@ -308,6 +386,7 @@
   margin: 0 8px;
   background: linear-gradient(90deg, #007aff 40%, #d7d9de 40%);
 }
+.hmi-before-charge > span { background: linear-gradient(90deg, #007aff 60%, #d7d9de 60%); }
 .hmi-before-view i { flex: 1; height: 36px; font-size: 18px; }
 .hmi-before-view .is-on { border: 2px solid #007aff; color: #007aff; }
 .hmi-before-source i {

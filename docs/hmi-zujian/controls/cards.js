@@ -7,6 +7,7 @@ const HMI_CONTROLS = (() => {
     sound: '<path d="M10 20v8h6l8 6V14l-8 6zm19-1a7 7 0 0 1 0 10m4-14a12 12 0 0 1 0 18"/>',
     mute: '<path d="M10 20v8h6l8 6V14l-8 6zM29 16l9 16"/>',
     check: '<path d="m14 24 7 7 13-14"/>',
+    seat: '<path d="M11 12a3 3 0 0 1 6-1l4 14h12a4 4 0 0 1 0 8H19a5 5 0 0 1-5-4l-3-17ZM15 37h20"/><path class="hmi-seat-waves" d="M25 21c-3-4 3-5 0-9m7 9c-3-4 3-5 0-9m7 9c-3-4 3-5 0-9"/>',
   };
   const icon = name => `<svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
   const button = (cover, className, attrs, content) => cover
@@ -26,6 +27,19 @@ const HMI_CONTROLS = (() => {
   ];
   const views = ['跟随车头', '北向固定', '3D 视角'];
   const sources = ['蓝牙音乐', '在线音乐', '电台'];
+  const heatedSeats = [{ name: '主驾', level: 2 }, { name: '副驾', level: 0 }];
+  const heatLabel = level => level ? `${level} 档` : '关闭';
+  const wiperModes = ['关闭', '自动', 'I', 'II', 'III', 'IV'];
+  const lightModes = ['关闭', '驻车灯', '开启', '自动'];
+  const routeOptions = [
+    { label: '避开收费道路', on: false },
+    { label: '避开轮渡', on: true },
+  ];
+  const limits = { min: 50, max: 100, step: 5, initial: 80, charge: 62 };
+  const ownerManual = (model, page, chapter) => ({
+    label: `${model === 'model3' ? 'Model 3' : 'Model Y'} · ${chapter}`,
+    url: `https://www.tesla.com/ownersmanual/${model}/en_us/${page}.html`,
+  });
 
   const cards = {
     ZT: {
@@ -80,10 +94,7 @@ const HMI_CONTROLS = (() => {
         <div class="hmi-volume-row">
           ${button(cover, 'hmi-key hmi-mute', 'data-mute aria-label="静音" aria-pressed="false"',
             `<span class="hmi-sound-icon">${icon('sound')}</span><span class="hmi-mute-icon">${icon('mute')}</span>`)}
-          <div class="hmi-range">
-            <div class="hmi-range-track" aria-hidden="true"><span></span><i></i></div>
-            ${cover ? '' : '<input type="range" aria-label="媒体音量" aria-valuetext="40%" min="0" max="100" step="5" value="40">'}
-          </div>
+          ${rangeMarkup(cover, '媒体音量', 0, 100, 5, 40)}
         </div>`, cover, '<span class="hmi-volume-reading"><span data-volume>40</span><small>%</small></span>'),
       before: () => before('volume', '媒体音量 · 40%', `
         <div class="hmi-before-row hmi-before-volume"><i>${icon('sound')}</i><span></span><em>静音</em></div>`),
@@ -113,12 +124,111 @@ const HMI_CONTROLS = (() => {
         <div class="hmi-before-stack hmi-before-source">${sources.map((source, i) =>
           `<div><span>${source}</span><i class="${i ? '' : 'is-on'}"></i></div>`).join('')}</div>`),
     },
+    SH: {
+      name: '座椅加热', W: 712, cover: true, fullStage: true,
+      reference: ownerManual('modely', 'GUID-4F3599A1-20D9-4A49-B4A0-5261F957C096', '温度控制'),
+      ask: '设计前排座椅加热面板，主副驾分别支持关闭和三档加热，默认主驾 2 档、副驾关闭。',
+      prompt: `设计 560 × 220 px 的车载座椅加热面板。四周内边距 24 px，圆角 24 px，标题 32/44 半粗体，标题下方留 16 px。
+两枚等宽磁贴 248 × 112 px，间隔 16 px，圆角 16 px。左侧放 48 px、2 px 描边的座椅加热图标，距文字 12 px。座位名 28/40，4 px 后是 20/28 的当前档位。
+主副驾独立切换，点击依次经过关闭、3 档、2 档、1 档、关闭。默认主驾 2 档、副驾关闭。加热态用功能蓝与 2 px 内描边，档位用文字标明。用落点铺色处理开关变化，用下击反馈处理档位切换。`,
+      wrong: [['座位名称与档位相隔太远'], ['只看图标难辨当前档位'], ['小按钮缩小触控范围']],
+      notes: [['一块磁贴对应一个座位', '座位、图标和当前档位保持在同一目标内。'], ['文字直接标明档位', '用 1–3 档和关闭表达当前状态。'], ['整块 248 × 112 px 可按', '主副驾各自循环切换，互不联动。']],
+      html: (_variant, cover) => panel('defrost', '座椅加热', `
+        <div class="hmi-defrost-grid">${heatedSeats.map(({ name, level }) =>
+          button(cover, `hmi-tile hmi-seat${level ? ' is-on' : ''}`,
+            `data-seat data-level="${level}" aria-label="${name}座椅加热" aria-describedby="seat-state-${name}"`,
+            `${icon('seat')}<span>${name}<small${cover ? '' : ` id="seat-state-${name}" aria-live="polite"`} data-state>${heatLabel(level)}</small></span>`)).join('')}</div>`, cover),
+      before: () => before('defrost', '座椅加热', `
+        <div class="hmi-before-stack">${heatedSeats.map(({ name, level }) =>
+          `<div>${icon('seat')}<span>${name}</span><small>${heatLabel(level)}</small><i class="hmi-before-toggle${level ? ' is-on' : ''}"></i></div>`).join('')}</div>`),
+    },
+    WS: {
+      name: '雨刷速度', W: 720, cover: true, fullStage: true,
+      reference: ownerManual('model3', 'GUID-A5C33F3D-E41D-4671-ADE5-C2FB73203323', '刮水器和清洗器'),
+      ask: '设计车机雨刷速度控件，可关闭、切换自动，或在 I 至 IV 档间直接选择。',
+      prompt: `设计 568 × 272 px 的车载雨刷速度面板，24 px 内边距、24 px 圆角。用 32/44 半粗体标题，标题下留 16 px。
+第一排放关闭与自动，每键 256 × 56 px，间距 8 px。第二组与第一排相隔 16 px，用 20/28 中性文字标明「手动速度」。标签下留 8 px，依次放 I · II · III · IV，四键各 124 × 56 px，间距 8 px。
+六项互斥，默认自动。各选项为 24/32 字号、12 px 圆角。当前选项采用功能蓝填充、白字和 2 px 内描边，直接点按手动档即退出自动。支持键盘方向键与 Home／End。`,
+      wrong: [['自动和手动挤在一行'], ['手动档缺少分组标签'], ['当前档只有细描边']],
+      notes: [['自动与关闭单独一排', '两项与手动速度保持清楚的层级。'], ['四档可直接选择', 'I、II 为慢速和快速间歇，III、IV 为慢速和快速连续。'], ['唯一激活项使用功能蓝', '自动与手动档位的选中态互斥。']],
+      html: (_variant, cover) => {
+        const option = index => choice(cover, wiperModes[index], index === 1);
+        return panel('wipers', '雨刷速度', `
+          <div class="hmi-wiper-options"${cover ? '' : ' role="radiogroup" aria-label="雨刷速度"'}>
+            <div class="hmi-wiper-modes">${[0, 1].map(option).join('')}</div>
+            <div class="hmi-wiper-manual"><p>手动速度</p><div>${[2, 3, 4, 5].map(option).join('')}</div></div>
+          </div>`, cover);
+      },
+      before: () => before('wipers', '雨刷速度', compactChoices(wiperModes, 1)),
+    },
+    EL: {
+      name: '车外灯光', W: 720, cover: true, fullStage: true,
+      reference: ownerManual('model3', 'GUID-1C209641-AA23-47AC-B0D1-3FE3779CF222', '车灯'),
+      ask: '设计驻车时的车外灯光选择器，可选关闭、驻车灯、开启和自动，默认自动。',
+      prompt: `设计 568 × 172 px 的车外灯光面板。圆角与内边距均为 24 px；标题为 32/44，右侧用 20/28 次级文字说明「驻车状态」。
+标题下留 16 px，放 520 × 64 px 分段轨道，外圆角 16 px，内边距 4 px，间距 4 px。按关闭、驻车灯、开启、自动排列。四个选项各 125 × 56 px，圆角 12 px，文字 24/32。默认选中自动，使用日间白色或夜间中性色选中底。
+保持任意时刻只有一项选中，切换沿用 Dashnote 的横向分段形变，支持方向键与 Home／End。预览只演示驻车选择。`,
+      wrong: [['模式按钮各自分散'], ['当前模式只靠小色点'], ['缺少当前操作场景']],
+      notes: [['四项排在同一条轨道', '所有灯光模式都能直接选择。'], ['选中底承载状态', '滑动指示器始终落在唯一选中项上。'], ['标出驻车状态', '当前预览对应驻车场景。']],
+      html: (_variant, cover) => panel('view', '车外灯光', choices(cover, '车外灯光模式', lightModes, false, 3), cover, '<span class="hmi-context">驻车状态</span>'),
+      before: () => before('view', '车外灯光', compactChoices(lightModes, 3)),
+    },
+    RP: {
+      name: '路线偏好', W: 712, cover: true, fullStage: true,
+      reference: ownerManual('modely', 'GUID-01F1A582-99D1-4933-B5FB-B2F0203FFE6F', '地图和导航'),
+      ask: '设计车载导航路线偏好，分别提供避开收费道路、避开轮渡两个开关。',
+      prompt: `设计 560 × 268 px 的车载路线偏好面板。圆角与内边距 24 px，标题 32/44，标题到首行 16 px。
+两行各 512 × 76 px，间隔 8 px，左右内边距 24 px，行圆角 16 px。标题分别为「避开收费道路」「避开轮渡」，字号 28/40。右侧统一对齐 60 × 32 px 开关，旋钮直径 24 px，移动 28 px。整行可按。
+两项独立，收费道路默认关闭，轮渡默认开启。开启采用日间／夜间功能蓝；开关使用现有 260 ms 滑块形变，支持键盘和减少动态效果。`,
+      wrong: [['只能点中右侧小开关'], ['两行开关没有对齐'], ['分隔线挤压呼吸空间']],
+      notes: [['整行都是触控区', '76 px 行高扩大点击范围，标签也可以点。'], ['两枚开关共用右边界', '相同大小和落点让状态容易扫读。'], ['用 8 px 行距分组', '两项各自独立，以中性色块区分。']],
+      html: (_variant, cover) => panel('route', '路线偏好', `
+        <div class="hmi-switch-list">${routeOptions.map(({ label, on }) =>
+          button(cover, `hmi-switch-row${on ? ' is-on' : ''}`, `role="switch" aria-checked="${on}"`,
+            `<span>${label}</span><span class="hmi-switch" aria-hidden="true"><i></i></span>`)).join('')}</div>`, cover),
+      before: () => before('route', '路线偏好', `
+        <div class="hmi-before-stack">${routeOptions.map(({ label, on }) =>
+          `<div><span>${label}</span><i class="hmi-before-toggle${on ? ' is-on' : ''}"></i></div>`).join('')}</div>`),
+    },
+    CL: {
+      name: '充电上限', W: 712, cover: true, fullStage: true,
+      reference: ownerManual('modely', 'GUID-BEE08D47-0CE0-4BDD-83F2-9854FB3D578F', '充电说明'),
+      ask: '设计车机充电上限滑块。当前电量 62%，示例充电上限 80%，可在 50% 至 100% 间调节。',
+      prompt: `设计 560 × 192 px 车机充电上限面板，外圆角和内边距均为 24 px。标题为 32/44 半粗体，右侧以 32/44 等宽数字显示设定上限，百分号为 24/32。
+标题下方留 8 px，以 20/28 次级颜色显示只读「当前电量 62%」。下面留 8 px，滑块操作区宽 512 px、高 56 px，视觉轨道高 8 px，圆形滑块直径 24 px。已填区使用功能蓝。
+演示范围 50%–100%，每步 5%，默认目标 80%。支持拖动、点按、方向键及 Home／End。调节只改变上限，不改变当前电量。`,
+      wrong: [['当前电量和上限摆在一起'], ['滑动目标又细又小'], ['拖动时不易看出设定值']],
+      notes: [['设定值在标题右侧', '当前电量降为独立的只读信息。'], ['轨道有 56 px 触控区', '细轨道保留视觉层级，整条区域都能点击。'], ['显示实时设定百分比', '调节上限时，当前电量保持独立。']],
+      html: (_variant, cover) => panel('charge', '充电上限', `
+        <div class="hmi-charge-body"><p>当前电量 ${limits.charge}%</p>
+          ${rangeMarkup(cover, '充电上限', limits.min, limits.max, limits.step, limits.initial)}</div>`,
+        cover, `<span class="hmi-volume-reading"><span data-volume>${limits.initial}</span><small>%</small></span>`),
+      before: () => before('charge', `充电上限 ${limits.initial}% · 当前电量 ${limits.charge}%`, `
+        <div class="hmi-before-row hmi-before-volume hmi-before-charge"><small>${limits.min}%</small><span></span><small>${limits.max}%</small></div>`),
+    },
   };
 
-  function choices(cover, label, items, list) {
-    return `<div class="hmi-choices ${list ? 'hmi-source-list' : 'hmi-segments'}"${cover ? '' : ` role="radiogroup" aria-label="${label}"`}>
-      ${items.map((item, i) => button(cover, `hmi-choice${i ? '' : ' is-on'}`, `role="radio" aria-checked="${!i}" tabindex="${i ? -1 : 0}"`,
-        `<span>${item}</span>${list ? icon('check') : ''}`)).join('')}
+  function choice(cover, item, on, mark = '') {
+    return button(cover, `hmi-choice${on ? ' is-on' : ''}`,
+      `role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}"`, `<span>${item}</span>${mark}`);
+  }
+
+  function choices(cover, label, items, list, initial = 0) {
+    return `<div class="hmi-choices ${list ? 'hmi-source-list' : 'hmi-segments'}"${list ? '' : ` style="--choice-count:${items.length}"`}${cover ? '' : ` role="radiogroup" aria-label="${label}"`}>
+      ${items.map((item, i) => choice(cover, item, i === initial, list ? icon('check') : '')).join('')}
+    </div>`;
+  }
+
+  function compactChoices(items, initial) {
+    return `<div class="hmi-before-row hmi-before-view">${items.map((item, i) =>
+      `<i class="${i === initial ? 'is-on' : ''}">${item}</i>`).join('')}</div>`;
+  }
+
+  function rangeMarkup(cover, label, min, max, step, value) {
+    const width = (value - min) / (max - min) * 100;
+    return `<div class="hmi-range" style="--level:${width}%">
+      <div class="hmi-range-track" aria-hidden="true"><span></span><i></i></div>
+      ${cover ? '' : `<input type="range" aria-label="${label}" aria-valuetext="${value}%" min="${min}" max="${max}" step="${step}" value="${value}">`}
     </div>`;
   }
 
@@ -180,27 +290,37 @@ const HMI_CONTROLS = (() => {
     });
   }
 
-  function wireVolume(root) {
-    const mute = root.querySelector('[data-mute]');
+  function wireRange(root, onChange) {
     const range = root.querySelector('input');
     const reading = root.querySelector('[data-volume]');
-    let lastAudible = Number(range.value);
+    const min = Number(range.min);
+    const max = Number(range.max);
     const render = () => {
       const value = Number(range.value);
       reading.textContent = range.value;
       range.setAttribute('aria-valuetext', `${value}%`);
-      range.parentElement.style.setProperty('--level', `${value}%`);
+      range.parentElement.style.setProperty('--level', `${(value - min) / (max - min) * 100}%`);
+      if (onChange) onChange(value);
+    };
+    range.addEventListener('input', render);
+    range.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation();
+    });
+    return { range, render };
+  }
+
+  function wireVolume(root) {
+    const mute = root.querySelector('[data-mute]');
+    let lastAudible;
+    const { range, render } = wireRange(root, value => {
       mute.setAttribute('aria-pressed', String(value === 0));
       if (value > 0) lastAudible = value;
-    };
+    });
+    lastAudible = Number(range.value);
     dnAttachTouchBloom(mute, true);
     mute.addEventListener('click', () => {
       range.value = Number(range.value) ? 0 : lastAudible;
       render();
-    });
-    range.addEventListener('input', render);
-    range.addEventListener('keydown', event => {
-      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') event.stopPropagation();
     });
   }
 
@@ -208,7 +328,7 @@ const HMI_CONTROLS = (() => {
     const group = root.querySelector('[role="radiogroup"]');
     const items = [...group.querySelectorAll('[role="radio"]')];
     const segmented = group.classList.contains('hmi-segments');
-    let current = 0;
+    let current = items.findIndex(item => item.getAttribute('aria-checked') === 'true');
     if (segmented) dnMorphSegment(group, items[current], 'hmi-indicator', true);
 
     const select = index => {
@@ -240,8 +360,41 @@ const HMI_CONTROLS = (() => {
     });
   }
 
+  function wireSeatHeat(root) {
+    root.querySelectorAll('[data-seat]').forEach(tile => {
+      const state = tile.querySelector('[data-state]');
+      dnAttachColorWash(tile);
+      tile.addEventListener('click', () => {
+        const previous = Number(tile.dataset.level);
+        const level = previous === 0 ? 3 : previous - 1;
+        const update = () => {
+          tile.dataset.level = String(level);
+          tile.classList.toggle('is-on', level > 0);
+          state.textContent = heatLabel(level);
+        };
+        if (previous === 0 || level === 0) paintSelection(tile, update);
+        else update();
+      });
+    });
+  }
+
+  function wireRouteOptions(root) {
+    root.querySelectorAll('[role="switch"]').forEach(row => {
+      const knob = row.querySelector('.hmi-switch i');
+      const motion = {};
+      row.addEventListener('click', () => {
+        const on = row.getAttribute('aria-checked') !== 'true';
+        // Capture the current transform before changing the class's resting position.
+        dnAnimateToggleKnob(knob, on ? 28 : 0, motion);
+        row.setAttribute('aria-checked', String(on));
+        row.classList.toggle('is-on', on);
+      });
+    });
+  }
+
   const handlers = {
     ZT: wireTemperature, DF: wireDefrost, MV: wireVolume, MO: wireChoices, AU: wireChoices,
+    SH: wireSeatHeat, WS: wireChoices, EL: wireChoices, RP: wireRouteOptions, CL: wireRange,
   };
   return {
     cards,

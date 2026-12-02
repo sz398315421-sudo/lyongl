@@ -2986,7 +2986,7 @@ const DATA=[
 const SYMPTOMS=['手机界面习惯','尺寸过小','信息堆叠','层级不清'];
 const TAGS=[['信息堆叠','层级不清'],['信息堆叠','层级不清'],['层级不清','手机界面习惯'],['尺寸过小','信息堆叠'],['信息堆叠'],['尺寸过小'],['尺寸过小','手机界面习惯'],['尺寸过小','信息堆叠'],['手机界面习惯','层级不清'],['尺寸过小','信息堆叠'],['信息堆叠','手机界面习惯'],['手机界面习惯','尺寸过小']];
 /* where each component lives in the car; sets its cover background (docs/08-cover-backgrounds.md) */
-const CTX={1:'nav',2:'nav',3:'nav',4:'inf',5:'inf',6:'veh',7:'veh',8:'nav',9:'nav',10:'nav',11:'veh',12:'inf',13:'nav',14:'veh',15:'veh',16:'veh',17:'voice',18:'voice',19:'voice',20:'voice',21:'nav',22:'adas',23:'adas',24:'med',25:'inf',26:'veh',27:'veh',28:'cli',29:'cli',30:'adas',31:'adas',32:'cli',33:'cli',34:'med',35:'nav',36:'med'};
+const CTX={1:'nav',2:'nav',3:'nav',4:'inf',5:'inf',6:'veh',7:'veh',8:'nav',9:'nav',10:'nav',11:'veh',12:'inf',13:'nav',14:'veh',15:'veh',16:'veh',17:'voice',18:'voice',19:'voice',20:'voice',21:'nav',22:'adas',23:'adas',24:'med',25:'inf',26:'veh',27:'veh',28:'cli',29:'cli',30:'adas',31:'adas',32:'cli',33:'cli',34:'med',35:'nav',36:'med',37:'cli',38:'veh',39:'veh',40:'nav',41:'veh'};
 const ctxOf=n=>CTX[n]||'nav';
 const ENTRIES=Array.from({length:TOTAL},(_,i)=>{const d=DATA[i];return {n:i+1,cat:d?CAT_OF[CTX[i+1]]:null,s:d?.[0],title:d?.[1],sum:d?.[2],prin:d?.[3],cc:d?.[4]}});
 const ARCHIVED_ENTRIES=new Set([4]);
@@ -3166,7 +3166,7 @@ function viewHome(){
   </div>`}
 function gridFor(c){
   /* Index order is curated for rhythm, not number: no two voice pills, lists or tile grids side by side or stacked. Anything not listed follows, newest first. */
-  const MIX=[1,22,24, 25,23,12, 32,26,27, 18,21,34, 17,11,16, 15,35,9, 13,14,19, 2,20,33, 3,6,10, 36,7,8,5];
+  const MIX=[1,22,24, 25,37,23, 12,32,26, 38,27,18, 21,34,17, 11,39,16, 15,35,9, 40,13,14, 19,2,20, 33,3,41, 6,10,36, 7,8,5];
   const mixed=[...MIX.map(n=>PUBLISHED_ENTRIES.find(e=>e.n===n)).filter(Boolean),...PUBLISHED_ENTRIES.filter(e=>!MIX.includes(e.n)).reverse()];
   const list=c==='All'?[...mixed,...ENTRIES.slice(DATA.length,DATA.length+3)]:PUBLISHED_ENTRIES.filter(e=>e.cat===c);
   return list.map((e,i)=>{const soon=!e.s,C=!soon&&CMP[e.s]&&CMP[e.s].cover?CMP[e.s]:null;
@@ -3544,7 +3544,7 @@ function sheetHTML(n){
       <p class="cq">${HMI_CONTROLS.cards[e.s]?'优化前为同内容的对照示例。简版需求为':'优化前示例来自 AI 对这条提示的首次输出：'}“${(C.asks||[C.ask||p0]).map(escapeHTML).join('”、“')}”</p>`}
       <div class="grp">
         <div class="phead"><b>提示词</b>${copyButton('prompt')}<span class="cp-status" role="status"></span></div><div class="pclamp"><pre class="ptxt">${escapeHTML(p1)}</pre></div>
-          <div class="pfoot">${TESTED[e.s]?`<span class="tested">${TESTED_BY[e.s]||'Claude Opus 5.5'} 原版测试 · 与 ${C.testReference||'Figma'} 的匹配度 ${TESTED[e.s]}%</span>`:'<span></span>'}${CMP[e.s].svg?copyButton('svg'):''}</div>
+          <div class="pfoot">${C.reference?`<a class="hmi-reference" href="${C.reference.url}" target="_blank" rel="noopener">量产功能来源 · ${C.reference.label}</a>`:TESTED[e.s]?`<span class="tested">${TESTED_BY[e.s]||'Claude Opus 5.5'} 原版测试 · 与 ${C.testReference||'Figma'} 的匹配度 ${TESTED[e.s]}%</span>`:'<span></span>'}${C.svg?copyButton('svg'):''}</div>
       </div>
     </article></div>
   </div>`}
