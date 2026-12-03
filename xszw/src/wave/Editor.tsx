@@ -1,3 +1,6 @@
+import { fieldTimelineKeys } from './fields'
+import type { FieldMode } from './fields'
+import { fieldCurves } from './field-presets'
 import { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from '@phosphor-icons/react/ArrowCounterClockwise'
 import { ArrowsLeftRightIcon as ArrowsLeftRight } from '@phosphor-icons/react/ArrowsLeftRight'
 import { ArrowsDownUpIcon as ArrowsDownUp } from '@phosphor-icons/react/ArrowsDownUp'
@@ -14,7 +17,7 @@ import { SquareIcon as Square } from '@phosphor-icons/react/Square'
 import { TimerIcon as Timer } from '@phosphor-icons/react/Timer'
 import { TrashIcon as Trash } from '@phosphor-icons/react/Trash'
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { segmentHandles } from './curves'
 import { baseCurves, clamp, controls, curveNames, hash, normalizeNumber, motions } from './model'
 import type { CurveId, Numeric, Point } from './model'
@@ -37,13 +40,22 @@ function curvePath(points:Point[],xOf:(x:number)=>number,yOf:(y:number)=>number)
 }
 const invertHandle=(handle:Point['out'],axis:'x'|'y'):Point['out']=>handle?[axis==='x'?1-handle[0]:handle[0],axis==='y'?1-handle[1]:handle[1]]:undefined
 
+const fieldCurveNames:Partial<Record<FieldMode,Partial<Record<CurveId,string>>>>={
+  SolarField:{amplitude:'能量聚集'},
+  AuroraRibbon:{center:'丝带路径'},
+  HorizonEnergy:{amplitude:'高度包络',center:'地平线'},
+}
 function CurveEditor(){
   const layer=useStudio(s=>layerOf(s.project))
-  const [curve,setCurve]=useState<CurveId>('amplitude'),[selected,setSelected]=useState<number|null>(null)
+  const mode=layer.params.field?.mode
+  const labels=mode?(fieldCurveNames[mode]??{}):curveNames
+  const entries=Object.entries(labels) as [CurveId,string][]
+  const [curve,setCurve]=useState<CurveId>(entries[0]?.[0]??'amplitude'),[selected,setSelected]=useState<number|null>(null)
   const svg=useRef<SVGSVGElement>(null),drag=useRef<Drag|null>(null)
   const [size,setSize]=useState({width:880,height:154})
   useEffect(()=>{
-    const graph=svg.current!
+    const graph=svg.current
+    if(!graph)return
     const observer=new ResizeObserver(([entry])=>setSize({width:entry.contentRect.width,height:entry.contentRect.height}))
     observer.observe(graph)
     return ()=>observer.disconnect()
@@ -99,9 +111,10 @@ function CurveEditor(){
     ...(selected>0?[['in',segmentHandles(points,selected-1)[1]] as const]:[]),
     ...(selected<points.length-1?[['out',segmentHandles(points,selected)[0]] as const]:[]),
   ]
+  if(!labels[curve])return <p className="curve-hint">此光场的形状由右侧参数控制。使用时间轴调整动画。</p>
   return <>
     <div className="curve-tools">
-      <div className="curve-types">{(Object.entries(curveNames) as [CurveId,string][]).map(([key,label])=><button
+      <div className="curve-types">{entries.map(([key,label])=><button
         key={key} className={key===curve?'selected':''} onClick={()=>{setCurve(key);setSelected(null)}}>{label}</button>)}</div>
       <div className="curve-actions">
         <IconButton label="添加曲线节点" disabled={locked||points.length>=64} onClick={()=>{
@@ -117,12 +130,12 @@ function CurveEditor(){
           const seed=crypto.getRandomValues(new Uint32Array(1))[0]
           write(points.map((p,i)=>({x:p.x,y:clamp(.45+(hash(i,seed)-.5)*.85)})))
         }}><DiceFive size={14}/></IconButton>
-        <IconButton label="重置曲线" disabled={locked} onClick={()=>{write(baseCurves()[curve]);setSelected(null)}}><ArrowCounterClockwise size={14}/></IconButton>
+        <IconButton label="重置曲线" disabled={locked} onClick={()=>{write((mode?fieldCurves(mode):baseCurves())[curve]);setSelected(null)}}><ArrowCounterClockwise size={14}/></IconButton>
       </div>
     </div>
     {layer.params.symmetric&&(curve==='upper'||curve==='lower')&&<div className="curve-hint">在「曲线」参数中切换为独立上下边界后，此曲线才会生效。</div>}
     <svg className="curve-graph" viewBox={`0 0 ${graphW} ${graphH}`} preserveAspectRatio="none" ref={svg}
-      aria-label={`${curveNames[curve]}曲线图`} tabIndex={0} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
+      aria-label={`${labels[curve]}曲线图`} tabIndex={0} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
       onKeyDown={e=>{if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();remove()}}}
       onDoubleClick={e=>{if(e.target===svg.current||!(e.target as SVGElement).closest('[data-point]'))add(fromEvent(e))}}>
       <defs><linearGradient id="graph-fill" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#c6f66c" stopOpacity=".26"/><stop offset="1" stopColor="#c6f66c" stopOpacity=".015"/></linearGradient></defs>
@@ -144,7 +157,8 @@ function CurveEditor(){
 
 function Timeline(){
   const project=useStudio(s=>s.project),time=useTransport(s=>s.time),layer=layerOf(project)
-  const [parameter,setParameter]=useState<Numeric>('amplitude'),[selected,setSelected]=useState<number|null>(null)
+  const parameters=layer.params.field?fieldTimelineKeys:(Object.keys(controls) as Numeric[])
+  const [parameter,setParameter]=useState<Numeric>(layer.params.field?'rotation':'amplitude'),[selected,setSelected]=useState<number|null>(null)
   const dragKey=useRef<{time:number;pointerX:number;moved:boolean}|null>(null)
   const keys=layer.keyframes.filter(k=>k.parameter===parameter&&k.time<project.duration)
   const current=selected===null?undefined:keys.find(k=>k.time===selected)
@@ -187,7 +201,7 @@ function Timeline(){
     </div>
     <div className="timeline-controls timeline-keys">
       <label>关键帧参数 <select aria-label="关键帧参数" value={parameter} onChange={e=>{setParameter(e.target.value as Numeric);setSelected(null)}}>
-        {(Object.keys(controls) as Numeric[]).map(key=><option key={key} value={key}>{controls[key][0]}</option>)}
+        {parameters.map(key=><option key={key} value={key}>{controls[key][0]}</option>)}
       </select></label>
       <button type="button" className="timeline-add" aria-label="添加或更新关键帧" disabled={layer.locked} onClick={add}><Diamond size={14}/> 添加关键帧</button>
       <IconButton label="删除关键帧" disabled={!current||layer.locked} onClick={()=>{s.patchLayer(l=>({...l,keyframes:l.keyframes.filter(k=>k.parameter!==parameter||k.time!==selected)}));setSelected(null)}}><Trash size={14}/></IconButton>
@@ -225,10 +239,12 @@ function Timeline(){
       : '点击播放预览查看动效，或拖动标尺查看任意时刻。菱形代表关键帧。'}</p>
   </div>
 }
-export function Editor({tab,setTab,collapsed,setCollapsed}:{tab:'curves'|'timeline';setTab:(t:'curves'|'timeline')=>void;collapsed:boolean;setCollapsed:(v:boolean)=>void}){
+export function Editor({editorRef,tab,setTab,collapsed,setCollapsed}:{editorRef:RefObject<HTMLElement|null>;tab:'curves'|'timeline';setTab:(t:'curves'|'timeline')=>void;collapsed:boolean;setCollapsed:(v:boolean)=>void}){
   const time=useTransport(s=>s.time),playing=useTransport(s=>s.playing)
   const duration=useStudio(s=>s.project.duration)
-  return <section className={`editor ${collapsed?'collapsed':tab==='timeline'?'timeline-open':''}`} aria-label="曲线与动画编辑器">
+  const activeKind=useStudio(s=>layerOf(s.project).params.field?.mode??'Waveform')
+  const curveKey=useStudio(s=>{const layer=layerOf(s.project);return layer.id+':'+layer.preset})
+  return <section ref={editorRef} className={`editor ${collapsed?'collapsed':tab==='timeline'?'timeline-open':''}`} aria-label="曲线与动画编辑器">
     <div className="editor-heading">
       <div className="editor-tabs"><button className={tab==='curves'?'selected':''} onClick={()=>{setTab('curves');setCollapsed(false)}}><GitBranch size={15}/> 曲线编辑</button>
         <button className={tab==='timeline'?'selected':''} onClick={()=>{setTab('timeline');setCollapsed(false)}}><Timer size={15}/> 时间轴</button></div>
@@ -243,6 +259,6 @@ export function Editor({tab,setTab,collapsed,setCollapsed}:{tab:'curves'|'timeli
         <IconButton label={collapsed?'展开编辑器':'折叠编辑器'} onClick={()=>setCollapsed(!collapsed)}>{collapsed?<CaretUp size={14}/>:<CaretDown size={14}/>}</IconButton>
       </div>
     </div>
-    {!collapsed&&(tab==='curves'?<CurveEditor/>:<Timeline/>)}
+    {!collapsed&&(tab==='curves'?<CurveEditor key={activeKind+':'+curveKey}/>:<Timeline key={activeKind}/>)}
   </section>
 }

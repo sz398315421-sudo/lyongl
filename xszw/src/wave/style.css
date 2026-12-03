@@ -429,10 +429,12 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
 @media(max-width:760px){
  .wave-mode .wave-header{height:64px;gap:12px;padding:0 16px}
  .wave-mode .studio-actions{gap:8px}
- .wave-mode .studio-actions .import-project{font-size:0;gap:0;min-width:36px;padding:8px}
+ .wave-mode .studio-actions .import-project,.wave-mode .studio-actions .save-top{display:inline-flex;font-size:0;gap:0;min-width:36px;padding:8px;margin:0}
  .wave-mode .studio-actions .button.primary{font-size:12px;min-height:36px;padding:8px 12px}
  .wave-mode .library,.wave-mode .inspector{top:64px}
  .wave-mode .wave-workspace-bar{padding:0 12px;min-height:48px;gap:8px;flex-wrap:wrap;height:auto;padding-block:8px}
  .wave-mode .wave-project-tools .project-button{max-width:120px}
  .wave-mode .wave-workspace-bar .header-tools{gap:4px;flex-wrap:wrap}
 }
+
+@media(max-width:400px){.wave-mode .wave-header{gap:8px;padding-inline:10px}.wave-mode .studio-actions{gap:5px}.wave-mode .wave-header .brand{gap:6px}}

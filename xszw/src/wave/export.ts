@@ -1,5 +1,6 @@
 import { rgb } from './model'
 import type { Project } from './model'
+import type { Renderer } from './renderer'
 import { canvasRenderer, gpuRenderer } from './renderer'
 import { makeWave, strandPoint } from './wave'
 
@@ -14,10 +15,23 @@ function vector(project:Project,time:number,width:number,height:number){
   const sx=width/project.width,sy=height/project.height
   const body=[project.transparent?'':rect(width,height,project.background),`<g transform="scale(${num(sx)} ${num(sy)})">`]
   const defs=[]
+  let scratch:{canvas:HTMLCanvasElement;renderer:Renderer}|undefined
+  try{
   for(const [i,layer] of project.layers.entries()){
     if(!layer.visible)continue
-    const wave=makeWave(layer,project.width,project.height,time,project.duration),p=wave.params
     const blend=({Normal:'normal',Add:'plus-lighter',Screen:'screen',Multiply:'multiply'})[layer.blend]
+    if(layer.params.field){
+      if(!scratch){
+        const canvas=document.createElement('canvas')
+        canvas.width=width;canvas.height=height
+        scratch={canvas,renderer:gpuRenderer(canvas)??canvasRenderer(canvas)}
+      }
+      scratch.renderer.draw({...project,transparent:true,layers:[{...layer,blend:'Normal'}]},time)
+      const data=scratch.canvas.toDataURL('image/png')
+      body.push(`<image href="${data}" width="${project.width}" height="${project.height}" style="mix-blend-mode:${blend}"/>`)
+      continue
+    }
+    const wave=makeWave(layer,project.width,project.height,time,project.duration),p=wave.params
     body.push(`<g transform="rotate(${num(p.rotation)} ${project.width/2} ${project.height/2})" style="mix-blend-mode:${blend}">`)
     for(const [j,strand] of wave.strands.entries()){
       const [x1,y1]=strandPoint(strand,-1),[x2,y2]=strandPoint(strand,1)
@@ -42,6 +56,7 @@ function vector(project:Project,time:number,width:number,height:number){
     }
     body.push('</g>')
   }
+  }finally{scratch?.renderer.dispose()}
   body.push('</g>')
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><defs>${defs.join('')}</defs>${body.join('')}</svg>`
 }

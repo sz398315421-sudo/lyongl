@@ -13,22 +13,32 @@ import { LockKeyOpenIcon as LockKeyOpen } from '@phosphor-icons/react/LockKeyOpe
 import { PlusIcon as Plus } from '@phosphor-icons/react/Plus'
 import { TrashIcon as Trash } from '@phosphor-icons/react/Trash'
 import { WaveformIcon as Waveform } from '@phosphor-icons/react/Waveform'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { blends } from './model'
 import { makeLayer, presets } from './presets'
 import type { Preset } from './presets'
-import { canvasRenderer } from './renderer'
+import { canvasRenderer, gpuRenderer } from './renderer'
+import type { Renderer } from './renderer'
 import { layerOf, useStudio } from './store'
 import { IconButton, Popover, Select } from './ui'
 
-const Thumbnail=memo(function Thumbnail({preset}:{preset:Preset}) {
+type DrawThumbnail=(canvas:HTMLCanvasElement,preset:Preset)=>void
+const Thumbnail=memo(function Thumbnail({preset,drawField}:{preset:Preset;drawField:DrawThumbnail}) {
   const ref=useRef<HTMLCanvasElement>(null)
   useEffect(()=>{
-    const renderer=canvasRenderer(ref.current!)
+    const canvas=ref.current!
+    if(preset.params.field){
+      const observer=new IntersectionObserver(([entry])=>{
+        if(entry.isIntersecting){observer.disconnect();drawField(canvas,preset)}
+      },{rootMargin:'80px'})
+      observer.observe(canvas)
+      return ()=>observer.disconnect()
+    }
+    const renderer=canvasRenderer(canvas)
     const layer=makeLayer(preset)
     renderer.draw({version:1,name:preset.name,preset:preset.id,layers:[layer],selected:layer.id,width:1920,height:1920,background:'#0a0a13',transparent:false,duration:5,fps:30},0)
     return ()=>renderer.dispose()
-  },[preset])
+  },[preset,drawField])
   return <canvas ref={ref} width={216} height={216} aria-hidden="true"/>
 })
 
@@ -38,6 +48,21 @@ export function Library({onClose,showSaved,saved,onRestore,onDelete}:{onClose:()
   const [tab,setTab]=useState<'Library'|'Saved'>('Library')
   const [name,setName]=useState('')
   const index=project.layers.indexOf(layer)
+  const preview=useRef<{canvas:HTMLCanvasElement;renderer:Renderer}|null>(null)
+  const drawField=useCallback<DrawThumbnail>((target,preset)=>{
+    let scratch=preview.current
+    if(!scratch){
+      const canvas=document.createElement('canvas')
+      canvas.width=216;canvas.height=216
+      scratch={canvas,renderer:gpuRenderer(canvas)??canvasRenderer(canvas)}
+      preview.current=scratch
+    }
+    const layer=makeLayer(preset)
+    scratch.renderer.draw({version:1,name:preset.name,preset:preset.id,layers:[layer],selected:layer.id,width:1080,height:1080,
+      background:'#070709',transparent:false,duration:5,fps:30},0)
+    target.getContext('2d')?.drawImage(scratch.canvas,0,0)
+  },[])
+  useEffect(()=>()=>{preview.current?.renderer.dispose();preview.current=null},[])
   if(showSaved)return <aside className="library wave-saved" aria-label="收藏作品">
     <div className="library-heading"><h1>收藏<span>{saved.length}</span></h1><IconButton className="wave-panel-close" label="关闭收藏面板" onClick={onClose}><X size={16}/></IconButton></div>
     <div className="saved-list">{saved.length?saved.map(item=><article className="saved-card" key={item.id}><button onClick={()=>onRestore(item)}><img src={item.thumbnail} alt={item.name}/><strong>{item.name}</strong><span>{new Date(item.created).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></button><button className="icon-button delete-design" aria-label={'移除收藏 '+item.name} onClick={()=>onDelete(item.id)}><Trash size={17}/></button></article>):<div className="empty-state"><BookmarkSimple size={36}/><h2>暂无收藏</h2></div>}</div>
@@ -58,7 +83,7 @@ export function Library({onClose,showSaved,saved,onRestore,onDelete}:{onClose:()
     <div className="preset-grid">
       {(tab==='Library'?presets:custom).map(preset=><div className="preset-item" key={preset.id}>
         <button disabled={layer.locked} className={`preset-card ${layer.preset===preset.id?'selected':''}`} aria-pressed={layer.preset===preset.id} title={`应用${preset.name}`} onClick={()=>s.applyPreset(preset)}>
-          <div className="preset-art"><Thumbnail preset={preset}/>{layer.preset===preset.id&&<span className="preset-check"><Check size={12} weight="bold"/></span>}</div>
+          <div className="preset-art"><Thumbnail preset={preset} drawField={drawField}/>{layer.preset===preset.id&&<span className="preset-check"><Check size={12} weight="bold"/></span>}</div>
           <strong>{preset.name}</strong>
         </button>
         {tab==='Saved'&&<IconButton className="remove-preset" label={`删除预设${preset.name}`} onClick={()=>s.removePreset(preset.id)}><Trash size={13}/></IconButton>}

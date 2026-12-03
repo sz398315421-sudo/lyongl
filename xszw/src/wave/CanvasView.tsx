@@ -8,7 +8,7 @@ import { ScanIcon as Scan } from '@phosphor-icons/react/Scan'
 import { WaveformIcon as Waveform } from '@phosphor-icons/react/Waveform'
 import { XIcon as X } from '@phosphor-icons/react/X'
 import { useEffect, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { clamp } from './model'
 import { canvasRenderer, gpuRenderer } from './renderer'
 import type { Renderer } from './renderer'
@@ -16,8 +16,8 @@ import { layerOf, useStudio } from './store'
 import { playhead, useTransport } from './transport'
 import { IconButton } from './ui'
 
-export function CanvasView() {
-  const stage=useRef<HTMLDivElement>(null), canvas=useRef<HTMLCanvasElement>(null)
+export function CanvasView({canvas}:{canvas:RefObject<HTMLCanvasElement|null>}) {
+  const stage=useRef<HTMLDivElement>(null)
   const renderer=useRef<Renderer|null>(null)
   const [kind,setKind]=useState('WebGL 2'), [error,setError]=useState(''), [fullscreen,setFullscreen]=useState(false)
   const [box,setBox]=useState({w:640,h:360}),[zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0}),[hand,setHand]=useState(false)
@@ -46,7 +46,7 @@ export function CanvasView() {
     const draw=()=>{
       const engine=renderer.current
       if(!engine)return
-      try {engine.draw(useStudio.getState().project,playhead());lastRendered=playhead();setError('')}catch(err){setError((err as Error).message)}
+      try {engine.draw(useStudio.getState().project,playhead());lastRendered=playhead();el.dataset.rendered='true';setError('')}catch(err){setError((err as Error).message)}
     }
     const tick=(now:number)=>{
       const state=useTransport.getState()
@@ -65,13 +65,13 @@ export function CanvasView() {
       if(s.playing&&!p.playing){previous=-Infinity;frame=requestAnimationFrame(tick)}
       if(!s.playing){cancelAnimationFrame(frame);if(lastRendered!==playhead())draw()}
     })
-    const lost=(e:Event)=>{e.preventDefault();setError('图形上下文已断开，正在等待恢复…')}
+    const lost=(e:Event)=>{e.preventDefault();delete el.dataset.rendered;setError('图形上下文已断开，正在等待恢复…')}
     const restore=()=>{start();draw()}
     el.addEventListener('webglcontextlost',lost)
     el.addEventListener('webglcontextrestored',restore)
     draw()
     return ()=>{cancelAnimationFrame(frame);size.disconnect();unsub();transport();el.removeEventListener('webglcontextlost',lost);el.removeEventListener('webglcontextrestored',restore);renderer.current?.dispose();renderer.current=null}
-  },[])
+  },[canvas])
 
   const ratio=width/height
   const availableW=Math.max(60, box.w-(box.w>740?104:70)),availableH=Math.max(60,box.h-117)

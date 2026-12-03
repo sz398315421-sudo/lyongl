@@ -1,3 +1,4 @@
+import { readField } from './fields'
 import { analogousPalette } from './palette'
 import { localName } from './labels'
 import { baseCurves, baseParams, blends, clamp, colorModes, controls, hexValid, id, normalizeNumber } from './model'
@@ -32,6 +33,8 @@ export function readParams(data:unknown):Params {
   if(hexValid(data.paletteMain))p.paletteMain=data.paletteMain
   // Earlier analogous palettes were derived during rendering and only stored the main color.
   if(p.colorMode==='Analogous'&&!p.paletteMain)Object.assign(p,analogousPalette(p.bodyColor))
+  const field=readField(data.field)
+  if(field)p.field=field
   p.symmetric=data.symmetric===true
   p.seed=Math.round(clamp(finite(data.seed,p.seed),0,2147483647))
   return p

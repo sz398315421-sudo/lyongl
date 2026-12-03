@@ -45,11 +45,18 @@ export function RandomLock({param,label}:{param:keyof Params;label?:string}) {
   </IconButton>
 }
 export function Slider({name,value,disabled,defaultValue}: {name:Numeric;value:number;disabled?:boolean;defaultValue?:number}) {
-  const [label,fallback,min,max,step,unit]=controls[name] as [string,number,number,number,number,string?]
-  const set=(v:number)=>useStudio.getState().param(name,normalizeNumber(name,v))
+  return <ParameterSlider name={name} spec={controls[name]} value={value} disabled={disabled}
+    defaultValue={defaultValue} onChange={value=>useStudio.getState().param(name,normalizeNumber(name,value))}
+    lock={<RandomLock param={name}/>}/>
+}
+export function ParameterSlider({name,spec,value,disabled,defaultValue,onChange:set,lock}:{
+  name:string; spec:readonly [string,number,number,number,number,string?]; value:number; disabled?:boolean;
+  defaultValue?:number; onChange:(value:number)=>void; lock?:ReactNode
+}) {
+  const [label,fallback,min,max,step,unit]=spec
   const end=()=>useStudio.getState().end()
   return <div className="range-control wave-range" onDoubleClick={()=>{if(!disabled)set(defaultValue??fallback)}} title="双击恢复默认值">
-    <div className="control-label"><label htmlFor={name}>{label}</label><span className="wave-range-value"><RandomLock param={name}/>
+    <div className="control-label"><label htmlFor={name}>{label}</label><span className="wave-range-value">{lock}
       <NumberBox label={label+'数值'} value={value} min={min} max={max} step={step} unit={unit} onChange={set} disabled={disabled}/>
     </span></div>
     <input id={name} aria-label={label} type="range" min={min} max={max} step={step} value={value} disabled={disabled}

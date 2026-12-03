@@ -108,3 +108,4 @@ void main() {
   vec3 blend = mode==2 ? ca+cb-ca*cb : ca*cb;
   result=vec4(a.rgb*(1.0-b.a)+b.rgb*(1.0-a.a)+blend*a.a*b.a,alpha);
 }`
+

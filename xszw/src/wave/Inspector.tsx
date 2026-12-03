@@ -1,3 +1,5 @@
+import { fieldChoices, fieldControls, fieldGlowKeys, fieldKeys, fieldNames, fieldValue, lightPlacement, normalizeFieldValue, renderModes, switchKeys, transformKeys } from './fields'
+import type { FieldKey, FieldLight, FieldSettings, RenderMode } from './fields'
 import { normalizePaletteHex } from './palette'
 import { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from '@phosphor-icons/react/ArrowCounterClockwise'
 import { X } from '@phosphor-icons/react/X'
@@ -16,9 +18,9 @@ import { isValidElement, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { baseCurves, baseParams, clamp, colorModes, easings, functions, hexValid, mappings, modes, motions, rgb, sets } from './model'
 import type { Family, Params, Stop } from './model'
-import { presets } from './presets'
+import { presetCatalog, presets } from './presets'
 import { layerOf, useStudio } from './store'
-import { IconButton, NumberBox, Popover, RandomLock, Select, Slider } from './ui'
+import { IconButton, NumberBox, ParameterSlider, Popover, RandomLock, Select, Slider } from './ui'
 
 function Group({name,icon,children,initial=false}:{name:string;icon:ReactNode;children:ReactNode;initial?:boolean}){
   const [open,setOpen]=useState(initial)
@@ -97,6 +99,57 @@ function Gradients({p,locked}:{p:Params;locked:boolean}){
     </Field>)}
   </>
 }
+const modeLabel=(mode:RenderMode)=>mode==='Waveform'?'音波':fieldNames[mode]
+
+function RenderModeSelect({p,locked}:{p:Params;locked:boolean}){
+  const value=p.field?.mode??'Waveform'
+  return <Field label="渲染模式"><Select label="渲染模式" items={renderModes.map(modeLabel)} value={modeLabel(value)}
+    disabled={locked} onChange={label=>{const mode=renderModes.find(item=>modeLabel(item)===label);if(mode)useStudio.getState().setRenderMode(mode)}}/></Field>
+}
+
+function FieldControls({field,defaults,locked,keys}:{field:FieldSettings;defaults?:FieldSettings;locked:boolean;keys:readonly FieldKey[]}){
+  const change=(key:FieldKey,value:number)=>{
+    useStudio.getState().patchLayer(layer=>{
+      const current=layer.params.field
+      if(current?.mode!==field.mode)return layer
+      const next=normalizeFieldValue(key,value)
+      if(fieldValue(current,key)===next)return layer
+      return {...layer,params:{...layer.params,field:{...current,values:{...current.values,[key]:next}}}}
+    })
+  }
+  return <>{keys.map(key=>{
+    const spec=fieldControls[key],label=spec[0],value=fieldValue(field,key),choices=fieldChoices[key]
+    if(switchKeys.has(key))return <div key={key} className="toggle-row"><span>{label}</span>
+      <button type="button" className={`switch ${value?'on':''}`} role="switch" aria-label={label} aria-checked={!!value}
+        disabled={locked} onClick={()=>change(key,value?0:1)}><span/></button>
+    </div>
+    if(choices)return <Field key={key} label={label}><Select label={label} items={choices} value={choices[value]} disabled={locked} onChange={choice=>change(key,choices.indexOf(choice))}/></Field>
+    return <ParameterSlider key={key} name={key} spec={spec} value={value} disabled={locked}
+      defaultValue={defaults&&fieldValue(defaults,key)} onChange={value=>change(key,value)}/>
+  })}</>
+}
+
+function AmbientLights({field,p,locked}:{field:FieldSettings;p:Params;locked:boolean}){
+  const [selected,setSelected]=useState(0)
+  const count=fieldValue(field,'lightCount'),index=Math.min(selected,count-1)
+  const source=lightPlacement(field,index,p.seed)
+  const lights=Array.from({length:count},(_,i)=>`光源 ${i+1}`)
+  const update=(patch:FieldLight|undefined)=>useStudio.getState().patchLayer(layer=>{
+    const current=layer.params.field
+    if(current?.mode!=='AmbientGlow')return layer
+    const entries=Array.from({length:5},(_,i)=>current.lights?.[i]??{})
+    entries[index]=patch?{...entries[index],...patch}:{}
+    return {...layer,params:{...layer.params,field:{...current,lights:entries}}}
+  })
+  return <details className="more-params"><summary>单独设置光源</summary>
+    <Field label="光源"><Select label="独立光源" items={lights} value={lights[index]} onChange={item=>setSelected(lights.indexOf(item))}/></Field>
+    <Field label="相对光源 X"><NumberBox label="独立光源 X" value={source.x} min={-100} max={100} step={1} unit="%" disabled={locked} onChange={x=>update({x})}/></Field>
+    <Field label="相对光源 Y"><NumberBox label="独立光源 Y" value={source.y} min={-100} max={100} step={1} unit="%" disabled={locked} onChange={y=>update({y})}/></Field>
+    <Field label="独立光源颜色"><ColorValue label="独立光源颜色" value={source.color??p.coreColor} disabled={locked} onChange={color=>update({color})}/></Field>
+    <button className="secondary" disabled={locked} onClick={()=>update(undefined)}>恢复跟随光场</button>
+  </details>
+}
+
 const randomGroups=['All','Geometry','Line','Color','Glow','Distortion','Animation'] as const
 export function Inspector({showCurves,onClose}:{showCurves:()=>void;onClose:()=>void}){
   const layer=useStudio(s=>layerOf(s.project)), preset=layer.preset
@@ -108,11 +161,13 @@ export function Inspector({showCurves,onClose}:{showCurves:()=>void;onClose:()=>
   const distributionNote=p.layout==='Fit width'
     ? `平均间距 ${(canvasWidth*p.width/100/(p.count-1)).toFixed(1)} 像素`
     : `音波总宽 ${Math.round((p.count-1)*p.spacing*unit)} 像素`
-  const source=[...presets,...custom].find(item=>item.id===preset)
-  const defaults=source?.params??baseParams
+  const source=[...presetCatalog,...custom].find(item=>item.id===preset)
+  const field=p.field
+  const matching=source?.params.field?.mode===field?.mode?source:presets.find(item=>item.params.field?.mode===field?.mode)
+  const defaults=matching?.params??baseParams
   const sliders=(group:string,start=0,end?:number)=>sets[group].slice(start,end).map(key=><Slider name={key} key={key} value={p[key]} defaultValue={defaults[key]} disabled={locked||(key==='width'&&p.layout==='Fixed spacing')||(key==='spacing'&&p.layout==='Fit width')}/>)
   const roll=()=>s.randomize(family,crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
-  const reset=()=>s.patchLayer(l=>({...l,params:structuredClone(defaults),curves:structuredClone(source?.curves??baseCurves()),keyframes:[]}))
+  const reset=()=>s.patchLayer(l=>({...l,params:structuredClone(defaults),curves:structuredClone(matching?.curves??baseCurves()),keyframes:[]}))
   return <aside className="properties inspector" aria-label="音波参数">
     <div className="properties-header">
       <div><Waveform size={18}/><h2>程序音波</h2></div>
@@ -132,10 +187,21 @@ export function Inspector({showCurves,onClose}:{showCurves:()=>void;onClose:()=>
       </Popover></div>
         <button disabled={locked} onClick={reset}><ArrowCounterClockwise size={16}/> 重置</button>
       </div>
+      {field?<Group key={field.mode} name={fieldNames[field.mode]} icon={<Waveform size={16}/>} initial>
+        <RenderModeSelect p={p} locked={locked}/>
+        <FieldControls field={field} defaults={defaults.field} keys={fieldKeys[field.mode].slice(0,6)} locked={locked}/>
+        <details className="more-params"><summary>更多光场参数</summary>
+          <FieldControls field={field} defaults={defaults.field} keys={fieldKeys[field.mode].slice(6)} locked={locked}/>
+        </details>
+        {field.mode==='AmbientGlow'&&<AmbientLights field={field} p={p} locked={locked}/>}
+        {['SolarField','AuroraRibbon','HorizonEnergy'].includes(field.mode)&&<Field label="造型曲线">
+          <button className="secondary" onClick={showCurves}>{field.mode==='AuroraRibbon'?'编辑丝带路径':field.mode==='HorizonEnergy'?'编辑高度包络与地平线':'编辑聚集曲线'}</button>
+        </Field>}
+      </Group>:<>
       <Group name="Geometry" icon={<Waveform size={16}/>} initial>
         <Field label="数学函数" param="wave"><Select value={p.wave} items={functions} onChange={v=>s.param('wave',v)} label="波形函数" disabled={locked}/></Field>
         {sliders('Geometry',0,4)}
-        <details className="more-params"><summary>更多造型参数</summary>{sliders('Geometry',4)}</details>
+        <details className="more-params"><summary>更多造型参数</summary><RenderModeSelect p={p} locked={locked}/>{sliders('Geometry',4)}</details>
       </Group>
       <Group name="Line" icon={<LineSegments size={16}/>} initial>
         <Field label="线条样式" param="lineMode"><Select value={p.lineMode} items={modes} onChange={v=>s.param('lineMode',v)} label="线条样式" disabled={locked}/></Field>
@@ -146,13 +212,17 @@ export function Inspector({showCurves,onClose}:{showCurves:()=>void;onClose:()=>
           {sliders('Line',2)}
         </details>
       </Group>
+      </>}
       <Group name="Color" icon={<Palette size={16}/>}><Gradients p={p} locked={locked}/></Group>
-      <Group name="Glow" icon={<Sparkle size={16}/>}>{sliders('Glow')}</Group>
-      <Group name="Distortion" icon={<Cube size={16}/>}>{sliders('Distortion')}</Group>
-      <Group name="Curves" icon={<GitBranch size={16}/>}>
+      <Group name="Glow" icon={<Sparkle size={16}/>}>{field?fieldGlowKeys.map(key=><Slider key={key} name={key} value={p[key]} defaultValue={defaults[key]} disabled={locked}/>):sliders('Glow')}</Group>
+      <Group name="Distortion" icon={<Cube size={16}/>}>{field?<>
+        <Slider name="rotation" value={p.rotation} defaultValue={defaults.rotation} disabled={locked}/>
+        <FieldControls field={field} defaults={defaults.field} keys={transformKeys} locked={locked}/>
+      </>:sliders('Distortion')}</Group>
+      {!field&&<Group name="Curves" icon={<GitBranch size={16}/>}>
         <Field label="边界模式" param="symmetric"><Select value={p.symmetric?'Symmetric':'Independent'} items={['Independent','Symmetric']} label="曲线边界模式" disabled={locked} onChange={v=>s.param('symmetric',v==='Symmetric')}/></Field>
         <button className="secondary" onClick={showCurves}>打开曲线编辑器</button>
-      </Group>
+      </Group>}
       <Group name="Animation" icon={<Timer size={16}/>}>
         <Field label="动画模式" param="animation"><Select value={p.animation} items={motions} onChange={v=>s.param('animation',v)} label="动画模式" disabled={locked}/></Field>
         <Field label="播放方向" param="direction"><Select value={p.direction} items={['Forward','Reverse']} onChange={v=>s.param('direction',v)} label="动画方向" disabled={locked}/></Field>

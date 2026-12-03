@@ -1,3 +1,4 @@
+import { fieldNames } from './fields'
 import { GridFour, SlidersHorizontal } from '@phosphor-icons/react'
 import { StudioActions, StudioBrand, StudioRail } from '../StudioNavigation'
 import type { StudioView } from '../StudioNavigation'
@@ -10,8 +11,7 @@ import { CaretDownIcon as CaretDown } from '@phosphor-icons/react/CaretDown'
 import { CheckIcon as Check } from '@phosphor-icons/react/Check'
 import { CircleHalfIcon as CircleHalf } from '@phosphor-icons/react/CircleHalf'
 import { FrameCornersIcon as FrameCorners } from '@phosphor-icons/react/FrameCorners'
-import { canvasRenderer } from './renderer'
-import { loadCollections, storeCollections } from './collections'
+import { waveCollections } from './collections'
 import type { SavedWave } from './collections'
 import { WaveformIcon as Waveform } from '@phosphor-icons/react/Waveform'
 import { XIcon as X } from '@phosphor-icons/react/X'
@@ -23,7 +23,7 @@ import { Library } from './Library'
 import { sizes } from './model'
 import type { Project } from './model'
 import { readProject } from './project'
-import { useStudio } from './store'
+import { layerOf, useStudio } from './store'
 import { pause, playhead, seek, togglePlayback } from './transport'
 import { IconButton, NumberBox, Popover, Select } from './ui'
 import type { ExportSettings, Format } from './export'
@@ -67,6 +67,7 @@ function ExportDialog({project,onClose,onDone}:{project:Project;onClose:()=>void
           <label>动画帧率 <NumberBox value={settings.fps} min={1} max={120} label="导出帧率" unit="帧/秒" onChange={v=>change('fps',Math.round(v))}/></label>
         </>}
       </fieldset>
+      {settings.format==='SVG'&&project.layers.some(layer=>layer.visible&&layer.params.field)&&<p className="export-note">SVG 中的光场图层使用带透明通道的嵌入式图像，普通音波继续保留路径。</p>}
       {motion&&<p className="export-note">一个项目循环按导出时长逐帧采样，视频编码能力取决于当前浏览器。</p>}
       {error&&<p className="form-error" role="alert">{error}</p>}
       {busy&&<div className="export-progress"><progress value={progress} max="1"/><span>{Math.round(progress*100)}%</span></div>}
@@ -127,27 +128,54 @@ function CanvasBar(){
 
   </div>
 }
-export default function WaveStudio({onSelect}:{onSelect:(view:StudioView)=>void}){
+export default function WaveStudio({onSelect,initialSaved=false}:{onSelect:(view:StudioView)=>void;initialSaved?:boolean}){
   const [exporting,setExporting]=useState(false),[message,setMessage]=useState(''),[tab,setTab]=useState<'curves'|'timeline'>('curves')
   const [collapsed,setCollapsed]=useState(false)
-  const [showSaved,setShowSaved]=useState(false)
-  const [saved,setSaved]=useState<SavedWave[]>(loadCollections)
-  const collect=()=>{
-    const canvas=document.createElement('canvas');canvas.width=320;canvas.height=180
-    const renderer=canvasRenderer(canvas)
+  const [showSaved,setShowSaved]=useState(initialSaved)
+  const [saved,setSaved]=useState<SavedWave[]>([])
+  const [mobilePanel,setMobilePanel]=useState<"library"|"inspector"|null>(initialSaved?'library':null)
+  const previewCanvas=useRef<HTMLCanvasElement>(null)
+  const curveEditor=useRef<HTMLElement>(null)
+  const collectionVersion=useRef(0)
+  useEffect(()=>{
+    const version=collectionVersion.current
+    let active=true
+    void waveCollections().then(items=>{if(active&&collectionVersion.current===version)setSaved(items)}).catch(()=>{})
+    return ()=>{active=false;collectionVersion.current++}
+  },[])
+  const showCurves=()=>{
+    setTab('curves');setCollapsed(false);setMobilePanel(null)
+    requestAnimationFrame(()=>{
+      const graph=curveEditor.current?.querySelector<SVGSVGElement>('.curve-graph')
+      if(graph){graph.focus({preventScroll:true});graph.scrollIntoView({block:'nearest'})}
+    })
+  }
+  const collect=async()=>{
+    const source=previewCanvas.current
+    if(!source?.width||!source.height||source.dataset.rendered!=='true'){notify('请等待音波画布完成渲染后再收藏。');return}
+    const version=++collectionVersion.current
     try {
       const project=structuredClone(useStudio.getState().project)
-      renderer.draw(project,playhead())
-      const next=[{id:crypto.randomUUID(),name:project.name,created:Date.now(),thumbnail:canvas.toDataURL('image/png'),project},...saved]
-      storeCollections(next);setSaved(next);notify('已收藏')
-    }catch{notify('收藏失败，请检查浏览器存储空间。')}
-    finally{renderer.dispose()}
+      const thumbnail=document.createElement('canvas')
+      thumbnail.width=320;thumbnail.height=180
+      const width=Math.min(thumbnail.width,thumbnail.height*source.width/source.height)
+      const height=width*source.height/source.width
+      thumbnail.getContext('2d')!.drawImage(source,(320-width)/2,(180-height)/2,width,height)
+      const item={id:crypto.randomUUID(),name:project.name,created:Date.now(),thumbnail:thumbnail.toDataURL('image/webp',.9),project}
+      const items=await waveCollections({type:'save',wave:item})
+      if(collectionVersion.current!==version)return
+      setSaved(items);setShowSaved(true);setMobilePanel('library');notify('已收藏')
+    }catch{if(collectionVersion.current===version)notify('收藏失败，无法写入浏览器存储。')}
   }
-  const removeSaved=(id:string)=>{
-    try{const next=saved.filter(item=>item.id!==id);storeCollections(next);setSaved(next)}catch{notify('移除失败，请重试。')}
+  const removeSaved=async(id:string)=>{
+    const version=++collectionVersion.current
+    try {
+      const items=await waveCollections({type:'remove',id})
+      if(collectionVersion.current===version)setSaved(items)
+    }catch{if(collectionVersion.current===version)notify('移除失败，请重试。')}
   }
-  const [mobilePanel,setMobilePanel]=useState<"library"|"inspector"|null>(null)
-  const lines=useStudio(s=>s.project.layers.filter(layer=>layer.visible).reduce((sum,layer)=>sum+layer.params.count,0))
+  const lines=useStudio(s=>s.project.layers.filter(layer=>layer.visible&&!layer.params.field).reduce((sum,layer)=>sum+layer.params.count,0))
+  const activeField=useStudio(s=>layerOf(s.project).params.field?.mode)
   const layerCount=useStudio(s=>s.project.layers.length)
   const fps=useStudio(s=>s.project.fps)
   const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
@@ -179,13 +207,13 @@ export default function WaveStudio({onSelect}:{onSelect:(view:StudioView)=>void}
           <button onClick={()=>setMobilePanel(p=>p==='inspector'?null:'inspector')} aria-expanded={mobilePanel==='inspector'}><SlidersHorizontal size={16}/> 音波参数</button>
         </div>
         <CanvasBar/>
-        <CanvasView/>
-        <Editor tab={tab} setTab={setTab} collapsed={collapsed} setCollapsed={setCollapsed}/>
+        <CanvasView canvas={previewCanvas}/>
+        <Editor editorRef={curveEditor} tab={tab} setTab={setTab} collapsed={collapsed} setCollapsed={setCollapsed}/>
       </section>
-      <Inspector onClose={()=>setMobilePanel(null)} showCurves={()=>{setTab('curves');setCollapsed(false);setMobilePanel(null)}}/>
+      <Inspector onClose={()=>setMobilePanel(null)} showCurves={showCurves}/>
       </main>
     </div>
-    <footer className="app-footer"><span><Waveform size={13}/> {lines} 条线 <i/> {layerCount} 个图层</span><span>{fps} 帧/秒 <i/> 本地工作台</span></footer>
+    <footer className="app-footer"><span><Waveform size={13}/> {activeField?fieldNames[activeField]:`${lines} 条线`} <i/> {layerCount} 个图层</span><span>{fps} 帧/秒 <i/> 本地工作台</span></footer>
     {message&&<div role="status" className="toast">{message}</div>}
     {exporting&&<ExportDialog project={useStudio.getState().project} onClose={()=>setExporting(false)} onDone={notify}/>}
   </div>

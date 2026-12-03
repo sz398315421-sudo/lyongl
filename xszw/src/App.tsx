@@ -8,8 +8,10 @@ const viewFromLocation = (): StudioView => new URLSearchParams(location.search).
 
 export default function App() {
   const [view, setView] = useState<StudioView>(viewFromLocation)
+  const [openWaveFavorites, setOpenWaveFavorites] = useState(false)
   const [imageVisited, setImageVisited] = useState(() => viewFromLocation() !== 'wave')
   const activate = (next: StudioView) => {
+    setOpenWaveFavorites(false)
     if (next !== 'wave') setImageVisited(true)
     setView(next)
   }
@@ -30,8 +32,11 @@ export default function App() {
     {imageVisited && <div hidden={view === 'wave'}><ImageStudio active={view !== 'wave'} view={view} onSelect={select}/></div>}
     {view === 'wave' && <Suspense fallback={
       <div className="app-shell"><header className="app-header"><StudioBrand/></header>
-        <div className="studio-layout"><StudioRail active="wave" onSelect={select}/><p className="wave-loading" role="status">正在打开程序音波…</p></div>
+        <div className="studio-layout"><StudioRail active={openWaveFavorites ? 'saved' : 'wave'} onSelect={next=>{
+          if(next==='effects')select(next)
+          else setOpenWaveFavorites(next==='saved')
+        }}/><p className="wave-loading" role="status">正在打开程序音波…</p></div>
       </div>
-    }><WaveStudio onSelect={select}/></Suspense>}
+    }><WaveStudio onSelect={select} initialSaved={openWaveFavorites}/></Suspense>}
   </>
 }

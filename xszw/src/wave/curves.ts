@@ -31,3 +31,4 @@ export function sample(points: Point[], x: number) {
   }
   return clamp(cubic(a.y,y1,y2,b.y,(low + high) / 2))
 }
+

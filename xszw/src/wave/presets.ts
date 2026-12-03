@@ -1,3 +1,4 @@
+import { fieldPresets } from './field-presets'
 import { baseCurves, baseParams, id } from './model'
 import type { Curves, Layer, Params, Project } from './model'
 
@@ -9,7 +10,7 @@ function preset(id: string, name: string, tag: string, colors: string[], params:
   return {id, name, tag, params: {...baseParams, stops: palette(colors), bodyColor: colors[1], ...params}, curves}
 }
 
-export const presets = [
+export const waveformPresets = [
   preset('silver', '银白光波', '单色', ['#6e798a','#dce5f2','#9daaba'], {
     coreColor: '#ffffff', haloColor: '#9daec3', edgeColor: '#737e8c', count: 327, height: 60, thickness: 1.25,
     bloom: 34, halo: 26, core: 82, frequency: 3.7, seed: 112, animation: 'Breathing',
@@ -43,6 +44,11 @@ export const presets = [
     bloom: 60, animation: 'Flow', phaseMotion: 45,
   }),
 ]
+
+// Keep archived defaults addressable for reset and old project or preset imports.
+export const presetCatalog = [...waveformPresets, ...fieldPresets]
+const archivedPresetIds=new Set(['blue-reactor','crimson-field','aurora','solar','golden-ribbon','violet-silk','deep-blue','warm-sunrise','ice-prism'])
+export const presets = presetCatalog.filter(preset=>!archivedPresetIds.has(preset.id))
 
 export function makeLayer(source = presets[1]): Layer {
   return {id:id(), name:source.name, preset:source.id, visible:true, locked:false, blend:'Normal', params:structuredClone(source.params), curves:structuredClone(source.curves), keyframes:[]}

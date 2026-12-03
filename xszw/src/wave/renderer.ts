@@ -1,3 +1,5 @@
+import { createFieldRenderer } from './field-renderer'
+import { drawField2d } from './field-fallback'
 import { blends, rgb } from './model'
 import type { Project } from './model'
 import { compositeFragment, screenVertex, strandFragment, strandVertex } from './shaders'
@@ -45,6 +47,7 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
   const c=uniform(composite,['back','front','mode'])
   let width=0,height=0,surfaces:Surface[]=[]
   const data=new Float32Array(750*14)
+  let fields:ReturnType<typeof createFieldRenderer>|undefined
   function release() { for(const s of surfaces){ gl!.deleteTexture(s.texture); gl!.deleteFramebuffer(s.framebuffer) } }
   function allocate() {
     release()
@@ -97,6 +100,13 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
         gl.bindFramebuffer(gl.FRAMEBUFFER,front.framebuffer)
         gl.clearColor(0,0,0,0)
         gl.clear(gl.COLOR_BUFFER_BIT)
+        if(layer.params.field){
+          fields??=createFieldRenderer(gl,program,screen)
+          fields.draw(layer,width,height,time,project.duration)
+          combine(back,front,next,blends.indexOf(layer.blend))
+          ;[back,next]=[next,back]
+          continue
+        }
         const {params:p,strands,core,body,edge,halo}=makeWave(layer,project.width,project.height,time,project.duration)
         const unit=Math.min(project.width/1920,project.height/1080)*scale
         for(const [i,s] of strands.entries()){
@@ -134,6 +144,7 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
     },
     dispose() {
       release()
+      fields?.dispose()
       gl.deleteBuffer(vertices); gl.deleteBuffer(instances); gl.deleteVertexArray(vao); gl.deleteVertexArray(screen)
       gl.deleteProgram(beams); gl.deleteProgram(composite)
       gl.getExtension('WEBGL_lose_context')?.loseContext()
@@ -155,6 +166,13 @@ export function canvasRenderer(canvas:HTMLCanvasElement):Renderer {
       if(surface.width!==width || surface.height!==height){surface.width=width;surface.height=height}
       for (const layer of project.layers) {
         if(!layer.visible) continue
+        if(layer.params.field){
+          brush.clearRect(0,0,width,height)
+          drawField2d(brush,layer,width,height,time,project.duration)
+          ctx.globalCompositeOperation=({Normal:'source-over',Add:'lighter',Screen:'screen',Multiply:'multiply'} as const)[layer.blend]
+          ctx.drawImage(surface,0,0)
+          continue
+        }
         const wave=makeWave(layer,project.width,project.height,time,project.duration), p=wave.params
         brush.clearRect(0,0,width,height)
         brush.save()

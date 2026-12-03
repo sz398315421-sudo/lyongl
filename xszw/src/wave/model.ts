@@ -1,3 +1,5 @@
+import type { FieldSettings } from './fields'
+
 export const families = ['Geometry', 'Line', 'Color', 'Glow', 'Distortion', 'Animation'] as const
 export type Family = typeof families[number]
 export const curveNames = { amplitude: '振幅', center: '中心轴', upper: '上边界', lower: '下边界', brightness: '亮度', density: '密度' } as const
@@ -53,6 +55,7 @@ export const easings = ['Linear', 'Smooth', 'Ease in / out'] as const
 
 export type Stop = { position: number; color: string; alpha: number }
 export type Params = Record<Numeric, number> & {
+  field?: FieldSettings;
   seed: number; wave: typeof functions[number]; lineMode: typeof modes[number]; layout: 'Fit width' | 'Fixed spacing';
   symmetric: boolean; mapping: typeof mappings[number]; colorMode: typeof colorModes[number]; stops: Stop[];
   coreColor: string; bodyColor: string; edgeColor: string; haloColor: string; paletteMain?: string;

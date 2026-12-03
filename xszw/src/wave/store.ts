@@ -1,8 +1,10 @@
+import { fieldChoices, fieldControls, fieldKeys, fieldValue, normalizeFieldValue, switchKeys } from './fields'
+import type { RenderMode } from './fields'
 import { analogousPalette } from './palette'
 import { create } from 'zustand'
 import { baseParams, controls, hash, id, normalizeNumber, sets } from './model'
 import type { Family, Layer, Numeric, Params, Project } from './model'
-import { makeLayer, newProject, presets } from './presets'
+import { makeLayer, newProject, presets, waveformPresets } from './presets'
 import type { Preset } from './presets'
 import { readProject } from './project'
 
@@ -26,7 +28,7 @@ type Studio = {
   project:Project; past:Project[]; future:Project[]; gesture:Project|null; custom:Preset[]; locks:(keyof Params)[];
   saveError:boolean; update:(fn:(p:Project)=>Project)=>void; begin:()=>void; end:()=>void; undo:()=>void; redo:()=>void;
   patchLayer:(fn:(layer:Layer)=>Layer,ignoreLock?:boolean)=>void; param:<K extends keyof Params>(key:K,value:Params[K])=>void;
-  generatePalette:(main:string)=>void;
+  generatePalette:(main:string)=>void; setRenderMode:(mode:RenderMode)=>void;
   select:(id:string)=>void; applyPreset:(preset:Preset)=>void; savePreset:(name:string)=>void; removePreset:(id:string)=>void;
   add:(copy?:boolean)=>void; remove:()=>void; reorder:(target:number)=>void;
   lock:(key:keyof Params)=>void; randomize:(family:Family|'All',seed:number)=>void;
@@ -63,6 +65,16 @@ export const useStudio=create<Studio>((set,get)=>({
   generatePalette(main){
     const colors=analogousPalette(main)
     get().patchLayer(layer=>({...layer,params:{...layer.params,...colors}}))
+  },
+  setRenderMode(mode){
+    get().patchLayer(layer=>{
+      if((layer.params.field?.mode??'Waveform')===mode)return layer
+      const params={...layer.params}
+      if(mode==='Waveform'){delete params.field;return {...layer,params}}
+      const defaults=presets.find(preset=>preset.params.field?.mode===mode)!.params
+      params.field=structuredClone(defaults.field)
+      return {...layer,params}
+    })
   },
   select(selected){set(s=>{
     const layer=s.project.layers.find(item=>item.id===selected)
@@ -107,8 +119,10 @@ export const useStudio=create<Studio>((set,get)=>({
   lock(key){set(s=>({locks:s.locks.includes(key)?s.locks.filter(item=>item!==key):[...s.locks,key]}))},
   randomize(family,seed){
     const locks=get().locks
-    const source=presets[Math.floor(hash(1,seed)*presets.length)].params
     get().patchLayer(layer=>{
+      const field=layer.params.field
+      const choices=field?presets.filter(preset=>preset.params.field?.mode===field.mode):waveformPresets
+      const source=choices[Math.floor(hash(1,seed)*choices.length)].params
       const params={...layer.params}
       const groups=family==='All'?['Geometry','Line','Glow','Distortion','Animation']:[family]
       for(const group of groups){
@@ -126,6 +140,18 @@ export const useStudio=create<Studio>((set,get)=>({
       if(family==='All'||family==='Line')keys.push('lineMode','layout')
       if(family==='All'||family==='Animation')keys.push('animation','direction','easing')
       for(const key of keys)if(!locks.includes(key))Object.assign(params,{[key]:structuredClone(source[key])})
+      if(field&&source.field&&(family==='All'||family==='Geometry'||family==='Distortion'||family==='Line')){
+        const values={...field.values}
+        for(const [i,key] of fieldKeys[field.mode].entries()){
+          // Keep explicit visibility, direction and shape switches while varying continuous controls.
+          if(!switchKeys.has(key)&&!fieldChoices[key]){
+            const spec=fieldControls[key]
+            const base=fieldValue(source.field,key)
+            values[key]=normalizeFieldValue(key,base+(hash(i+307,seed)-.5)*(spec[3]-spec[2])*.16)
+          }
+        }
+        params.field={...field,values}
+      }
       if(!locks.includes('seed'))params.seed=seed
       return {...layer,params}
     })
