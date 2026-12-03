@@ -1,0 +1,119 @@
+import { ArrowsOutIcon as ArrowsOut } from '@phosphor-icons/react/ArrowsOut'
+import { CornersOutIcon as CornersOut } from '@phosphor-icons/react/CornersOut'
+import { HandIcon as Hand } from '@phosphor-icons/react/Hand'
+import { MinusIcon as Minus } from '@phosphor-icons/react/Minus'
+import { PlusIcon as Plus } from '@phosphor-icons/react/Plus'
+import { CursorIcon as Cursor } from '@phosphor-icons/react/Cursor'
+import { ScanIcon as Scan } from '@phosphor-icons/react/Scan'
+import { WaveformIcon as Waveform } from '@phosphor-icons/react/Waveform'
+import { XIcon as X } from '@phosphor-icons/react/X'
+import { useEffect, useRef, useState } from 'react'
+import type { PointerEvent as ReactPointerEvent } from 'react'
+import { clamp } from './model'
+import { canvasRenderer, gpuRenderer } from './renderer'
+import type { Renderer } from './renderer'
+import { layerOf, useStudio } from './store'
+import { playhead, useTransport } from './transport'
+import { IconButton } from './ui'
+
+export function CanvasView() {
+  const stage=useRef<HTMLDivElement>(null), canvas=useRef<HTMLCanvasElement>(null)
+  const renderer=useRef<Renderer|null>(null)
+  const [kind,setKind]=useState('WebGL 2'), [error,setError]=useState(''), [fullscreen,setFullscreen]=useState(false)
+  const [box,setBox]=useState({w:640,h:360}),[zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0}),[hand,setHand]=useState(false)
+  const drag=useRef<{x:number;y:number;px:number;py:number}|null>(null)
+  const width=useStudio(s=>s.project.width), height=useStudio(s=>s.project.height)
+  const transparent=useStudio(s=>s.project.transparent), name=useStudio(s=>layerOf(s.project).name)
+  const fit=()=>{setPan({x:0,y:0});setZoom(1)}
+  const changeZoom=(factor:number)=>setZoom(value=>clamp(value*factor,.25,4))
+
+  useEffect(()=>{
+    const el=stage.current!
+    const observer=new ResizeObserver(([entry])=>setBox({w:entry.contentRect.width,h:entry.contentRect.height}))
+    observer.observe(el)
+    const onWheel=(e:WheelEvent)=>{e.preventDefault();setZoom(z=>clamp(z*Math.exp(-e.deltaY*.0018),.25,4))}
+    const onFullscreen=()=>{setFullscreen(document.fullscreenElement===el);fit()}
+    el.addEventListener('wheel',onWheel,{passive:false})
+    document.addEventListener('fullscreenchange',onFullscreen)
+    return ()=>{observer.disconnect();el.removeEventListener('wheel',onWheel);document.removeEventListener('fullscreenchange',onFullscreen)}
+  },[])
+
+  useEffect(()=>{
+    const el=canvas.current!
+    const start=()=>{try{renderer.current=gpuRenderer(el)??canvasRenderer(el);setKind(renderer.current.kind);setError('')}catch(err){setError((err as Error).message)}}
+    start()
+    let frame=0,previous=-Infinity,lastRendered=-1
+    const draw=()=>{
+      const engine=renderer.current
+      if(!engine)return
+      try {engine.draw(useStudio.getState().project,playhead());lastRendered=playhead();setError('')}catch(err){setError((err as Error).message)}
+    }
+    const tick=(now:number)=>{
+      const state=useTransport.getState()
+      if(state.playing && now-previous>=1000/useStudio.getState().project.fps-2){draw();previous=now}
+      if(state.playing)frame=requestAnimationFrame(tick)
+    }
+    const size=new ResizeObserver(()=>{
+      const rect=el.getBoundingClientRect(), scale=Math.min(window.devicePixelRatio||1,1.5,1920/Math.max(1,rect.width,rect.height))
+      const w=Math.max(1,Math.round(rect.width*scale)),h=Math.max(1,Math.round(rect.height*scale))
+      if(el.width===w&&el.height===h)return
+      el.width=w;el.height=h;draw()
+    })
+    size.observe(el)
+    const unsub=useStudio.subscribe((s,p)=>{if(s.project!==p.project)draw()})
+    const transport=useTransport.subscribe((s,p)=>{
+      if(s.playing&&!p.playing){previous=-Infinity;frame=requestAnimationFrame(tick)}
+      if(!s.playing){cancelAnimationFrame(frame);if(lastRendered!==playhead())draw()}
+    })
+    const lost=(e:Event)=>{e.preventDefault();setError('图形上下文已断开，正在等待恢复…')}
+    const restore=()=>{start();draw()}
+    el.addEventListener('webglcontextlost',lost)
+    el.addEventListener('webglcontextrestored',restore)
+    draw()
+    return ()=>{cancelAnimationFrame(frame);size.disconnect();unsub();transport();el.removeEventListener('webglcontextlost',lost);el.removeEventListener('webglcontextrestored',restore);renderer.current?.dispose();renderer.current=null}
+  },[])
+
+  const ratio=width/height
+  const availableW=Math.max(60, box.w-(box.w>740?104:70)),availableH=Math.max(60,box.h-117)
+  const designW=Math.min(availableW,availableH*ratio),designH=designW/ratio
+  const startPan=(e:ReactPointerEvent<HTMLDivElement>)=>{
+    if(e.button!==1&&(!hand||e.button!==0))return
+    if((e.target as HTMLElement).closest('button'))return
+    e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current={x:e.clientX,y:e.clientY,px:pan.x,py:pan.y}
+  }
+  const movePan=(e:ReactPointerEvent<HTMLDivElement>)=>{
+    const d=drag.current
+    if(d)setPan({x:d.px+e.clientX-d.x,y:d.py+e.clientY-d.y})
+  }
+  const full=async()=>{
+    if(document.fullscreenElement){await document.exitFullscreen();return}
+    try{await stage.current?.requestFullscreen()}catch{setFullscreen(v=>!v)}
+  }
+
+  return <div ref={stage} className={`stage ${hand?'panning':''} ${fullscreen?'full':''}`} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={()=>{drag.current=null}} onPointerCancel={()=>{drag.current=null}}>
+    <div className="stage-top"><span><Scan size={15}/> 画布</span><span className="graphics-status"><i/>{kind==='WebGL 2'?'实时 GPU':'Canvas 2D'}</span></div>
+    <div className="artboard-center">
+      <div className={`artboard ${transparent?'checker':''}`} style={{width:designW*zoom,height:designH*zoom,transform:`translate(${pan.x}px,${pan.y}px)`}}>
+        <div className="artboard-name"><Waveform size={12}/>{name}</div>
+        <canvas ref={canvas} role="img" aria-label="程序音波实时预览"/>
+        <i className="corner nw"/><i className="corner ne"/><i className="corner sw"/><i className="corner se"/>
+      </div>
+    </div>
+    {error&&<div role="status" className="graphics-error">{error}</div>}
+    <div className="stage-bottom">
+      <div className="canvas-note"><span className="canvas-axis">＋</span><span>{width} × {height}</span></div>
+      <div className="toolgroup">
+        <IconButton label="指针工具" active={!hand} onClick={()=>setHand(false)}><Cursor size={15}/></IconButton>
+        <IconButton label="平移工具" active={hand} onClick={()=>setHand(true)}><Hand size={16}/></IconButton>
+        <span className="vline"/>
+        <IconButton label="缩小画布" onClick={()=>changeZoom(.8)}><Minus size={14}/></IconButton>
+        <button className="zoom-readout" title="重置缩放" onClick={fit}>{Math.round(zoom*100)}%</button>
+        <IconButton label="放大画布" onClick={()=>changeZoom(1.25)}><Plus size={14}/></IconButton>
+        <span className="vline"/>
+        <IconButton label="适应画布" onClick={fit}><CornersOut size={15}/></IconButton>
+        <IconButton label={fullscreen?'退出全屏':'全屏预览'} onClick={()=>void full()}>{fullscreen?<X size={15}/>:<ArrowsOut size={15}/>}</IconButton>
+      </div>
+    </div>
+  </div>
+}
