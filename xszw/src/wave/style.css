@@ -388,3 +388,51 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
   .transport>.vline { margin-inline:2px; }
 }
 }
+
+/* Shared top actions and canvas settings placement. */
+.wave-mode .wave-header{display:flex;justify-content:flex-start;height:72px;gap:24px}
+.wave-mode .studio-actions{flex:none;margin-left:auto;gap:12px}
+.wave-mode .studio-actions .button,.wave-mode .wave-export-dialog .button{min-height:40px;height:auto;padding:8px 12px;border-radius:8px;font-size:14px;line-height:20px;font-weight:600;gap:8px}
+.wave-mode .studio-actions .button.quiet,.wave-mode .wave-export-dialog .button.quiet{border:1px solid #414141;background:#272727;color:#d3d3d3}
+.wave-mode .studio-actions .button.primary,.wave-mode .wave-export-dialog .button.primary{border:0;background:var(--accent);color:#1b2512;padding:8px 16px}
+.wave-mode .wave-workspace-bar{position:relative;z-index:4;gap:12px;min-height:56px;padding:0 24px;background:#181818}
+.wave-mode .wave-project-tools{min-width:0;display:flex;align-items:center}
+.wave-mode .wave-project-tools .project-button{font-size:14px;line-height:20px;max-width:160px}
+.wave-mode .wave-workspace-bar .header-tools{gap:8px;flex:none}
+.wave-mode .wave-workspace-bar .top-control{height:36px;border-radius:8px;background:#272727;border-color:#414141;padding:8px 12px;font-size:12px;line-height:16px}
+.wave-mode .wave-workspace-bar .popover{max-height:calc(100dvh - 160px);overflow-y:auto}
+.wave-mode .layers{width:100%;flex:none;margin:24px 0 0;padding:24px 0 16px;gap:16px}
+.wave-mode .layers .pane-title{padding:0 8px;min-height:32px;font-size:14px;line-height:20px}
+.wave-mode .layers .pane-title small{font-size:12px;line-height:16px;color:var(--muted);padding:0}
+.wave-mode .layer-list{padding:0;gap:8px;min-height:40px;max-height:184px}
+.wave-mode .layer-row{min-height:40px;padding:4px 8px;border-radius:8px;background:#272727;border-color:#414141}
+.wave-mode .layer-row.selected{background:#272c20;border-color:#4b5736}
+.wave-mode .layer-pick{padding:4px 0;gap:8px;font-size:14px;line-height:20px}
+.wave-mode .layer-row .icon-button{height:28px;width:28px}
+.wave-mode .layer-settings{margin:0;gap:8px;grid-template-columns:minmax(0,1fr) 88px;font-size:12px;line-height:20px}
+.wave-mode .layer-settings>input,.wave-mode .layer-settings .select-wrap select{height:36px;width:100%;border:1px solid #414141;border-radius:8px;background:#272727;padding:8px;font-size:12px;line-height:20px}
+.wave-mode .layer-settings .select-wrap select{padding-right:24px}
+.wave-mode .layer-actions{padding:0;gap:8px}
+.wave-mode .layer-actions .icon-button{width:32px;height:32px;border-radius:8px}
+.wave-mode .wave-export-dialog{width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:24px;border-radius:16px;overflow:auto;background:#1f1f1f;box-shadow:0 24px 96px #0008}
+.wave-mode .wave-export-dialog header{padding:0 0 24px;border:0}
+.wave-mode .wave-export-dialog header>div>svg{display:none}
+.wave-mode .wave-export-dialog h2{font-size:20px;line-height:28px;font-weight:500}
+.wave-mode .wave-export-dialog fieldset{padding:0;gap:24px}
+.wave-mode .wave-export-dialog .field-label{display:block;margin-bottom:12px;font-size:12px;line-height:16px;color:var(--muted)}
+.wave-mode .wave-export-dialog .format-grid button{min-height:64px;font-size:14px;line-height:20px}
+.wave-mode .wave-export-dialog .size-inputs .number-box{width:88px;height:36px}
+.wave-mode .wave-export-dialog footer{padding:24px 0 0;border:0}
+.wave-mode .wave-export-dialog footer .primary{flex:1}
+.wave-mode .wave-export-dialog .export-note,.wave-mode .wave-export-dialog .form-error{margin:16px 0 0}
+.wave-mode .wave-saved .saved-list{padding:0}
+@media(max-width:760px){
+ .wave-mode .wave-header{height:64px;gap:12px;padding:0 16px}
+ .wave-mode .studio-actions{gap:8px}
+ .wave-mode .studio-actions .import-project{font-size:0;gap:0;min-width:36px;padding:8px}
+ .wave-mode .studio-actions .button.primary{font-size:12px;min-height:36px;padding:8px 12px}
+ .wave-mode .library,.wave-mode .inspector{top:64px}
+ .wave-mode .wave-workspace-bar{padding:0 12px;min-height:48px;gap:8px;flex-wrap:wrap;height:auto;padding-block:8px}
+ .wave-mode .wave-project-tools .project-button{max-width:120px}
+ .wave-mode .wave-workspace-bar .header-tools{gap:4px;flex-wrap:wrap}
+}

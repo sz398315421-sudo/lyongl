@@ -1,4 +1,4 @@
-import { BookmarkSimple, SquaresFour, Waveform } from '@phosphor-icons/react'
+import { BookmarkSimple, DownloadSimple, UploadSimple, SquaresFour, Waveform } from '@phosphor-icons/react'
 
 export type StudioView = 'effects' | 'wave' | 'saved'
 
@@ -12,7 +12,7 @@ export function StudioRail({ active, hasSaved, onSelect }: {
   active: StudioView; hasSaved?: boolean; onSelect: (view: StudioView) => void
 }) {
   const tools = [
-    { id: 'effects', name: '创作', description: '效果预设', Icon: SquaresFour },
+    { id: 'effects', name: '图像', description: '图像效果', Icon: SquaresFour },
     { id: 'wave', name: '音波', description: '程序音波', Icon: Waveform },
     { id: 'saved', name: '收藏', description: '我的收藏', Icon: BookmarkSimple },
   ] as const
@@ -24,4 +24,14 @@ export function StudioRail({ active, hasSaved, onSelect }: {
         {id === 'saved' && hasSaved && <i className="saved-dot"/>}
       </button>)}
   </div></nav>
+}
+
+export function StudioActions({ onSave, onExport, onImport, disabled = false }: {
+  onSave: () => void; onExport: () => void; onImport?: () => void; disabled?: boolean
+}) {
+  return <div className="header-right studio-actions">
+    {onImport && <button className="button quiet import-project" onClick={onImport}><UploadSimple size={17}/>导入 JSON</button>}
+    <button className="button quiet save-top" onClick={onSave} disabled={disabled}><BookmarkSimple size={17}/>收藏作品</button>
+    <button className="button primary" onClick={onExport} disabled={disabled}><DownloadSimple size={18}/>导出作品</button>
+  </div>
 }

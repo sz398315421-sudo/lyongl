@@ -1,7 +1,7 @@
-import { StudioBrand, StudioRail } from './StudioNavigation'
+import { StudioActions, StudioBrand, StudioRail } from './StudioNavigation'
 import type { StudioView } from './StudioNavigation'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
-import { SlidersHorizontal, TextAa, Waves, Drop, Lightning, UploadSimple, ArrowUpRight, DownloadSimple, BookmarkSimple, ArrowCounterClockwise, Shuffle, Play, Pause, Eye, CornersOut, Minus, Plus, Check, X, Info, Trash, CaretRight, CaretDown, ImageSquare, CheckCircle, Atom, Waveform } from '@phosphor-icons/react'
+import { SlidersHorizontal, TextAa, Waves, Drop, Lightning, UploadSimple, ArrowUpRight, DownloadSimple, BookmarkSimple, ArrowCounterClockwise, Shuffle, Play, Pause, Eye, CornersOut, Minus, Plus, Check, X, Info, Trash, CaretRight, CaretDown, ImageSquare, CheckCircle, Atom } from '@phosphor-icons/react'
 import { EFFECTS, DEFAULTS, PRESETS, designStore, type Params, type StylePreset, type SavedDesign } from './studio'
 import { makeRenderer, type SourceElement } from './renderer'
 import { randomizeAsciiParams } from '@/presets/ascii-presets'
@@ -279,7 +279,7 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
     <div className="app-shell">
       <header className="app-header">
         <StudioBrand/>
-        <div className="header-right"><button className="button quiet save-top" onClick={()=>void saveDesign()} disabled={!source || loading || exporting}><BookmarkSimple size={17}/>收藏作品</button><button className="button primary" onClick={()=>setModal('export')} disabled={!source || loading || exporting}><DownloadSimple size={18}/>导出作品<ArrowUpRight size={16}/></button></div>
+        <StudioActions onSave={()=>void saveDesign()} onExport={()=>setModal('export')} disabled={!source || loading || exporting}/>
       </header>
       <div className="studio-layout">
         <StudioRail active={panel === 'saved' ? 'saved' : 'effects'} hasSaved={saved.length > 0} onSelect={next => {
@@ -290,7 +290,7 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
         <aside className={`library ${showLibrary?'mobile-visible':''}`} aria-label={panel==='presets'?'效果预设':'我的收藏'}>
           <div className="library-heading"><h1>{panel==='presets'?'效果':'收藏'}{panel==='saved'&&<span>{saved.length}</span>}</h1><button className="icon-button mobile-close" aria-label="关闭素材面板" onClick={()=>setShowLibrary(false)}><X size={20}/></button></div>
           {panel==='presets' ? <>
-            <div className="effect-list">{EFFECTS.map(item=>{const Icon=icons[item.id];return <button key={item.id} className={`effect-button ${effect===item.id?'selected':''}`} onClick={()=>switchEffect(item.id)} aria-pressed={effect===item.id}><span className="effect-symbol"><Icon size={20}/></span><span>{item.name}</span>{effect===item.id&&<CaretRight size={13}/>}</button>})}<button className="effect-button" onClick={()=>onSelect('wave')}><span className="effect-symbol"><Waveform size={20}/></span><span>程序音波</span></button></div>
+            <div className="effect-list">{EFFECTS.map(item=>{const Icon=icons[item.id];return <button key={item.id} className={`effect-button ${effect===item.id?'selected':''}`} onClick={()=>switchEffect(item.id)} aria-pressed={effect===item.id}><span className="effect-symbol"><Icon size={20}/></span><span>{item.name}</span>{effect===item.id&&<CaretRight size={13}/>}</button>})}</div>
             <div className="library-section-heading"><h2>预设</h2></div>
             <div className="preset-grid">{PRESETS[effect].map(preset=><button key={preset.id} className={`preset-card ${selected===preset.id?'selected':''}`} onClick={()=>choosePreset(preset)} aria-pressed={selected===preset.id}><div className="preset-art"><Preview effect={effect} preset={preset}/>{selected===preset.id&&<span className="preset-check"><Check size={12} weight="bold"/></span>}</div><strong>{preset.name}</strong></button>)}</div>
           </> : <div className="saved-list">{saved.length ? saved.map(design=><article className="saved-card" key={design.id}><button onClick={()=>restore(design)}><img src={design.thumbnail} alt={design.name}/><strong>{design.name}</strong><span>{new Date(design.created).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></button><button className="icon-button delete-design" aria-label={`移除收藏 ${design.name}`} onClick={()=>void removeSaved(design.id)}><Trash size={17}/></button></article>) : <div className="empty-state"><BookmarkSimple size={36}/><h2>暂无收藏</h2><button className="button quiet" onClick={()=>setPanel('presets')}>开始创作<ArrowUpRight size={16}/></button></div>}</div>}
