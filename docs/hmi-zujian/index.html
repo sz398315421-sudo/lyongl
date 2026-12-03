@@ -3,32 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashnote</title>
+<title>Component Library</title>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/halden/Halden-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/halden/Halden-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="shell.css">
+<script src="shell.js"></script>
 <style>
-@font-face{font-family:"Halden";src:url("assets/fonts/halden/Halden-Regular.woff2") format("woff2");font-weight:300 400;font-style:normal;font-display:swap}
-@font-face{font-family:"Halden";src:url("assets/fonts/halden/Halden-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:"Halden";src:url("assets/fonts/halden/Halden-SemiBold.woff2") format("woff2");font-weight:600 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Halden Display";src:url("assets/fonts/halden/HaldenDisplay-Regular.woff2") format("woff2");font-weight:300 400;font-style:normal;font-display:swap}
-@font-face{font-family:"Halden Display";src:url("assets/fonts/halden/HaldenDisplay-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:"Halden Display";src:url("assets/fonts/halden/HaldenDisplay-SemiBold.woff2") format("woff2");font-weight:600 900;font-style:normal;font-display:swap}
-@font-face{font-family:"Halden Dark";src:url("assets/fonts/halden/HaldenDark-Regular.woff2") format("woff2");font-weight:300 400;font-style:normal;font-display:swap}
-@font-face{font-family:"Halden Dark";src:url("assets/fonts/halden/HaldenDark-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
-@font-face{font-family:"Halden Dark";src:url("assets/fonts/halden/HaldenDark-SemiBold.woff2") format("woff2");font-weight:600 900;font-style:normal;font-display:swap}
-
-/* Neutral only. Structure and proportion carry the page. No negative tracking. */
-:root,[data-theme=light]{
-  --bg:#f7f7f7;--stage:#f2f2f2;--panel:#fff;--ink:#0a0a0a;--t2:#5c5c5c;--t3:#78787c;--line:rgba(0,0,0,.075);--fill:#efefef;--fill2:rgba(29,29,31,.08);--lift:0 1px 2px rgba(0,0,0,.04),0 0 0 1px rgba(0,0,0,.06);--lift2:0 12px 32px -14px rgba(0,0,0,.16),0 0 0 1px rgba(0,0,0,.08);--accent:#0a7cff;--preview-shadow:0 1px 2px rgb(18 24 38 / .05),0 5px 14px -3px rgb(18 24 38 / .08),0 14px 28px -10px rgb(18 24 38 / .08);
-  --sbg:#f3f3f3;--ssf:#fff;--ssf2:#e6e6e6;--stx:#0a0a0a;--st2:#8a8a8a;--sln:#e8e8e8;--sac:#0a7cff;color-scheme:light}
-[data-theme=dark]{
-  --bg:#0b0b0c;--stage:#121214;--panel:#161618;--ink:#f5f5f5;--t2:#a1a1a6;--t3:#8a8a8e;--line:rgba(255,255,255,.055);--fill:#202023;--fill2:rgba(255,255,255,.09);--lift:0 0 0 1px rgba(255,255,255,.035);--lift2:0 10px 28px -12px rgba(0,0,0,.38),0 0 0 1px rgba(255,255,255,.06);--accent:#2b8fff;--preview-shadow:0 1px 2px rgb(0 0 0 / .16);
-  --sbg:#0b0b0c;--ssf:#19191b;--ssf2:#2a2a2d;--stx:#f5f5f5;--st2:#8a8a8e;--sln:#262629;--sac:#2b8fff;color-scheme:dark}
-:root{--cv0:#eaedef;--cv1:#dde5e9;--cv2:#cbd5da;--cv3:#f1f4f5;--cv-mid:rgba(255,255,255,.32);--grain:.42;--bad:#E5484D;--good:#30A46C;--font:"Halden",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--display:"Halden Display","Halden",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace;--out:cubic-bezier(.22,1,.36,1);--ease:cubic-bezier(.2,0,0,1);--io:cubic-bezier(.65,0,.35,1);--sp-rel:cubic-bezier(.22,1.12,.36,1)}
-:root[data-theme=dark]{--font:"Halden Dark","Halden",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+:root{--cv0:#eaedef;--cv1:#dde5e9;--cv2:#cbd5da;--cv3:#f1f4f5;--cv-mid:rgba(255,255,255,.32);--grain:.42;--bad:#E5484D;--good:#30A46C}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;font:400 15px/24px var(--font);font-feature-settings:"calt" 1;color:var(--ink);background:var(--bg);letter-spacing:normal;-webkit-font-smoothing:antialiased;transition:background-color .3s,color .3s}
@@ -80,7 +65,7 @@ header.sc{box-shadow:inset 0 -1px 0 var(--line)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 24px}
 @media(min-width:1760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .card{display:flex;flex-direction:column;gap:16px;transition:opacity .35s var(--ease);content-visibility:auto;contain-intrinsic-size:auto 240px}
-.thumb{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--panel);box-shadow:var(--lift);contain:layout style paint}
+.thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:var(--panel);box-shadow:var(--lift);contain:layout style paint}
 .thumb .scr{position:absolute;left:10%;right:10%;top:50%;transform:translateY(-50%);border-radius:8px;overflow:hidden;transition:transform .6s var(--out)}
 .card:hover .thumb .scr{transform:translateY(-50%) scale(1.02)}
 .thumb .after{position:absolute;inset:0;clip-path:inset(0 100% 0 0)}
@@ -261,10 +246,7 @@ footer{margin-top:160px;padding:20px 0 48px;display:flex;justify-content:space-b
 .tray .ft{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 8px}
 .tray .ft .copy{height:28px;padding:0 12px;border-radius:8px;background:var(--panel);box-shadow:0 0 0 1px var(--line);align-items:center}
 /* home: full-bleed shell so sidebar stays anchored to the left edge on wide/fullscreen displays */
-.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh;width:100%}
-.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:40px 24px 32px 28px}
-.side .brand{display:block;padding:0 12px;font-size:16px;line-height:20px;font-weight:600;letter-spacing:-.015em}
-.nav{margin-top:36px;display:flex;flex-direction:column;gap:2px}
+.nav{margin-top:4px;display:flex;flex-direction:column;gap:2px}
 .nav button{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;border-radius:6px;font-size:14px;color:var(--t2);text-align:left;transition:background-color .2s var(--ease),color .2s}
 .nav button:hover{color:var(--ink)}
 .nav{position:relative}
@@ -288,7 +270,6 @@ footer{margin-top:160px;padding:20px 0 48px;display:flex;justify-content:space-b
 .foot .by .mxlbl .mxn{font:400 12px/16px var(--font);font-variant-numeric:tabular-nums;color:var(--t3);margin-right:6px}
 .foot .by strong{font-weight:500;color:var(--t2)}
 .foot .by a{flex:none;color:var(--t3);transition:color .15s}.foot .by a:hover{color:var(--ink)}
-.mainc{position:relative;padding:96px 48px 128px 24px;min-width:0}
 /* Colour off (default): the page is black, white and grey like a sketchbook; covers go neutral and the components' accent turns to ink (inverse in dark). Colour on brings back the context palettes and the library blue. */
 :root:not([data-color=on]) [data-ctx]{--cv0:#ebebeb;--cv1:#f7f7f7;--cv2:#d4d4d4;--cv3:#f2f2f2}
 :root[data-theme=dark]:not([data-color=on]) [data-ctx]{--cv0:#0b0b0b;--cv1:#191919;--cv2:#1f1f1f;--cv3:#101010}
@@ -303,9 +284,6 @@ footer{margin-top:160px;padding:20px 0 48px;display:flex;justify-content:space-b
 .tgl2{position:absolute;top:32px;right:90px;width:34px;height:34px;border-radius:50%;background:none;color:var(--t2);display:grid;place-items:center}.tgl2:hover{color:var(--ink)}
 .tgl2 .dot{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
 :root[data-color=on] .tgl2 .dot{box-shadow:none;background:conic-gradient(#007aff,#30a46c,#ffb340,#e5484d,#8e7cf0,#007aff)}
-.tgl{position:absolute;top:32px;right:48px;width:34px;height:34px;border-radius:50%;background:none;color:var(--t2)}.tgl:hover{color:var(--ink)}
-.tgl svg{transition:transform .46s var(--sp-rel)}
-[data-theme=dark] .tgl svg{transform:rotate(180deg)}
 .mh{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:32px}
 .mh h1{font-family:var(--display);font-size:28px;line-height:36px;font-weight:600}
 .mh p{margin:4px 0 0;font-size:15px;line-height:24px;color:var(--t2)}
@@ -934,7 +912,7 @@ body.lock{overflow:hidden}
 @keyframes theme-reveal{from{--theme-reveal-progress:0px;opacity:.5}to{--theme-reveal-progress:var(--theme-reveal-radius);opacity:1}}
 
 @media(max-width:860px){.grid{grid-template-columns:1fr 1fr;gap:40px 16px}}
-@media(max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.side{min-width:0;position:sticky;top:0;z-index:20;height:auto;padding:18px 16px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 -1px 0 var(--line)}.side .brand{padding:0 4px;line-height:34px}.nav{margin:10px -16px 0;padding:2px 40px 14px 16px;flex-direction:row;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 44px),transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 44px),transparent 100%)}.nav::-webkit-scrollbar{display:none}.nav button{flex:none;gap:6px;height:32px}.navind{display:none}.nav button.on{background:var(--panel);box-shadow:0 0 0 1px rgba(29,29,31,.085),0 1px 2px rgba(0,0,0,.06),0 2px 5px rgba(0,0,0,.04)}.nav small.z{display:none}.foot{display:none}.mainc{margin:0;border-radius:0;background:transparent;box-shadow:none;padding:24px 16px 96px}.tgl{position:fixed;top:18px;right:14px;z-index:21}.mh{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:24px}.mh h1{font-size:24px;line-height:32px}}
+@media(max-width:860px){.nav{margin:10px -16px 0;padding:2px 40px 14px 16px;flex-direction:row;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 44px),transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 calc(100% - 44px),transparent 100%)}.nav::-webkit-scrollbar{display:none}.nav button{flex:none;gap:6px;height:32px}.navind{display:none}.nav button.on{background:var(--panel);box-shadow:0 0 0 1px rgba(29,29,31,.085),0 1px 2px rgba(0,0,0,.06),0 2px 5px rgba(0,0,0,.04)}.nav small.z{display:none}.foot{display:none}.mh{flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:24px}.mh h1{font-size:24px;line-height:32px}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}}
 /* Tactile Apple press-down + DriveScene spring deformation + Dashline radial icon reveal + pointer-origin luminance bloom */
 .cbtn.hi{transition:background-color .22s,transform .38s var(--sp-rel),box-shadow .22s}
@@ -3157,12 +3135,12 @@ function viewHome(){
   const count=c=>c==='All'?PUBLISHED:PUBLISHED_ENTRIES.filter(e=>e.cat===c).length;
   return `
   <div class="shell">
+    <header class="site-header">${DashnoteShell.navigation('components')}<div class="site-tools">${DashnoteShell.themeButton()}</div></header>
     <aside class="side">
-      <a class="brand" href="./">Dashnote</a>
       <nav class="nav" id="nav"><span class="navind" id="navind"></span>${['All',...CHAPTERS].map((c,k)=>`<button class="${k?'':'on'}" data-c="${c}"><span>${CHAPTER_LABELS[c]}</span><small class="${count(c)?'':'z'}">${count(c)}</small></button>`).join('')}${SOON.map(c=>`<button class="soon" disabled><span>${c}</span><small>即将推出</small></button>`).join('')}</nav>
       <div class="foot"><div class="mx" id="mx" aria-label="已发布 ${PUBLISHED} / ${TOTAL} 个组件">${Array.from({length:TOTAL},(_,i)=>{const pe=PUBLISHED_ENTRIES[i];if(pe){const nm=(CMP[pe.s]&&CMP[pe.s].name)||pe.title;return `<a href="?${pad(pe.n)}" data-n="${pe.n}" data-nm="${nm}" aria-label="${pad(pe.n)} ${nm}"></a>`}return `<i${i===PUBLISHED?' class="next"':''}></i>`}).join('')}</div><div class="by"><span class="mxlbl" id="mxlbl"><strong>${PUBLISHED}</strong> / ${TOTAL}</span><a href="https://github.com/Paxton0209/dashnote" target="_blank" rel="noopener">GitHub</a></div></div>
     </aside>
-    <main class="mainc"><button class="ib press tgl" id="theme" aria-label="切换日间／夜间主题"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor"/></svg></button><div class="grid" id="grid">${gridFor('All')}</div></main>
+    <main class="mainc"><div class="grid" id="grid">${gridFor('All')}</div></main>
   </div>`}
 function gridFor(c){
   /* Index order is curated for rhythm, not number: no two voice pills, lists or tile grids side by side or stacked. Anything not listed follows, newest first. */
@@ -3170,7 +3148,7 @@ function gridFor(c){
   const mixed=[...MIX.map(n=>PUBLISHED_ENTRIES.find(e=>e.n===n)).filter(Boolean),...PUBLISHED_ENTRIES.filter(e=>!MIX.includes(e.n)).reverse()];
   const list=c==='All'?[...mixed,...ENTRIES.slice(DATA.length,DATA.length+3)]:PUBLISHED_ENTRIES.filter(e=>e.cat===c);
   return list.map((e,i)=>{const soon=!e.s,C=!soon&&CMP[e.s]&&CMP[e.s].cover?CMP[e.s]:null;
-    return `<a class="card ${soon?'soon':''}${C?' hc':''}" data-n="${e.n}" href="?${pad(e.n)}" style="--d:${Math.floor(i/3)*90}ms"><div class="thumb${C?' cov':''}" data-ctx="${ctxOf(e.n)}">${C?cmpCover(e.s):''}</div>
+    return `<a class="card ${soon?'soon':''}${C?' hc':''}" data-n="${e.n}" href="?${pad(e.n)}" style="--d:${Math.floor(i/3)*90}ms"><div class="thumb dn-cover${C?' cov':''}" data-ctx="${ctxOf(e.n)}">${C?cmpCover(e.s):''}</div>
     <div class="meta">${C?`<span class="ttl">${C.name}</span>`:`<span class="ttl">${soon?'即将推出':e.title}</span>`}<b class="num">${pad(e.n)}</b></div></a>`}).join('')}
 
 const ro=new ResizeObserver(es=>es.forEach(x=>x.target.style.setProperty('--k',x.contentRect.width/+x.target.dataset.w)));

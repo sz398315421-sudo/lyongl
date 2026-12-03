@@ -1,0 +1,30 @@
+.shell{--site-header-height:58px;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh;width:100%}
+.shell > .site-header{position:sticky;z-index:24;top:0;grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px;height:var(--site-header-height);padding:0 48px 0 28px;background:color-mix(in srgb,var(--bg) 92%,transparent);box-shadow:inset 0 -1px 0 var(--line);backdrop-filter:blur(14px)}
+.module-menu{display:flex;align-items:center;gap:4px;min-width:0}
+.module-menu a{display:flex;align-items:center;min-height:34px;padding:2px 12px;border-radius:6px;color:var(--t2);font:500 16px/24px var(--font);letter-spacing:-.01em;white-space:nowrap}
+.module-menu a:hover{background:var(--fill);color:var(--ink)}
+.module-menu a[aria-current="page"]{color:var(--ink);background:var(--fill);font-weight:600}
+.site-tools{display:flex;align-items:center;gap:8px}
+.shell > .side{position:sticky;top:var(--site-header-height);min-width:0;height:calc(100vh - var(--site-header-height));display:flex;flex-direction:column;padding:24px 24px 32px 28px}
+.shell > .mainc{position:relative;min-width:0;padding:24px 48px 128px 24px}
+.shell .tgl{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:none;color:var(--t2)}
+.shell .tgl:hover{color:var(--ink);background:var(--fill)}
+.shell .tgl svg{transition:transform .46s var(--sp-rel)}
+[data-theme="dark"] .shell .tgl svg{transform:rotate(180deg)}
+.dn-cover{border-radius:10px;background:linear-gradient(145deg,#eeeef0,#e5e5e8);box-shadow:inset 0 0 0 1px var(--line)}
+[data-theme="dark"] .dn-cover{background:linear-gradient(180deg,#1b1b1e,#141416 58%,#101012)}
+@media(max-width:860px){
+  .shell{--site-header-height:54px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr}
+  .shell > .site-header{padding-inline:16px}
+  .shell > .side{z-index:20;height:auto;padding:10px 16px 0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);box-shadow:inset 0 -1px 0 var(--line)}
+  .module-menu a{min-height:30px;padding:0 8px;font-size:15px}
+  .shell > .mainc{padding:24px 16px 96px}
+}
+@media(max-width:640px){
+  .shell > .site-header{gap:4px;padding-inline:8px}
+  .module-menu{gap:2px}
+  .module-menu a{padding:0 5px;font-size:13px}
+  .site-tools{gap:4px}
+  .shell .tgl{width:28px;height:28px}
+}
+@media(prefers-reduced-motion:reduce){.shell .tgl svg{transition:none}}
