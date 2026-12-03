@@ -1,5 +1,6 @@
+import { analogousPalette } from './palette'
 import { localName } from './labels'
-import { baseCurves, baseParams, blends, clamp, controls, hexValid, id, normalizeNumber } from './model'
+import { baseCurves, baseParams, blends, clamp, colorModes, controls, hexValid, id, normalizeNumber } from './model'
 import type { CurveId, Layer, Numeric, Params, Point, Project, Stop } from './model'
 
 const isObject = (value:unknown): value is Record<string,unknown> => typeof value==='object' && value!==null && !Array.isArray(value)
@@ -9,7 +10,7 @@ const text = (value:unknown, fallback:string) => typeof value==='string' && valu
 const options = {
   wave:['Sine','Cosine','Multi sine','Gaussian','Exponential decay','Noise','FBM','Custom Bézier'],
   lineMode:['Straight','Arc','Dash','Dot','Particle'], layout:['Fit width','Fixed spacing'],
-  mapping:['Horizontal','Vertical','Radial','Height','Brightness'], colorMode:['Solid','Two colors','Multi stop'],
+  mapping:['Horizontal','Vertical','Radial','Height','Brightness'], colorMode:colorModes,
   animation:['Static','Breathing','Flow','Traveling wave','Organic motion','Pulse','Reveal','Converge','Dissolve'],
   direction:['Forward','Reverse'], easing:['Linear','Smooth','Ease in / out'],
 } as const
@@ -28,6 +29,9 @@ export function readParams(data:unknown):Params {
   const stops:Stop[] = Array.isArray(data.stops) ? data.stops.slice(0,8).flatMap(stop=>
     isObject(stop)&&hexValid(stop.color) ? [{color:stop.color,position:clamp(finite(stop.position,0)),alpha:clamp(finite(stop.alpha,1))}] : []) : []
   if(stops.length>=2)p.stops=stops.sort((a,b)=>a.position-b.position)
+  if(hexValid(data.paletteMain))p.paletteMain=data.paletteMain
+  // Earlier analogous palettes were derived during rendering and only stored the main color.
+  if(p.colorMode==='Analogous'&&!p.paletteMain)Object.assign(p,analogousPalette(p.bodyColor))
   p.symmetric=data.symmetric===true
   p.seed=Math.round(clamp(finite(data.seed,p.seed),0,2147483647))
   return p

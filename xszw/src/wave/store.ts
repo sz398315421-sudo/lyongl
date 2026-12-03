@@ -1,3 +1,4 @@
+import { analogousPalette } from './palette'
 import { create } from 'zustand'
 import { baseParams, controls, hash, id, normalizeNumber, sets } from './model'
 import type { Family, Layer, Numeric, Params, Project } from './model'
@@ -25,6 +26,7 @@ type Studio = {
   project:Project; past:Project[]; future:Project[]; gesture:Project|null; custom:Preset[]; locks:(keyof Params)[];
   saveError:boolean; update:(fn:(p:Project)=>Project)=>void; begin:()=>void; end:()=>void; undo:()=>void; redo:()=>void;
   patchLayer:(fn:(layer:Layer)=>Layer,ignoreLock?:boolean)=>void; param:<K extends keyof Params>(key:K,value:Params[K])=>void;
+  generatePalette:(main:string)=>void;
   select:(id:string)=>void; applyPreset:(preset:Preset)=>void; savePreset:(name:string)=>void; removePreset:(id:string)=>void;
   add:(copy?:boolean)=>void; remove:()=>void; reorder:(target:number)=>void;
   lock:(key:keyof Params)=>void; randomize:(family:Family|'All',seed:number)=>void;
@@ -50,7 +52,17 @@ export const useStudio=create<Studio>((set,get)=>({
     })
   },
   param(key,value){
-    get().patchLayer(layer=>Object.is(layer.params[key],value)?layer:{...layer,params:{...layer.params,[key]:value}})
+    get().patchLayer(layer=>{
+      const current=layer.params
+      if(Object.is(current[key],value))return layer
+      const params={...current,[key]:value}
+      if(key==='colorMode'&&value==='Analogous'&&!current.paletteMain)Object.assign(params,analogousPalette(current.bodyColor))
+      return {...layer,params}
+    })
+  },
+  generatePalette(main){
+    const colors=analogousPalette(main)
+    get().patchLayer(layer=>({...layer,params:{...layer.params,...colors}}))
   },
   select(selected){set(s=>{
     const layer=s.project.layers.find(item=>item.id===selected)

@@ -337,7 +337,6 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
             </>}
             <button className="save-panel button quiet" onClick={()=>void saveDesign()} disabled={!source||loading||exporting}><BookmarkSimple size={17}/>收藏当前作品</button>
           </div>
-          <div className="properties-footer"><span className="version-text">版本 0.1</span></div>
         </aside>
       </div>
     </div>

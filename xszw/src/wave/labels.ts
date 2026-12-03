@@ -7,7 +7,7 @@ const optionNames: Record<string, string> = {
   Straight: '直线', Arc: '弧线', Dash: '虚线', Dot: '点阵', Particle: '粒子',
   'Fit width': '固定总宽', 'Fixed spacing': '固定间距',
   Horizontal: '水平渐变', Vertical: '垂直渐变', Radial: '径向渐变', Height: '按高度', Brightness: '按亮度',
-  Solid: '纯色', 'Two colors': '双色渐变', 'Multi stop': '多色渐变',
+  Solid: '纯色', 'Two colors': '双色渐变', 'Multi stop': '多色渐变', Analogous: '近似色配色',
   Normal: '正常', Add: '相加', Screen: '滤色', Multiply: '正片叠底',
   Static: '静态', Breathing: '呼吸', Flow: '横向流动', 'Traveling wave': '波峰移动',
   'Organic motion': '随机律动', Pulse: '能量脉冲', Reveal: '逐渐展开',

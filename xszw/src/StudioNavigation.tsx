@@ -3,8 +3,8 @@ import { BookmarkSimple, SquaresFour, Waveform } from '@phosphor-icons/react'
 export type StudioView = 'effects' | 'wave' | 'saved'
 
 export function StudioBrand() {
-  return <div className="brand" aria-label="像素造物">
-    <span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><span>像素造物</span>
+  return <div className="brand" aria-label="像素造物 v0.2">
+    <span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><span>像素造物</span><span className="brand-version">v0.2</span>
   </div>
 }
 

@@ -1,3 +1,4 @@
+import { normalizePaletteHex } from './palette'
 import { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from '@phosphor-icons/react/ArrowCounterClockwise'
 import { X } from '@phosphor-icons/react/X'
 import { optionLabel } from './labels'
@@ -12,7 +13,7 @@ import { SparkleIcon as Sparkle } from '@phosphor-icons/react/Sparkle'
 import { TimerIcon as Timer } from '@phosphor-icons/react/Timer'
 import { WaveformIcon as Waveform } from '@phosphor-icons/react/Waveform'
 import { isValidElement, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { baseCurves, baseParams, clamp, colorModes, easings, functions, hexValid, mappings, modes, motions, rgb, sets } from './model'
 import type { Family, Params, Stop } from './model'
 import { presets } from './presets'
@@ -29,16 +30,26 @@ function Group({name,icon,children,initial=false}:{name:string;icon:ReactNode;ch
 function Field({label,param,children}:{label:string;param?:keyof Params;children:ReactNode}){
   return <div className={`field-row ${isValidElement(children)&&children.type===Select?'has-select':''}`}><span>{label}{param&&<RandomLock param={param} label={label}/>}</span>{children}</div>
 }
-function ColorValue({value,onChange,label,disabled}:{value:string;onChange:(v:string)=>void;label:string;disabled:boolean}){
+function ColorValue({value,onChange,label,disabled,allowShortHex=false}:{value:string;onChange:(v:string)=>void;label:string;disabled:boolean;allowShortHex?:boolean}){
   return <div className="color-value"><input type="color" value={value} aria-label={label} disabled={disabled} onPointerDown={()=>useStudio.getState().begin()}
     onInput={e=>onChange(e.currentTarget.value)} onChange={e=>{onChange(e.target.value);useStudio.getState().end()}} onBlur={()=>useStudio.getState().end()}/>
-  <input key={value} aria-label={label+'十六进制值'} defaultValue={value} disabled={disabled} maxLength={7}
-    onBlur={e=>{const hex=e.target.value.trim();if(hexValid(hex))onChange(hex);else e.target.value=value}}
+  <input key={value} aria-label={label+'十六进制值'} defaultValue={value} disabled={disabled} maxLength={allowShortHex?9:7}
+    onBlur={e=>{
+      const input=e.target.value.trim()
+      const hex=allowShortHex?normalizePaletteHex(input):hexValid(input)?input:undefined
+      if(hex)onChange(hex)
+      e.target.value=hex??value
+    }}
     onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}}/></div>
 }
+const colorRoles = [
+  ['coreColor','核心高亮色'], ['bodyColor','主体色'], ['edgeColor','边缘色'], ['haloColor','光晕色'],
+] as const
+
 function Gradients({p,locked}:{p:Params;locked:boolean}){
   const store=useStudio.getState(), [selection,setSelection]=useState(0)
   const index=Math.min(p.stops.length-1,selection), stop=p.stops[index]
+  const main=p.paletteMain??p.bodyColor
   const stops=p.stops.toSorted((a,b)=>a.position-b.position)
   const change=(patch:Partial<Stop>)=>store.param('stops',p.stops.map((item,i)=>i===index?{...item,...patch}:item))
   const add=(position:number)=>{
@@ -50,11 +61,21 @@ function Gradients({p,locked}:{p:Params;locked:boolean}){
   const channels=rgb(stop.color).map(v=>Math.round(v*255))
   return <>
     <Field label="配色模式" param="colorMode"><Select value={p.colorMode} items={colorModes} onChange={v=>store.param('colorMode',v)} label="配色模式" disabled={locked}/></Field>
+    {p.colorMode==='Analogous'&&<div className="analogous-palette">
+      <Field label="主色"><ColorValue value={main} onChange={color=>{
+        if(color===main.toLowerCase())return
+        store.generatePalette(color)
+        setSelection(2)
+      }} label="主色" disabled={locked} allowShortHex/></Field>
+      <p className="palette-hint">输入主色后按回车生成配色，再用下方设置微调。</p>
+      <button type="button" className="secondary palette-regenerate" disabled={locked}
+        onClick={()=>{store.generatePalette(main);setSelection(2)}}>用主色重新生成</button>
+    </div>}
     <Field label="颜色映射" param="mapping"><Select value={p.mapping} items={mappings} onChange={v=>store.param('mapping',v)} label="颜色映射" disabled={locked}/></Field>
     {p.colorMode!=='Solid'&&<>
       <Field label="渐变色标" param="stops"><div className="mini-actions"><button disabled={locked||p.stops.length>=8} onClick={()=>add(.5)} title="添加色标">+</button>
         <button disabled={locked||p.stops.length<=2} onClick={()=>{store.param('stops',p.stops.filter((_,i)=>i!==index));setSelection(Math.max(0,index-1))}} title="删除选中色标">−</button></div></Field>
-      <div className="gradient-track" style={{backgroundImage:gradient}} onDoubleClick={e=>{const rect=e.currentTarget.getBoundingClientRect();add(clamp((e.clientX-rect.left)/rect.width))}}>
+      <div className="gradient-track" style={{'--gradient':gradient} as CSSProperties} onDoubleClick={e=>{const rect=e.currentTarget.getBoundingClientRect();add(clamp((e.clientX-rect.left)/rect.width))}}>
         {p.stops.map((s,i)=><button key={i} type="button" className={index===i?'selected':''} style={{left:`${s.position*100}%`,background:s.color}} aria-label={`色标 ${i+1}`} disabled={locked}
           onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);store.begin();setSelection(i)}}
           onPointerMove={e=>{
@@ -71,8 +92,8 @@ function Gradients({p,locked}:{p:Params;locked:boolean}){
       <Field label="色标不透明度"><NumberBox label="色标不透明度" value={stop.alpha*100} min={0} max={100} unit="%" disabled={locked} onChange={alpha=>change({alpha:alpha/100})}/></Field>
       <Field label="色标位置"><NumberBox label="色标位置" value={stop.position*100} min={0} max={100} unit="%" disabled={locked} onChange={position=>change({position:position/100})}/></Field>
     </>}
-    {(['coreColor','bodyColor','edgeColor','haloColor'] as const).map((key,i)=><Field key={key} label={['核心高亮色','主体色','边缘色','光晕色'][i]} param={key}>
-      <ColorValue value={p[key]} onChange={v=>store.param(key,v)} label={['核心高亮色','主体色','边缘色','光晕色'][i]} disabled={locked}/>
+    {colorRoles.map(([key,label])=><Field key={key} label={label} param={key}>
+      <ColorValue value={p[key]} onChange={v=>store.param(key,v)} label={label} disabled={locked}/>
     </Field>)}
   </>
 }

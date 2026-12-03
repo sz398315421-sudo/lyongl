@@ -48,14 +48,14 @@ export const modes = ['Straight', 'Arc', 'Dash', 'Dot', 'Particle'] as const
 export const motions = ['Static', 'Breathing', 'Flow', 'Traveling wave', 'Organic motion', 'Pulse', 'Reveal', 'Converge', 'Dissolve'] as const
 export const blends = ['Normal', 'Add', 'Screen', 'Multiply'] as const
 export const mappings = ['Horizontal', 'Vertical', 'Radial', 'Height', 'Brightness'] as const
-export const colorModes = ['Solid', 'Two colors', 'Multi stop'] as const
+export const colorModes = ['Solid', 'Two colors', 'Multi stop', 'Analogous'] as const
 export const easings = ['Linear', 'Smooth', 'Ease in / out'] as const
 
 export type Stop = { position: number; color: string; alpha: number }
 export type Params = Record<Numeric, number> & {
   seed: number; wave: typeof functions[number]; lineMode: typeof modes[number]; layout: 'Fit width' | 'Fixed spacing';
   symmetric: boolean; mapping: typeof mappings[number]; colorMode: typeof colorModes[number]; stops: Stop[];
-  coreColor: string; bodyColor: string; edgeColor: string; haloColor: string;
+  coreColor: string; bodyColor: string; edgeColor: string; haloColor: string; paletteMain?: string;
   animation: typeof motions[number]; direction: 'Forward' | 'Reverse'; easing: typeof easings[number]
 }
 export type Keyframe = { time: number; parameter: Numeric; value: number }
