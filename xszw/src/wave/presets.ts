@@ -47,7 +47,7 @@ export const waveformPresets = [
 
 // Keep archived defaults addressable for reset and old project or preset imports.
 export const presetCatalog = [...waveformPresets, ...fieldPresets]
-const archivedPresetIds=new Set(['blue-reactor','crimson-field','aurora','solar','golden-ribbon','violet-silk','deep-blue','warm-sunrise','ice-prism'])
+const archivedPresetIds=new Set(['blue-reactor','crimson-field','aurora','solar','golden-ribbon','violet-silk','deep-blue','warm-sunrise','ice-prism','breath','particle'])
 export const presets = presetCatalog.filter(preset=>!archivedPresetIds.has(preset.id))
 
 export function makeLayer(source = presets[1]): Layer {

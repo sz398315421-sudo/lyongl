@@ -70,7 +70,10 @@ function ExportDialog({project,onClose,onDone}:{project:Project;onClose:()=>void
       {settings.format==='SVG'&&project.layers.some(layer=>layer.visible&&layer.params.field)&&<p className="export-note">SVG 中的光场图层使用带透明通道的嵌入式图像，普通音波继续保留路径。</p>}
       {motion&&<p className="export-note">一个项目循环按导出时长逐帧采样，视频编码能力取决于当前浏览器。</p>}
       {error&&<p className="form-error" role="alert">{error}</p>}
-      {busy&&<div className="export-progress"><progress value={progress} max="1"/><span>{Math.round(progress*100)}%</span></div>}
+      {busy&&<div className="wave-export-progress">
+        <progress aria-label="导出进度" value={motion?progress:undefined} max="1"/>
+        {motion&&<span aria-hidden="true">{Math.round(progress*100)}%</span>}
+      </div>}
       <footer>
         <button type="button" className="button quiet" onClick={()=>busy?ctrl.current?.abort():onClose()}>{busy?'取消导出':'取消'}</button>
         <button type="submit" className="button primary" disabled={busy}><ArrowLineDown size={18}/>{busy?'正在导出…':'导出 '+(settings.format==='PNG Sequence'?'PNG 序列':settings.format)+' 作品'}</button>
@@ -129,13 +132,11 @@ function CanvasBar(){
   </div>
 }
 export default function WaveStudio({onSelect,initialSaved=false}:{onSelect:(view:StudioView)=>void;initialSaved?:boolean}){
-  const [exporting,setExporting]=useState(false),[message,setMessage]=useState(''),[tab,setTab]=useState<'curves'|'timeline'>('curves')
-  const [collapsed,setCollapsed]=useState(false)
+  const [exporting,setExporting]=useState(false),[message,setMessage]=useState('')
   const [showSaved,setShowSaved]=useState(initialSaved)
   const [saved,setSaved]=useState<SavedWave[]>([])
   const [mobilePanel,setMobilePanel]=useState<"library"|"inspector"|null>(initialSaved?'library':null)
   const previewCanvas=useRef<HTMLCanvasElement>(null)
-  const curveEditor=useRef<HTMLElement>(null)
   const collectionVersion=useRef(0)
   useEffect(()=>{
     const version=collectionVersion.current
@@ -143,13 +144,6 @@ export default function WaveStudio({onSelect,initialSaved=false}:{onSelect:(view
     void waveCollections().then(items=>{if(active&&collectionVersion.current===version)setSaved(items)}).catch(()=>{})
     return ()=>{active=false;collectionVersion.current++}
   },[])
-  const showCurves=()=>{
-    setTab('curves');setCollapsed(false);setMobilePanel(null)
-    requestAnimationFrame(()=>{
-      const graph=curveEditor.current?.querySelector<SVGSVGElement>('.curve-graph')
-      if(graph){graph.focus({preventScroll:true});graph.scrollIntoView({block:'nearest'})}
-    })
-  }
   const collect=async()=>{
     const source=previewCanvas.current
     if(!source?.width||!source.height||source.dataset.rendered!=='true'){notify('请等待音波画布完成渲染后再收藏。');return}
@@ -208,9 +202,9 @@ export default function WaveStudio({onSelect,initialSaved=false}:{onSelect:(view
         </div>
         <CanvasBar/>
         <CanvasView canvas={previewCanvas}/>
-        <Editor editorRef={curveEditor} tab={tab} setTab={setTab} collapsed={collapsed} setCollapsed={setCollapsed}/>
+        <Editor/>
       </section>
-      <Inspector onClose={()=>setMobilePanel(null)} showCurves={showCurves}/>
+      <Inspector onClose={()=>setMobilePanel(null)}/>
       </main>
     </div>
     <footer className="app-footer"><span><Waveform size={13}/> {activeField?fieldNames[activeField]:`${lines} 条线`} <i/> {layerCount} 个图层</span><span>{fps} 帧/秒 <i/> 本地工作台</span></footer>

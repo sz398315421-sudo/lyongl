@@ -6,11 +6,11 @@ import { X } from '@phosphor-icons/react/X'
 import { optionLabel } from './labels'
 import { CaretDownIcon as CaretDown } from '@phosphor-icons/react/CaretDown'
 import { CubeIcon as Cube } from '@phosphor-icons/react/Cube'
-import { DiceFiveIcon as DiceFive } from '@phosphor-icons/react/DiceFive'
 import { GitBranchIcon as GitBranch } from '@phosphor-icons/react/GitBranch'
 import { LineSegmentsIcon as LineSegments } from '@phosphor-icons/react/LineSegments'
 import { LockKeyIcon as LockKey } from '@phosphor-icons/react/LockKey'
 import { PaletteIcon as Palette } from '@phosphor-icons/react/Palette'
+import { ShuffleIcon as Shuffle } from '@phosphor-icons/react/Shuffle'
 import { SparkleIcon as Sparkle } from '@phosphor-icons/react/Sparkle'
 import { TimerIcon as Timer } from '@phosphor-icons/react/Timer'
 import { WaveformIcon as Waveform } from '@phosphor-icons/react/Waveform'
@@ -20,7 +20,7 @@ import { baseCurves, baseParams, clamp, colorModes, easings, functions, hexValid
 import type { Family, Params, Stop } from './model'
 import { presetCatalog, presets } from './presets'
 import { layerOf, useStudio } from './store'
-import { IconButton, NumberBox, ParameterSlider, Popover, RandomLock, Select, Slider } from './ui'
+import { IconButton, NumberBox, ParameterSlider, RandomLock, Select, Slider } from './ui'
 
 function Group({name,icon,children,initial=false}:{name:string;icon:ReactNode;children:ReactNode;initial?:boolean}){
   const [open,setOpen]=useState(initial)
@@ -151,11 +151,11 @@ function AmbientLights({field,p,locked}:{field:FieldSettings;p:Params;locked:boo
 }
 
 const randomGroups=['All','Geometry','Line','Color','Glow','Distortion','Animation'] as const
-export function Inspector({showCurves,onClose}:{showCurves:()=>void;onClose:()=>void}){
+export function Inspector({onClose}:{onClose:()=>void}){
   const layer=useStudio(s=>layerOf(s.project)), preset=layer.preset
   const custom=useStudio(s=>s.custom)
   const canvasWidth=useStudio(s=>s.project.width), canvasHeight=useStudio(s=>s.project.height)
-  const [family,setFamily]=useState<Family|'All'>('All'),[seed,setSeed]=useState(42)
+  const [family,setFamily]=useState<Family|'All'>('All'),[fixedSeed,setFixedSeed]=useState(false)
   const p=layer.params, s=useStudio.getState(), locked=layer.locked
   const unit=Math.min(canvasWidth/1920,canvasHeight/1080)
   const distributionNote=p.layout==='Fit width'
@@ -166,26 +166,32 @@ export function Inspector({showCurves,onClose}:{showCurves:()=>void;onClose:()=>
   const matching=source?.params.field?.mode===field?.mode?source:presets.find(item=>item.params.field?.mode===field?.mode)
   const defaults=matching?.params??baseParams
   const sliders=(group:string,start=0,end?:number)=>sets[group].slice(start,end).map(key=><Slider name={key} key={key} value={p[key]} defaultValue={defaults[key]} disabled={locked||(key==='width'&&p.layout==='Fixed spacing')||(key==='spacing'&&p.layout==='Fit width')}/>)
-  const roll=()=>s.randomize(family,crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
+  const roll=()=>s.randomize(family,fixedSeed?layerOf(useStudio.getState().project).params.seed:crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
   const reset=()=>s.patchLayer(l=>({...l,params:structuredClone(defaults),curves:structuredClone(matching?.curves??baseCurves()),keyframes:[]}))
   return <aside className="properties inspector" aria-label="音波参数">
     <div className="properties-header">
-      <div><Waveform size={18}/><h2>程序音波</h2></div>
+      <div className="wave-inspector-heading"><Waveform size={18}/><h2 title={layer.name}>{layer.name}</h2>{locked&&<LockKey size={14} aria-label="图层已锁定"/>}</div>
       <IconButton label="恢复预设默认值" disabled={locked} onClick={reset}><ArrowCounterClockwise size={17}/></IconButton>
       <IconButton className="wave-panel-close" label="关闭参数面板" onClick={onClose}><X size={16}/></IconButton>
     </div>
     <div className="properties-scroll inspector-scroll">
-      <div className="inspector-layer"><div className="layer-emblem"><Waveform size={19}/></div><div><strong>{layer.name}</strong><span>音波图层</span></div>{locked&&<LockKey size={14}/>}</div>
-      <div className="quick-actions wave-quick-actions"><div className="wave-random-action"><button disabled={locked} className="random-main" onClick={roll}><DiceFive size={16}/> 随机灵感</button>
-      <Popover className="align-right" trigger={(open,toggle)=><IconButton label="随机设置" active={open} onClick={()=>{setSeed(p.seed);toggle()}}><CaretDown size={12}/></IconButton>}>
-        {close=><div className="random-options">
-          <Field label="随机范围"><Select value={family} items={randomGroups} onChange={setFamily} label="随机范围"/></Field>
-          <Field label="随机种子" param="seed"><NumberBox value={seed} min={0} max={2147483647} label="随机种子数值" onChange={v=>setSeed(Math.floor(v))}/></Field>
-          <button className="primary" disabled={locked} onClick={()=>{s.randomize(family,seed);close()}}>按种子生成</button>
-          <button className="secondary" disabled={locked} onClick={()=>{s.param('seed',seed);close()}}>仅设置种子</button>
-        </div>}
-      </Popover></div>
-        <button disabled={locked} onClick={reset}><ArrowCounterClockwise size={16}/> 重置</button>
+      <div className="upload-card wave-random-options">
+        <div className="wave-random-ranges" role="radiogroup" aria-label="随机范围">
+          {randomGroups.map(group=><label key={group}>
+            <input type="radio" name="wave-random-family" checked={family===group} onChange={()=>setFamily(group)} disabled={locked}/>
+            <span>{group==='All'?'全部随机':optionLabel(group)}</span>
+          </label>)}
+        </div>
+        <div className="field-row wave-random-seed">
+          <span><label><input type="checkbox" checked={fixedSeed} onChange={e=>setFixedSeed(e.target.checked)} disabled={locked}/>固定种子</label><RandomLock param="seed" label="随机种子"/></span>
+          <NumberBox value={p.seed} min={0} max={2147483647} label="随机种子数值" disabled={locked} onChange={value=>{
+            s.param('seed',Math.floor(value));setFixedSeed(true)
+          }}/>
+        </div>
+      </div>
+      <div className="quick-actions">
+        <button type="button" disabled={locked} onClick={roll}><Shuffle size={16}/>随机</button>
+        <button type="button" disabled={locked} onClick={reset}><ArrowCounterClockwise size={16}/>重置</button>
       </div>
       {field?<Group key={field.mode} name={fieldNames[field.mode]} icon={<Waveform size={16}/>} initial>
         <RenderModeSelect p={p} locked={locked}/>
@@ -194,9 +200,6 @@ export function Inspector({showCurves,onClose}:{showCurves:()=>void;onClose:()=>
           <FieldControls field={field} defaults={defaults.field} keys={fieldKeys[field.mode].slice(6)} locked={locked}/>
         </details>
         {field.mode==='AmbientGlow'&&<AmbientLights field={field} p={p} locked={locked}/>}
-        {['SolarField','AuroraRibbon','HorizonEnergy'].includes(field.mode)&&<Field label="造型曲线">
-          <button className="secondary" onClick={showCurves}>{field.mode==='AuroraRibbon'?'编辑丝带路径':field.mode==='HorizonEnergy'?'编辑高度包络与地平线':'编辑聚集曲线'}</button>
-        </Field>}
       </Group>:<>
       <Group name="Geometry" icon={<Waveform size={16}/>} initial>
         <Field label="数学函数" param="wave"><Select value={p.wave} items={functions} onChange={v=>s.param('wave',v)} label="波形函数" disabled={locked}/></Field>
@@ -221,7 +224,6 @@ export function Inspector({showCurves,onClose}:{showCurves:()=>void;onClose:()=>
       </>:sliders('Distortion')}</Group>
       {!field&&<Group name="Curves" icon={<GitBranch size={16}/>}>
         <Field label="边界模式" param="symmetric"><Select value={p.symmetric?'Symmetric':'Independent'} items={['Independent','Symmetric']} label="曲线边界模式" disabled={locked} onChange={v=>s.param('symmetric',v==='Symmetric')}/></Field>
-        <button className="secondary" onClick={showCurves}>打开曲线编辑器</button>
       </Group>}
       <Group name="Animation" icon={<Timer size={16}/>}>
         <Field label="动画模式" param="animation"><Select value={p.animation} items={motions} onChange={v=>s.param('animation',v)} label="动画模式" disabled={locked}/></Field>

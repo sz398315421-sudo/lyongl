@@ -17,7 +17,7 @@ import { SquareIcon as Square } from '@phosphor-icons/react/Square'
 import { TimerIcon as Timer } from '@phosphor-icons/react/Timer'
 import { TrashIcon as Trash } from '@phosphor-icons/react/Trash'
 import { useEffect, useRef, useState } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent, RefObject } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { segmentHandles } from './curves'
 import { baseCurves, clamp, controls, curveNames, hash, normalizeNumber, motions } from './model'
 import type { CurveId, Numeric, Point } from './model'
@@ -239,12 +239,14 @@ function Timeline(){
       : '点击播放预览查看动效，或拖动标尺查看任意时刻。菱形代表关键帧。'}</p>
   </div>
 }
-export function Editor({editorRef,tab,setTab,collapsed,setCollapsed}:{editorRef:RefObject<HTMLElement|null>;tab:'curves'|'timeline';setTab:(t:'curves'|'timeline')=>void;collapsed:boolean;setCollapsed:(v:boolean)=>void}){
+export function Editor(){
+  const [tab,setTab]=useState<'curves'|'timeline'>('curves')
+  const [collapsed,setCollapsed]=useState(false)
   const time=useTransport(s=>s.time),playing=useTransport(s=>s.playing)
   const duration=useStudio(s=>s.project.duration)
   const activeKind=useStudio(s=>layerOf(s.project).params.field?.mode??'Waveform')
   const curveKey=useStudio(s=>{const layer=layerOf(s.project);return layer.id+':'+layer.preset})
-  return <section ref={editorRef} className={`editor ${collapsed?'collapsed':tab==='timeline'?'timeline-open':''}`} aria-label="曲线与动画编辑器">
+  return <section className={`editor ${collapsed?'collapsed':tab==='timeline'?'timeline-open':''}`} aria-label="曲线与动画编辑器">
     <div className="editor-heading">
       <div className="editor-tabs"><button className={tab==='curves'?'selected':''} onClick={()=>{setTab('curves');setCollapsed(false)}}><GitBranch size={15}/> 曲线编辑</button>
         <button className={tab==='timeline'?'selected':''} onClick={()=>{setTab('timeline');setCollapsed(false)}}><Timer size={15}/> 时间轴</button></div>
