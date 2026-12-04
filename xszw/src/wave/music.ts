@@ -1,15 +1,21 @@
 import { create } from 'zustand'
 import { clamp } from './model'
 import { pause as pauseAnimation } from './transport'
+import { defaultMusicSettings, smoothMusicLevel, spectrumLevel } from './music-response'
+import type { MusicPulse, MusicSettings } from './music-response'
 
-export type MusicPulse = { bass:number; mid:number; treble:number; beat:number }
+export type { MusicPulse } from './music-response'
 
-type PlayerState = {
+type PlayerState = MusicSettings & {
   name:string; duration:number; time:number; playing:boolean; loading:boolean; error:string;
-  volume:number; loop:boolean; strength:number; revision:number;
+  volume:number; loop:boolean; revision:number;
 }
 const emptyTrack = {name:'',duration:0,time:0,playing:false,loading:false,error:''}
-export const useMusic = create<PlayerState>(()=>({...emptyTrack,volume:.8,loop:false,strength:100,revision:0}))
+export const useMusic = create<PlayerState>(()=>({...emptyTrack,...defaultMusicSettings,volume:.8,loop:false,revision:0}))
+
+export function setMusicSettings(settings:Partial<MusicSettings>) {
+  useMusic.setState(state=>({...settings,revision:state.revision+1}))
+}
 
 type Analysis = {
   source:MediaElementAudioSourceNode; analyser:AnalyserNode; gain:GainNode;
@@ -114,7 +120,7 @@ export async function toggleMusic() {
     if(!current.analysis) {
       const analyser=audioContext.createAnalyser()
       analyser.fftSize=2048
-      analyser.smoothingTimeConstant=.48
+      analyser.smoothingTimeConstant=.15
       const gain=audioContext.createGain()
       gain.gain.value=useMusic.getState().volume
       const source=audioContext.createMediaElementSource(current.audio)
@@ -150,12 +156,12 @@ export function disposeMusic() {
   void oldContext?.close().catch(()=>{})
 }
 
-function bandLevel(analysis:Analysis,low:number,high:number) {
+function bandLevel(analysis:Analysis,low:number,high:number,sensitivity:number) {
   const start=Math.max(1,Math.ceil(low/analysis.binHz))
   const end=Math.min(analysis.spectrum.length,Math.ceil(high/analysis.binHz))
   let peak=-Infinity
   for(let i=start;i<end;i++)peak=Math.max(peak,analysis.spectrum[i])
-  return clamp((peak+69)/46)
+  return spectrumLevel(peak,sensitivity)
 }
 
 const follow=(last:number,next:number,elapsed:number,rise:number,fall:number)=>
@@ -164,7 +170,8 @@ const follow=(last:number,next:number,elapsed:number,rise:number,fall:number)=>
 export function sampleMusic():MusicPulse|undefined {
   const active=track?.analysis
   if(!active||!context)return
-  const {playing,strength}=useMusic.getState()
+  const settings=useMusic.getState()
+  const {playing,sensitivity,smoothing}=settings
   if(playing) {
     active.analyser.getFloatFrequencyData(active.spectrum)
     active.analyser.getFloatTimeDomainData(active.waveform)
@@ -174,18 +181,17 @@ export function sampleMusic():MusicPulse|undefined {
     const now=context.currentTime
     const elapsed=active.sampledAt?clamp(now-active.sampledAt,.005,.15):1/30
     active.sampledAt=now
-    const bass=bandLevel(active,35,185)*gate
-    const onset=clamp((bass-active.bassFloor-.065)*2.5)
+    const bass=bandLevel(active,35,185,sensitivity)*gate
+    const onset=clamp((bass-active.bassFloor-.025)*4)
     active.bassFloor=follow(active.bassFloor,bass,elapsed,.32,.24)
     active.pulse={
-      bass:follow(active.pulse.bass,bass,elapsed,.025,.15),
-      mid:follow(active.pulse.mid,bandLevel(active,185,2100)*gate,elapsed,.035,.17),
-      treble:follow(active.pulse.treble,bandLevel(active,2100,7800)*gate,elapsed,.024,.12),
-      beat:Math.max(onset,active.pulse.beat*Math.exp(-elapsed/.13)),
+      bass:smoothMusicLevel(active.pulse.bass,bass,elapsed,smoothing),
+      mid:smoothMusicLevel(active.pulse.mid,bandLevel(active,185,2100,sensitivity)*gate,elapsed,smoothing),
+      treble:smoothMusicLevel(active.pulse.treble,bandLevel(active,2100,7800,sensitivity)*gate,elapsed,smoothing),
+      beat:Math.max(onset,active.pulse.beat*Math.exp(-elapsed/(.08+smoothing*.002))),
     }
   }
   const {bass,mid,treble,beat}=active.pulse
-  const intensity=strength*.01
-  if(!intensity||bass+mid+treble+beat<.001)return
-  return {bass:bass*intensity,mid:mid*intensity,treble:treble*intensity,beat:beat*intensity}
+  if(!settings.strength||bass+mid+treble+beat<.001)return
+  return {bass,mid,treble,beat,settings,time:track?.audio.currentTime??0}
 }

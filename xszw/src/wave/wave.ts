@@ -3,6 +3,7 @@ import { sample } from './curves'
 import { clamp, hash, lerp, rgb } from './model'
 import type { Curves, Layer, Params } from './model'
 import type { MusicPulse } from './music'
+import { musicMotionAt } from './music-response'
 
 export type RGB = number[]
 export type Strand = {
@@ -66,10 +67,12 @@ export function makeWave(layer: Layer, width: number, height: number, time: numb
     const random = hash(index,p.seed), sampleNoise = noise(x*34,p.seed)
     const motion = motionAt(p,time,duration,x,random)
     if(music) {
-      const middle=music.mid*(.35+.65*Math.sin(x*Math.PI)**2)
-      motion.height*=1+music.bass*.36+middle*.25+music.beat*.48
-      motion.light*=1+music.bass*.26+middle*.23+music.treble*.37+music.beat*.57
-      motion.phaseShift+=Math.sin(x*TAU)*(middle*.63+music.treble*.26)
+      const response=musicMotionAt(music,x)
+      motion.height*=response.height
+      motion.light*=response.light
+      motion.phaseShift+=response.phaseShift
+      motion.shift+=response.shift
+      motion.spread*=response.spread
     }
     const envelope = sample(c.amplitude,x)
     const wave = signal(p,x,motion.phaseShift)**sharpness

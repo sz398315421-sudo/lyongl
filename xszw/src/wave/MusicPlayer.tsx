@@ -6,8 +6,20 @@ import { SquareIcon as Square } from '@phosphor-icons/react/Square'
 import { TrashIcon as Trash } from '@phosphor-icons/react/Trash'
 import { UploadSimpleIcon as UploadSimple } from '@phosphor-icons/react/UploadSimple'
 import { useRef } from 'react'
-import { clearMusic, loadMusic, seekMusic, setMusicVolume, stopMusic, toggleMusic, toggleMusicLoop, useMusic } from './music'
-import { IconButton } from './ui'
+import { clearMusic, loadMusic, seekMusic, setMusicSettings, setMusicVolume, stopMusic, toggleMusic, toggleMusicLoop, useMusic } from './music'
+import { defaultMusicSettings, musicBands, musicModes } from './music-response'
+import { IconButton, Select } from './ui'
+
+const responseControls = [
+  ['strength','律动强度',300], ['sensitivity','灵敏度',200], ['smoothing','平滑度',100],
+  ['amplitude','振幅变化',200], ['brightness','亮度变化',200], ['displacement','位移变化',200],
+] as const
+const modeHelp = {
+  '节拍脉冲':'突出鼓点，带动画面缩放与闪亮。',
+  '频谱波浪':'低、中、高音分别带动不同位置的波形。',
+  '流动律动':'随音乐强弱产生流动、位移与形变。',
+  '柔和呼吸':'平缓地跟随音乐起伏，适合舒缓片段。',
+}
 
 function musicTime(seconds:number) {
   const total=Math.max(0,Math.floor(seconds))
@@ -18,7 +30,8 @@ function musicTime(seconds:number) {
 }
 
 export function MusicPlayer() {
-  const {name,duration,time,playing,loading,error,volume,loop,strength}=useMusic()
+  const music=useMusic()
+  const {name,duration,time,playing,loading,error,volume,loop,mode,band}=music
   const input=useRef<HTMLInputElement>(null)
   return <section className="music-player" aria-label="音乐播放器">
     <input ref={input} type="file" aria-label="选择音乐文件" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac" hidden
@@ -48,12 +61,20 @@ export function MusicPlayer() {
         <span className="music-clock">{musicTime(duration)}</span>
         <IconButton label="循环播放音乐" active={loop} aria-pressed={loop} onClick={toggleMusicLoop}><Repeat size={17}/></IconButton>
       </div>
-      <div className="music-mix">
-        <label><span>音量</span><input type="range" aria-label="音乐音量" aria-valuetext={`${Math.round(volume*100)}%`} min={0} max={1} step=".01"
-          value={volume} onChange={e=>setMusicVolume(+e.target.value)}/><output>{Math.round(volume*100)}%</output></label>
-        <label><span>律动强度</span><input type="range" aria-label="律动强度" aria-valuetext={`${strength}%`} min={0} max={150} step={1}
-          value={strength} onChange={e=>useMusic.setState({strength:+e.target.value})}/><output>{strength}%</output></label>
-      </div>
     </>}
+    <div className="music-response-controls">
+      <label>动画模式 <Select label="音乐动画模式" items={musicModes} value={mode} onChange={mode=>setMusicSettings({mode})}/></label>
+      <label>响应频段 <Select label="音乐响应频段" items={musicBands} value={band} onChange={band=>setMusicSettings({band})}/></label>
+      <button type="button" className="secondary music-reset" onClick={()=>setMusicSettings({...defaultMusicSettings})}>恢复默认</button>
+    </div>
+    <div className="music-mix">
+      {responseControls.map(([key,label,max])=><label key={key}>
+        <span>{label}</span><input type="range" aria-label={label} aria-valuetext={`${music[key]}%`} min={0} max={max} step={1}
+          value={music[key]} onChange={e=>setMusicSettings({[key]:+e.target.value})}/><output>{music[key]}%</output>
+      </label>)}
+      <label><span>音量</span><input type="range" aria-label="音乐音量" aria-valuetext={`${Math.round(volume*100)}%`} min={0} max={1} step=".01"
+        value={volume} onChange={e=>setMusicVolume(+e.target.value)}/><output>{Math.round(volume*100)}%</output></label>
+    </div>
+    <p className="music-response-hint">{modeHelp[mode]}{!name&&' 上传音乐后点击播放，即可预览律动。'}</p>
   </section>
 }

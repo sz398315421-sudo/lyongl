@@ -6,6 +6,7 @@ import { fieldFragment, ribbonFragment, ribbonVertex } from './field-shaders'
 import { clamp, rgb } from './model'
 import type { Curves, Layer, Params } from './model'
 import type { MusicPulse } from './music'
+import { musicMotionAt } from './music-response'
 import { screenVertex } from './shaders'
 
 export function fieldMotion(p:Params,time:number,duration:number,speed=p.speed){
@@ -29,12 +30,13 @@ export function fieldMotion(p:Params,time:number,duration:number,speed=p.speed){
 export function fieldMotionWithMusic(p:Params,time:number,duration:number,speed:number,music?:MusicPulse) {
   const motion=fieldMotion(p,time,duration,speed)
   if(!music)return motion
+  const response=musicMotionAt(music)
   return {
     ...motion,
-    x:motion.x+(music.mid-music.treble)*.055+music.beat*.026,
-    y:motion.y+music.bass*.24+music.beat*.13,
-    z:motion.z+music.bass*.32+music.mid*.24+music.treble*.27+music.beat*.47,
-    phase:motion.phase+music.mid*.66+music.treble*.26,
+    x:motion.x+response.shift+response.phaseShift*.05,
+    y:motion.y+(response.height-1)*.3+(response.spread-1),
+    z:motion.z+(response.light-1)*.7,
+    phase:motion.phase+response.phaseShift,
   }
 }
 
