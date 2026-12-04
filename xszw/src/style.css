@@ -22,3 +22,11 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .brand-version{font-size:12px;line-height:16px;font-weight:500;letter-spacing:0;color:var(--muted)}
+
+/* One collection library shared by the image and wave editors. */
+.saved-card .collection-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.collection-kind{font-size:12px;line-height:16px;color:#aaa}
+.collection-meta time{font-size:12px;line-height:16px;white-space:nowrap}
+.collection-error{display:grid;gap:12px;padding:0 8px 16px;color:#f2c4ad;font-size:12px;line-height:20px}
+.collection-error .button{justify-self:start;font-size:12px}
+.collection-loading{padding:24px 8px;color:#969696;font-size:12px;line-height:20px}

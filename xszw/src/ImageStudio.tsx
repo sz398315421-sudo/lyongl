@@ -1,3 +1,5 @@
+import SavedWorks from './SavedWorks'
+import type { SavedWork, SavedWorksState } from './SavedWorks'
 import { StudioActions, StudioBrand, StudioRail } from './StudioNavigation'
 import type { StudioView } from './StudioNavigation'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
@@ -12,13 +14,11 @@ import { randomizeParticleParams } from '@/presets/particle-presets'
 import type { EffectType } from '@/types'
 import CanvasSettingsPanel from './CanvasSettingsPanel'
 import { getCanvasSize, getExportSize, fitWithin, type CanvasSettings } from './canvas-settings'
-
 const icons = { glitch: Lightning, ascii: TextAa, marble: Drop, flow: Waves, particles: Atom }
 type Source = { element: SourceElement; url: string; name: string; width: number; height: number; owned?: boolean; video: boolean }
 type ModalName = 'export' | 'canvas' | null
 const clone = <T,>(value: T): T => structuredClone(value)
 function readImage(url: string): Promise<HTMLImageElement> { return new Promise((resolve, reject) => { const img = new Image(); img.onload = () => resolve(img); img.onerror = () => reject(new Error('图片读取失败，请尝试其他文件。')); img.src = url }) }
-
 function Preview({ effect, preset }: { effect: EffectType; preset: StylePreset }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [failed, setFailed] = useState(false)
@@ -38,7 +38,6 @@ function Preview({ effect, preset }: { effect: EffectType; preset: StylePreset }
   }, [effect, preset])
   return failed ? <span className="preview-unavailable"><ImageSquare size={28}/></span> : <canvas ref={ref} width="180" height="180" aria-hidden="true"/>
 }
-
 function Range({ label, value, min = 0, max = 100, step = 1, onChange, unit = '' }: { label: string; value: number; min?: number; max?: number; step?: number; onChange: (v: number) => void; unit?: string }) {
   const decimals = step < 1 ? step < .1 ? 2 : 1 : 0
   return <label className="range-control"><span className="control-label"><span>{label}</span><span className="numeric">{value.toFixed(decimals)}{unit}</span></span><input type="range" aria-label={label} min={min} max={max} step={step} value={value} style={{ '--fill': `${(value-min)/(max-min)*100}%` } as React.CSSProperties} onChange={e => onChange(Number(e.target.value))}/></label>
@@ -67,8 +66,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   }, [])
   return <div className="modal-backdrop" onClick={e => { if (e.target === e.currentTarget) onClose() }}><div className="modal" ref={dialog} role="dialog" aria-modal="true" aria-label={title}><header><h2>{title}</h2><button className="icon-button" aria-label="关闭弹窗" onClick={onClose}><X size={20}/></button></header>{children}</div></div>
 }
-
-export default function ImageStudio({ active: isActive, view, onSelect }: { active: boolean; view: StudioView; onSelect: (view: StudioView) => void }) {
+export default function ImageStudio({ active: isActive, view, onSelect, collection, onRestoreWork, restoreImage, onRestoreComplete }: { active: boolean; view: StudioView; onSelect: (view: StudioView) => void; collection: SavedWorksState; onRestoreWork: (item: SavedWork) => void; restoreImage?: SavedDesign; onRestoreComplete: () => void }) {
   const [effect, setEffect] = useState<EffectType>('glitch')
   const [params, setParams] = useState<Params>(() => clone(DEFAULTS))
   const [source, setSource] = useState<Source | null>(null)
@@ -81,7 +79,6 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
   const [zoom, setZoom] = useState(100)
   const panel = view === 'saved' ? 'saved' : 'presets'
   const setPanel = (next: 'presets' | 'saved') => onSelect(next === 'saved' ? 'saved' : 'effects')
-  const [saved, setSaved] = useState<SavedDesign[]>([])
   const [modal, setModal] = useState<ModalName>(null)
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
@@ -107,7 +104,6 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
   const active = EFFECTS.find(e => e.id === effect)!
   const ActiveIcon = icons[effect]
   const notify = useCallback((text: string) => setToast(text), [])
-
   const loadSource = useCallback(async (url: string, name: string, video = false, owned = false) => {
     const request = ++loadId.current
     setLoading(true); setError('')
@@ -126,14 +122,12 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
     } catch (e) { if (request === loadId.current) setError((e as Error).message); if (owned) URL.revokeObjectURL(url) }
     finally { if (request === loadId.current) setLoading(false) }
   }, [])
-
-  useEffect(() => { void loadSource(import.meta.env.BASE_URL + 'presets/glitch-03.webp', '石膏像.webp'); void designStore('list').then(setSaved).catch(() => notify('此浏览器暂不支持本地收藏，其他功能仍可使用。')) }, [loadSource, notify])
+  useEffect(() => { void loadSource(import.meta.env.BASE_URL + 'presets/glitch-03.webp', '石膏像.webp') }, [loadSource, notify])
   useEffect(() => () => { if (source?.video) (source.element as HTMLVideoElement).pause(); if (source?.owned) URL.revokeObjectURL(source.url) }, [source])
   useEffect(() => { if (source?.video) { if (isActive && playing) void (source.element as HTMLVideoElement).play().catch(() => setPlaying(false)); else (source.element as HTMLVideoElement).pause() } }, [playing, source, isActive])
   useEffect(() => { if (!toast) return; const timer = setTimeout(() => setToast(''), 3500); return () => clearTimeout(timer) }, [toast])
   useEffect(() => { const timer = setInterval(() => setTime(frame.current / 30), 500); return () => clearInterval(timer) }, [])
   useEffect(() => { if (!viewport.current) return; const observer = new ResizeObserver(([entry]) => { const rect = entry.target.getBoundingClientRect(); setSize({ width: rect.width, height: rect.height }) }); observer.observe(viewport.current); return () => observer.disconnect() }, [])
-
   const handleFile = useCallback((file: File) => {
     const video = ['video/mp4', 'video/webm', 'video/mpeg'].includes(file.type)
     if (!video && !['image/png','image/jpeg','image/webp'].includes(file.type)) { setError('文件格式不支持。请选择 JPG、PNG、WebP 图片，或 MP4、WebM 视频。'); return }
@@ -148,7 +142,6 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
     window.addEventListener('paste',paste); window.addEventListener('keydown',key)
     return () => { window.removeEventListener('paste',paste); window.removeEventListener('keydown',key) }
   }, [handleFile, modal, isActive])
-
   useEffect(() => {
     if (!isActive || !canvas.current || (!source && effect !== 'marble')) return
     const target = canvas.current
@@ -169,7 +162,6 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
     raf = requestAnimationFrame(animate)
     return () => { cancelAnimationFrame(raf); renderer.destroy() }
   }, [isActive, effect, source, outputSize.width, outputSize.height, canvasSettings])
-
   function setValue(key: string, value: unknown) { setParams(p => ({ ...p, [effect]: { ...p[effect], [key]: value } })); setSelected('') }
   function choosePreset(preset: StylePreset, targetEffect = effect) {
     setEffect(targetEffect); setSelected(preset.id); setParams(p => ({ ...p, [targetEffect]: { ...DEFAULTS[targetEffect], ...preset.patch } })); frame.current = 0
@@ -187,12 +179,11 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
       const thumb = document.createElement('canvas'); thumb.width = 240; thumb.height = Math.round(240*canvas.current.height/canvas.current.width); thumb.getContext('2d')!.drawImage(canvas.current,0,0,thumb.width,thumb.height)
       const input = document.createElement('canvas'); const scale = Math.min(1,1600 / Math.max(source.width,source.height)); input.width = Math.round(source.width*scale); input.height = Math.round(source.height*scale); input.getContext('2d')!.drawImage(source.element,0,0,input.width,input.height)
       const design: SavedDesign = { id: crypto.randomUUID(), name: `${active.name} · ${new Date().toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'})}`, effect, params: clone(params), thumbnail: thumb.toDataURL('image/jpeg',.8), source: input.toDataURL('image/jpeg',.94), sourceName: source.name, created: Date.now(), canvasSettings: clone(canvasSettings) }
-      setSaved(await designStore('save',design)); notify('已收藏')
+      await designStore('save',design); notify('已收藏')
     } catch { setError('收藏失败，浏览器存储空间可能不足。你仍可直接导出作品。') }
   }
   function restore(design: SavedDesign) { setParams({ ...clone(DEFAULTS), ...clone(design.params) }); setCanvasSettings(clone(design.canvasSettings || null)); setEffect(design.effect); setSelected(''); setIsUploaded(true); setCompare(false); void loadSource(design.source,design.sourceName); notify('已恢复') }
-  async function removeSaved(id: string) { try { setSaved(await designStore('delete',id)); notify('已移除') } catch { notify('移除失败，请重试') } }
-
+  useEffect(() => { if(restoreImage){restore(restoreImage);setShowLibrary(false);onRestoreComplete()} }, [restoreImage])
   async function doExport() {
     if (!canvas.current || exporting) return
     setExporting(true); setProgress(0); setError(''); isExporting.current = true
@@ -262,7 +253,6 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
     } catch (e) { setError((e as Error).message || '导出失败，请更换格式后重试。') }
     finally { renderer?.destroy(); if(sourceVideo) { sourceVideo.currentTime=oldTime; if(wasVideoPlaying) void sourceVideo.play().catch(()=>{}); } isExporting.current=false; setExporting(false) }
   }
-
   const ratio = outputSize.width/outputSize.height
   const exportSize = getExportSize(outputSize,exportFormat,!!canvasSettings)
   const exportNote = exportFormat==='SVG' ? 'SVG 内嵌位图，不含矢量路径。' : exportFormat==='PDF' ? '在打印窗口选择「另存为 PDF」。' : exportFormat==='MP4'&&(exportSize.width!==outputSize.width||exportSize.height!==outputSize.height) ? 'MP4 尺寸已对齐为偶数。' : ''
@@ -272,7 +262,6 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
   const range = (key: string, label: string, min: number, max: number, step = 1, unit = '') => <Range key={key} label={label} min={min} max={max} step={step} unit={unit} value={(params[effect] as unknown as Record<string,number>)[key]} onChange={v => setValue(key,v)}/>
   const toggle = (key: string,label: string) => <Toggle key={key} label={label} value={Boolean((params[effect] as unknown as Record<string,unknown>)[key])} onChange={v=>setValue(key,v)}/>
   const color = (key: string,label: string) => <label className="color-row" key={key}><span>{label}</span><span><input aria-label={label} type="color" value={(params[effect] as unknown as Record<string,string>)[key]} onChange={e=>setValue(key,e.target.value)}/><span className="numeric">{(params[effect] as unknown as Record<string,string>)[key].toUpperCase()}</span></span></label>
-
   return <>
     <a className="skip-link" href="#workspace">跳到创作画布</a>
     <input ref={uploadInput} type="file" className="hidden" accept="image/png,image/jpeg,image/webp,video/mp4,video/webm,video/mpeg" aria-label="选择图片或视频" onChange={e => { const file=e.target.files?.[0]; if(file) handleFile(file); e.target.value='' }}/>
@@ -282,18 +271,18 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
         <StudioActions onSave={()=>void saveDesign()} onExport={()=>setModal('export')} disabled={!source || loading || exporting}/>
       </header>
       <div className="studio-layout">
-        <StudioRail active={panel === 'saved' ? 'saved' : 'effects'} hasSaved={saved.length > 0} onSelect={next => {
+        <StudioRail active={panel === 'saved' ? 'saved' : 'effects'} hasSaved={collection.items.length > 0} onSelect={next => {
           onSelect(next)
           if (next === 'effects') setShowLibrary(visible => !visible)
           if (next === 'saved') setShowLibrary(true)
         }}/>
         <aside className={`library ${showLibrary?'mobile-visible':''}`} aria-label={panel==='presets'?'效果预设':'我的收藏'}>
-          <div className="library-heading"><h1>{panel==='presets'?'效果':'收藏'}{panel==='saved'&&<span>{saved.length}</span>}</h1><button className="icon-button mobile-close" aria-label="关闭素材面板" onClick={()=>setShowLibrary(false)}><X size={20}/></button></div>
+          {panel==='presets'&&<div className="library-heading"><h1>效果</h1><button className="icon-button mobile-close" aria-label="关闭素材面板" onClick={()=>setShowLibrary(false)}><X size={20}/></button></div>}
           {panel==='presets' ? <>
             <div className="effect-list">{EFFECTS.map(item=>{const Icon=icons[item.id];return <button key={item.id} className={`effect-button ${effect===item.id?'selected':''}`} onClick={()=>switchEffect(item.id)} aria-pressed={effect===item.id}><span className="effect-symbol"><Icon size={20}/></span><span>{item.name}</span>{effect===item.id&&<CaretRight size={13}/>}</button>})}</div>
             <div className="library-section-heading"><h2>预设</h2></div>
             <div className="preset-grid">{PRESETS[effect].map(preset=><button key={preset.id} className={`preset-card ${selected===preset.id?'selected':''}`} onClick={()=>choosePreset(preset)} aria-pressed={selected===preset.id}><div className="preset-art"><Preview effect={effect} preset={preset}/>{selected===preset.id&&<span className="preset-check"><Check size={12} weight="bold"/></span>}</div><strong>{preset.name}</strong></button>)}</div>
-          </> : <div className="saved-list">{saved.length ? saved.map(design=><article className="saved-card" key={design.id}><button onClick={()=>restore(design)}><img src={design.thumbnail} alt={design.name}/><strong>{design.name}</strong><span>{new Date(design.created).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></button><button className="icon-button delete-design" aria-label={`移除收藏 ${design.name}`} onClick={()=>void removeSaved(design.id)}><Trash size={17}/></button></article>) : <div className="empty-state"><BookmarkSimple size={36}/><h2>暂无收藏</h2><button className="button quiet" onClick={()=>setPanel('presets')}>开始创作<ArrowUpRight size={16}/></button></div>}</div>}
+          </> : <SavedWorks state={collection} onRestore={onRestoreWork} onClose={()=>setShowLibrary(false)}/>}
         </aside>
         <main id="workspace" className="workspace">
           <div className="workspace-bar"><div className="breadcrumb"><strong>{active.name}</strong></div><div className="workspace-actions"><button className={`canvas-size-button ${canvasSettings?'custom':''}`} aria-label="设置画布尺寸" disabled={exporting||loading} onClick={()=>setModal('canvas')}><CornersOut size={16}/><span className="canvas-size-button-label">画布尺寸</span><span className="canvas-dimensions">{outputSize.width} × {outputSize.height}</span><CaretDown size={12}/></button><button className="icon-button mobile-properties" aria-label="打开效果参数" onClick={()=>setShowProperties(true)}><SlidersHorizontal size={20}/></button></div></div>
@@ -346,7 +335,6 @@ export default function ImageStudio({ active: isActive, view, onSelect }: { acti
     {modal==='export'&&<Modal title="导出作品" onClose={()=>{if(!exporting)setModal(null)}}><div className="export-size-summary"><span>导出尺寸</span><strong>{exportSize.width} × {exportSize.height}<small>像素</small></strong><button disabled={exporting} onClick={()=>setModal('canvas')}>修改</button></div><label className="field-label">导出格式</label><div className="format-grid">{['PNG','JPEG','SVG','PDF','GIF','MP4'].map(format=><button className={exportFormat===format?'selected':''} key={format} disabled={exporting||(format==='MP4'&&typeof VideoEncoder==='undefined')} onClick={()=>setExportFormat(format)}><strong>{format}</strong>{['GIF','MP4'].includes(format)&&<span>{format==='GIF'?'动图':'无声视频'}</span>}{exportFormat===format&&<Check size={15}/>}</button>)}</div>{['GIF','MP4'].includes(exportFormat)&&<div className="export-settings"><label>动画时长<select disabled={exporting} value={duration} onChange={e=>setDuration(Number(e.target.value))}>{[3,5,10].map(n=><option value={n} key={n}>{n} 秒</option>)}</select></label><label>导出帧率<select value={exportFormat==='GIF'?15:fps} disabled={exporting||exportFormat==='GIF'} onChange={e=>setFps(Number(e.target.value))}>{[15,24,30].map(n=><option value={n} key={n}>{n} 帧 / 秒</option>)}</select></label></div>}{exportNote&&<div className="export-notes"><Info size={16}/><p>{exportNote}</p></div>}{exporting&&<div className="export-progress" role="progressbar" aria-valuenow={Math.round(progress*100)} aria-valuemin={0} aria-valuemax={100}><span style={{transform:`scaleX(${progress})`}}/><p>正在生成作品 {Math.round(progress*100)}%</p></div>}<button className="button primary export-confirm" disabled={exporting||loading} onClick={()=>void doExport()}><DownloadSimple size={18}/>{exporting?'正在导出…':`导出 ${exportFormat} 作品`}</button></Modal>}
   </>
 }
-
 function download(blob: Blob, name: string) { const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000) }
 function seekVideo(video: HTMLVideoElement, time: number): Promise<void> {
   if(Math.abs(video.currentTime-time)<.001 && video.readyState>=2) return Promise.resolve()

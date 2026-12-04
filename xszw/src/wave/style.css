@@ -443,3 +443,36 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
 }
 
 @media(max-width:400px){.wave-mode .wave-header{gap:8px;padding-inline:10px}.wave-mode .studio-actions{gap:5px}.wave-mode .wave-header .brand{gap:6px}}
+
+/* Common controls use the image workspace's measured typography and sizes. */
+.wave-mode{font-size:14px;--muted:#969696;--mono:"Geist","Microsoft YaHei","PingFang SC",sans-serif}
+.wave-mode .rail-button{font-size:12px}
+.wave-mode .properties-header .icon-button,.wave-mode .library-heading .icon-button,.wave-mode .delete-design,.wave-mode .wave-export-dialog header .icon-button{width:32px;height:32px;border-radius:8px;font-size:14px}
+.wave-mode .icon-button:hover:not(:disabled),.wave-mode .icon-button.active{background:#313131;color:#ddd}
+.wave-mode .param-lock{width:15px;height:19px}
+.wave-mode .number-box{font:12px/16px "Geist","Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.3px;height:22px;background:#272727;border-color:#414141;color:#aaa}
+.wave-mode .number-box input{font:inherit;line-height:16px;padding:2px 4px;height:20px}
+.wave-mode .number-box>span{font-size:12px;line-height:16px;padding-right:8px}
+.wave-mode .wave-range .control-label{height:22px}
+.wave-mode .field-row,.wave-mode .toggle-row,.wave-mode .color-row{font-size:12px;line-height:16px}
+.wave-mode .color-value input:not([type=color]){font:12px/16px "Geist","Microsoft YaHei","PingFang SC",sans-serif}
+.wave-mode .select-wrap select{font-size:12px;line-height:20px;height:38px;padding:8px 24px 8px 12px;border:1px solid #414141;border-radius:8px;background:#272727;color:#ddd}
+.wave-mode .layer-settings .select-wrap select{height:38px}
+.wave-mode .section-toggle{font-size:12px;line-height:16px;font-weight:500;letter-spacing:1px}
+.wave-mode .wave-workspace-bar .top-control{height:34px}
+.wave-mode .wave-export-dialog h2{font-size:18px;line-height:28px;font-weight:500}
+.wave-mode .wave-export-dialog .field-label{gap:normal}
+.wave-mode .wave-export-dialog .format-grid button{line-height:normal}
+.wave-mode .wave-export-dialog .export-confirm{height:44px;min-height:44px;width:100%;margin:0;padding:8px 12px}
+.wave-mode .toolgroup .icon-button{width:32px;height:32px;border-radius:8px;font-size:14px}
+.wave-mode .zoom-readout{font:12px/16px "Geist","Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+.wave-mode .primary{font-weight:600}
+.wave-mode .toast{left:50%;right:auto;bottom:32px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid #4b5736;background:#272727;box-shadow:0 8px 40px #0005;font-size:14px;line-height:20px;max-width:calc(100vw - 32px)}
+@media(max-width:1250px){.wave-mode .workbench{grid-template-columns:224px minmax(0,1fr) 272px}.wave-mode .wave-workspace-bar{padding-inline:16px}}
+@media(max-width:1080px){.wave-mode .workbench{grid-template-columns:minmax(0,1fr) 280px}.wave-mode .library{width:248px}.wave-mode .wave-header{padding-inline:16px}.wave-mode .studio-actions{gap:8px}}
+@media(max-width:760px){.wave-mode .workbench{grid-template-columns:minmax(0,1fr)}.wave-mode .library{width:248px;max-width:calc(100vw - 56px)}.wave-mode .wave-header .brand{font-size:20px}.wave-mode .wave-workspace-bar{padding-inline:12px}.wave-mode .toolgroup .icon-button{width:28px;height:28px}}
+
+.wave-mode .wave-export-dialog h2{letter-spacing:1px}
+.wave-mode .wave-export-dialog .button.primary.export-confirm{padding:8px 12px}
+.wave-mode .save-panel.button{font-size:12px;line-height:16px;font-weight:600;border:1px solid #414141;background:#272727;color:#d3d3d3;border-radius:8px;padding:8px 12px;gap:8px;min-height:40px}
+@media(max-width:760px){.wave-mode .studio-actions .save-top{display:none}}

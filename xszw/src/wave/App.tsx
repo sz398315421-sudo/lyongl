@@ -1,3 +1,4 @@
+import type { SavedWork, SavedWorksState } from '../SavedWorks'
 import { fieldNames } from './fields'
 import { GridFour, SlidersHorizontal } from '@phosphor-icons/react'
 import { StudioActions, StudioBrand, StudioRail } from '../StudioNavigation'
@@ -53,7 +54,7 @@ function ExportDialog({project,onClose,onDone}:{project:Project;onClose:()=>void
   return <dialog className="export-dialog wave-export-dialog" aria-label="导出作品" ref={dialog} onCancel={e=>{e.preventDefault();if(busy)ctrl.current?.abort();else onClose()}}
     onClick={e=>{if(e.target===dialog.current&&!busy)onClose()}}>
     <form onSubmit={e=>{e.preventDefault();void render()}}>
-      <header><div><ArrowLineDown size={19}/><h2>导出作品</h2></div><IconButton label="关闭导出窗口" disabled={busy} onClick={onClose}><X size={18}/></IconButton></header>
+      <header><div><ArrowLineDown size={19}/><h2>导出作品</h2></div><IconButton label="关闭导出窗口" disabled={busy} onClick={onClose}><X size={20}/></IconButton></header>
       <fieldset disabled={busy}>
         <div><label className="field-label">导出格式</label><div className="format-grid">{formats.map(format=><button type="button" key={format} aria-pressed={settings.format===format} className={settings.format===format?'selected':''} onClick={()=>{change('format',format);if(format==='MP4')change('transparent',false);if(format==='PNG Sequence')change('transparent',true);setError('')}}><strong>{format==='PNG Sequence'?'PNG 序列':format}</strong>{settings.format===format&&<Check size={15}/>}</button>)}</div></div>
         {settings.format!=='JSON'&&<>
@@ -75,8 +76,8 @@ function ExportDialog({project,onClose,onDone}:{project:Project;onClose:()=>void
         {motion&&<span aria-hidden="true">{Math.round(progress*100)}%</span>}
       </div>}
       <footer>
-        <button type="button" className="button quiet" onClick={()=>busy?ctrl.current?.abort():onClose()}>{busy?'取消导出':'取消'}</button>
-        <button type="submit" className="button primary" disabled={busy}><ArrowLineDown size={18}/>{busy?'正在导出…':'导出 '+(settings.format==='PNG Sequence'?'PNG 序列':settings.format)+' 作品'}</button>
+        <button type="button" className="button quiet" hidden={!busy} onClick={()=>ctrl.current?.abort()}>取消导出</button>
+        <button type="submit" className="button primary export-confirm" disabled={busy}><ArrowLineDown size={18}/>{busy?'正在导出…':'导出 '+(settings.format==='PNG Sequence'?'PNG 序列':settings.format)+' 作品'}</button>
       </footer>
     </form>
   </dialog>
@@ -131,19 +132,16 @@ function CanvasBar(){
 
   </div>
 }
-export default function WaveStudio({onSelect,initialSaved=false}:{onSelect:(view:StudioView)=>void;initialSaved?:boolean}){
+export default function WaveStudio({onSelect,initialSaved=false,collection,onRestoreWork,restoreWave,onRestoreComplete}:{onSelect:(view:StudioView)=>void;initialSaved?:boolean;collection:SavedWorksState;onRestoreWork:(item:SavedWork)=>void;restoreWave?:SavedWave;onRestoreComplete:()=>void}){
   const [exporting,setExporting]=useState(false),[message,setMessage]=useState('')
   const [showSaved,setShowSaved]=useState(initialSaved)
-  const [saved,setSaved]=useState<SavedWave[]>([])
   const [mobilePanel,setMobilePanel]=useState<"library"|"inspector"|null>(initialSaved?'library':null)
   const previewCanvas=useRef<HTMLCanvasElement>(null)
   const collectionVersion=useRef(0)
+  useEffect(()=>()=>{collectionVersion.current++},[])
   useEffect(()=>{
-    const version=collectionVersion.current
-    let active=true
-    void waveCollections().then(items=>{if(active&&collectionVersion.current===version)setSaved(items)}).catch(()=>{})
-    return ()=>{active=false;collectionVersion.current++}
-  },[])
+    if(restoreWave){useStudio.getState().update(()=>structuredClone(restoreWave.project));seek(0);setShowSaved(false);setMobilePanel(null);notify('已恢复');onRestoreComplete()}
+  },[restoreWave])
   const collect=async()=>{
     const source=previewCanvas.current
     if(!source?.width||!source.height||source.dataset.rendered!=='true'){notify('请等待音波画布完成渲染后再收藏。');return}
@@ -156,22 +154,11 @@ export default function WaveStudio({onSelect,initialSaved=false}:{onSelect:(view
       const height=width*source.height/source.width
       thumbnail.getContext('2d')!.drawImage(source,(320-width)/2,(180-height)/2,width,height)
       const item={id:crypto.randomUUID(),name:project.name,created:Date.now(),thumbnail:thumbnail.toDataURL('image/webp',.9),project}
-      const items=await waveCollections({type:'save',wave:item})
+      await waveCollections({type:'save',wave:item})
       if(collectionVersion.current!==version)return
-      setSaved(items);setShowSaved(true);setMobilePanel('library');notify('已收藏')
+      setShowSaved(true);setMobilePanel('library');notify('已收藏')
     }catch{if(collectionVersion.current===version)notify('收藏失败，无法写入浏览器存储。')}
   }
-  const removeSaved=async(id:string)=>{
-    const version=++collectionVersion.current
-    try {
-      const items=await waveCollections({type:'remove',id})
-      if(collectionVersion.current===version)setSaved(items)
-    }catch{if(collectionVersion.current===version)notify('移除失败，请重试。')}
-  }
-  const lines=useStudio(s=>s.project.layers.filter(layer=>layer.visible&&!layer.params.field).reduce((sum,layer)=>sum+layer.params.count,0))
-  const activeField=useStudio(s=>layerOf(s.project).params.field?.mode)
-  const layerCount=useStudio(s=>s.project.layers.length)
-  const fps=useStudio(s=>s.project.fps)
   const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
   const notify=(value:string)=>{clearTimeout(timer.current);setMessage(value);timer.current=setTimeout(()=>setMessage(''),4400)}
   useEffect(()=>{
@@ -189,12 +176,12 @@ export default function WaveStudio({onSelect,initialSaved=false}:{onSelect:(view
     <a className="skip-link" href="#wave-canvas">跳到音波画布</a>
     <Header onExport={()=>setExporting(true)} onSave={collect} onMessage={notify}/>
     <div className="wave-body">
-      <StudioRail active={showSaved?'saved':'wave'} hasSaved={saved.length>0} onSelect={next=>{
+      <StudioRail active={showSaved?'saved':'wave'} hasSaved={collection.items.length>0} onSelect={next=>{
         if(next==='effects'){onSelect(next);return}
         setShowSaved(next==='saved');setMobilePanel('library')
       }}/>
       <main className="workbench" data-panel={mobilePanel??undefined}>
-      <Library onClose={()=>setMobilePanel(null)} showSaved={showSaved} saved={saved} onDelete={removeSaved} onRestore={item=>{useStudio.getState().update(()=>structuredClone(item.project));seek(0);setShowSaved(false);setMobilePanel(null);notify('已恢复')}}/>
+      <Library onClose={()=>setMobilePanel(null)} showSaved={showSaved} collection={collection} onRestoreWork={onRestoreWork}/>
       <section className="center-column" id="wave-canvas" aria-label="音波创作画布">
         <div className="wave-mobile-tools">
           <button onClick={()=>setMobilePanel(p=>p==='library'?null:'library')} aria-expanded={mobilePanel==='library'}><GridFour size={16}/> 预设与图层</button>
@@ -204,10 +191,9 @@ export default function WaveStudio({onSelect,initialSaved=false}:{onSelect:(view
         <CanvasView canvas={previewCanvas}/>
         <Editor/>
       </section>
-      <Inspector onClose={()=>setMobilePanel(null)}/>
+      <Inspector onClose={()=>setMobilePanel(null)} onSave={()=>void collect()}/>
       </main>
     </div>
-    <footer className="app-footer"><span><Waveform size={13}/> {activeField?fieldNames[activeField]:`${lines} 条线`} <i/> {layerCount} 个图层</span><span>{fps} 帧/秒 <i/> 本地工作台</span></footer>
     {message&&<div role="status" className="toast">{message}</div>}
     {exporting&&<ExportDialog project={useStudio.getState().project} onClose={()=>setExporting(false)} onDone={notify}/>}
   </div>

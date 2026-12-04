@@ -1,3 +1,4 @@
+import { collectionsChanged } from '../collection-events'
 import { readProject } from './project'
 import type { Project } from './model'
 
@@ -41,6 +42,7 @@ export async function waveCollections(change?:Change):Promise<SavedWave[]> {
     if(!change)return legacy.waves
     const values=change.type==='save'?[change.wave,...legacy.waves]:legacy.waves.filter(item=>item.id!==change.id)
     localStorage.setItem(legacyKey,JSON.stringify(values))
+    collectionsChanged()
     return values
   }
 
@@ -58,6 +60,7 @@ export async function waveCollections(change?:Change):Promise<SavedWave[]> {
         if(legacy.raw&&legacy.waves.length){
           try { if(localStorage.getItem(legacyKey)===legacy.raw)localStorage.removeItem(legacyKey) } catch { /* The migrated copy is already committed. */ }
         }
+        if(change)collectionsChanged()
         resolve(readValues(list.result))
       }
       tx.onabort=()=>reject(tx.error??new Error('音波收藏保存失败。'))

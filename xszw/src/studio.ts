@@ -1,3 +1,4 @@
+import { collectionsChanged } from './collection-events'
 import type { AsciiParams, GlitchParams, MarbleParams, FlowParams, ParticleParams, EffectType } from '@/types'
 import { DEFAULT_ASCII_PARAMS } from '@/presets/ascii-presets'
 import { DEFAULT_GLITCH_PARAMS } from '@/presets/glitch-presets'
@@ -82,7 +83,7 @@ export async function designStore(action: 'list' | 'save' | 'delete', design?: S
     const req = store.getAll()
     let result: SavedDesign[] = []
     req.onsuccess = () => { result = req.result }
-    tx.oncomplete = () => { db.close(); resolve(result.sort((a,b) => b.created-a.created)) }
+    tx.oncomplete = () => { db.close(); if(action !== 'list') collectionsChanged(); resolve(result.sort((a,b) => b.created-a.created)) }
     tx.onerror = () => { db.close(); reject(tx.error) }
   })
 }

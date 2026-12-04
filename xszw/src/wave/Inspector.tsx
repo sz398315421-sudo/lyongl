@@ -1,3 +1,4 @@
+import { BookmarkSimple } from '@phosphor-icons/react/BookmarkSimple'
 import { fieldChoices, fieldControls, fieldGlowKeys, fieldKeys, fieldNames, fieldValue, lightPlacement, normalizeFieldValue, renderModes, switchKeys, transformKeys } from './fields'
 import type { FieldKey, FieldLight, FieldSettings, RenderMode } from './fields'
 import { normalizePaletteHex } from './palette'
@@ -151,7 +152,7 @@ function AmbientLights({field,p,locked}:{field:FieldSettings;p:Params;locked:boo
 }
 
 const randomGroups=['All','Geometry','Line','Color','Glow','Distortion','Animation'] as const
-export function Inspector({onClose}:{onClose:()=>void}){
+export function Inspector({onClose,onSave}:{onClose:()=>void;onSave:()=>void}){
   const layer=useStudio(s=>layerOf(s.project)), preset=layer.preset
   const custom=useStudio(s=>s.custom)
   const canvasWidth=useStudio(s=>s.project.width), canvasHeight=useStudio(s=>s.project.height)
@@ -231,6 +232,7 @@ export function Inspector({onClose}:{onClose:()=>void}){
         <Field label="缓动方式" param="easing"><Select value={p.easing} items={easings} onChange={v=>s.param('easing',v)} label="动画缓动方式" disabled={locked}/></Field>
         {sliders('Animation')}
       </Group>
+      <button className="save-panel button quiet" onClick={onSave}><BookmarkSimple size={17}/>收藏当前作品</button>
     </div>
   </aside>
 }

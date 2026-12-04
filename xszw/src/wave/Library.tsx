@@ -1,4 +1,5 @@
-import type { SavedWave } from './collections'
+import SavedWorks from '../SavedWorks'
+import type { SavedWork, SavedWorksState } from '../SavedWorks'
 import { X } from '@phosphor-icons/react/X'
 import { ArrowDownIcon as ArrowDown } from '@phosphor-icons/react/ArrowDown'
 import { ArrowUpIcon as ArrowUp } from '@phosphor-icons/react/ArrowUp'
@@ -42,7 +43,7 @@ const Thumbnail=memo(function Thumbnail({preset,drawField}:{preset:Preset;drawFi
   return <canvas ref={ref} width={216} height={216} aria-hidden="true"/>
 })
 
-export function Library({onClose,showSaved,saved,onRestore,onDelete}:{onClose:()=>void;showSaved:boolean;saved:SavedWave[];onRestore:(item:SavedWave)=>void;onDelete:(id:string)=>void}) {
+export function Library({onClose,showSaved,collection,onRestoreWork}:{onClose:()=>void;showSaved:boolean;collection:SavedWorksState;onRestoreWork:(item:SavedWork)=>void}) {
   const project=useStudio(s=>s.project), custom=useStudio(s=>s.custom)
   const s=useStudio.getState(), layer=layerOf(project)
   const [tab,setTab]=useState<'Library'|'Saved'>('Library')
@@ -63,10 +64,7 @@ export function Library({onClose,showSaved,saved,onRestore,onDelete}:{onClose:()
     target.getContext('2d')?.drawImage(scratch.canvas,0,0)
   },[])
   useEffect(()=>()=>{preview.current?.renderer.dispose();preview.current=null},[])
-  if(showSaved)return <aside className="library wave-saved" aria-label="收藏作品">
-    <div className="library-heading"><h1>收藏<span>{saved.length}</span></h1><IconButton className="wave-panel-close" label="关闭收藏面板" onClick={onClose}><X size={16}/></IconButton></div>
-    <div className="saved-list">{saved.length?saved.map(item=><article className="saved-card" key={item.id}><button onClick={()=>onRestore(item)}><img src={item.thumbnail} alt={item.name}/><strong>{item.name}</strong><span>{new Date(item.created).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span></button><button className="icon-button delete-design" aria-label={'移除收藏 '+item.name} onClick={()=>onDelete(item.id)}><Trash size={17}/></button></article>):<div className="empty-state"><BookmarkSimple size={36}/><h2>暂无收藏</h2></div>}</div>
-  </aside>
+  if(showSaved)return <aside className="library wave-saved" aria-label="收藏作品"><SavedWorks state={collection} onRestore={onRestoreWork} onClose={onClose}/></aside>
   return <aside className="library" aria-label="音波预设与图层">
     <div className="library-heading"><h1>预设</h1><div className="library-heading-actions">
       <Popover trigger={(_,toggle)=><IconButton label="保存自定义预设" onClick={()=>{setName(layer.name);toggle()}}><BookmarkSimple size={16}/></IconButton>}>
