@@ -201,10 +201,13 @@ vec4 optical(vec2 point){
   float angle=-settings[13]*.01745329252;
   vec2 lens=rotate(point-.5,angle);
   float count=settings[0];
-  float cell=fract(lens.x*count+.5+movement.y*.61)-.5;
+  float grid=lens.x*count+.5+movement.y*.61;
+  float cell=fract(grid)-.5;
   float support=max(.10,settings[1]*.005*(1.0-settings[2]*.01));
   float fraction=cell/support;
-  float surface=1.0-smoothstep(.87,1.0+fwidth(fraction)*.34,abs(fraction));
+  // Measure pixel width before wrapping so it stays stable across cell seams.
+  float pixelWidth=fwidth(grid)/support;
+  float surface=1.0-smoothstep(.87,1.0+pixelWidth*.34,abs(fraction));
   float roundedness=settings[3]*.01;
   float roundness=pow(max(0.0,1.0-fraction*fraction),mix(.22,.86,roundedness));
   float shift=clamp(fraction,-1.0,1.0)*(.67+.33*roundness);
@@ -218,7 +221,7 @@ vec4 optical(vec2 point){
     back.b=glassBackground(point+bend*(1.0-dispersion*.68)).b;
   }
   float soft=settings[9]*.01;
-  float rim=gauss((fraction+.89)/(.045+soft*.10+fwidth(fraction)*.46));
+  float rim=gauss((fraction+.89)/(.045+soft*.10+pixelWidth*.46));
   float gloss=gauss((fraction+.47)/(.21+soft*.35));
   float shadow=pow(clamp(fraction*.49+.53,0.0,1.0),.72)*settings[7]*.01;
   float glass=settings[8]*.01*surface;

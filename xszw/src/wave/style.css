@@ -352,7 +352,7 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
 .wave-inspector-heading { min-width:0; }
 .wave-inspector-heading h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .wave-inspector-heading svg { flex:none; }
-.upload-card.wave-random-options { gap:var(--control-gap); padding:var(--control-gap); margin-bottom:var(--control-section-gap); border:1px solid #414141; background:#272727; }
+.upload-card.wave-random-options { gap:var(--control-gap); padding:var(--control-gap); margin-bottom:var(--control-gap); border:1px solid #414141; background:#272727; }
 .wave-random-ranges { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--control-gap); width:100%; }
 .wave-random-ranges label { position:relative; min-width:0; }
 .wave-random-ranges label:first-child { grid-column:1/-1; }
