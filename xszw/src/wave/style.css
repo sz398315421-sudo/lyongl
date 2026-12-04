@@ -334,6 +334,7 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
 .properties-header>.wave-panel-close { margin-left:4px; }
 .control-section.parameter-section { border-bottom:0; padding:16px 0; }
 .control-section.parameter-section.expanded { padding:24px 0; }
+.quick-actions+.control-section.parameter-section { padding-top:var(--control-section-gap); }
 .parameter-section.expanded .section-toggle { margin-bottom:24px; }
 .field-row { margin-bottom:16px; }
 .field-row:last-child { margin-bottom:0; }
