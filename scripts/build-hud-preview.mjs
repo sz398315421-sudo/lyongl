@@ -25,7 +25,7 @@ html = replace(html, '<title>自动驾驶道路场景</title>', `<title>${siteTi
 html = replace(html, '<body>', '<body class="hud-workspace">');
 html = replace(html, 'href="./">自动驾驶道路场景</a>', `href="./">${siteTitle}</a>`);
 html = replace(html, /<span class="site-version"[^>]*>[^<]+<\/span>/g, siteVersion);
-html = replace(html, /<div class="control-group appearance-control">(?:<a class="studio-tool-link" href="\.\.\/hud\/">HUD 生成器 ↗<\/a>)?/g, `<div class="control-group appearance-control"><a class="studio-tool-link" href="../adas/">返回 ADAS</a>`);
+html = replace(html, /<div class="control-group appearance-control">(?:<a class="studio-tool-link" href="\.\.\/adas-hud\/studio\.html">[^<]+<\/a>)?/g, `<div class="control-group appearance-control"><a class="studio-tool-link" href="../adas/">返回 ADAS</a>`);
 html = html.replace('<link rel="stylesheet" href="tool-links.css">', '');
 html = replace(html, /<link rel="stylesheet" href="studio-workbench\.css[^"]*">/g, '');
 html = html.replace(/href="((?!https?:|data:|#|\.\/|\.\.\/)[^"]+)"/g, 'href="../adas/$1"');
