@@ -1,4 +1,4 @@
-import {hudPreferences, readHudLastSettings} from './hud-storage.mjs';
+import {hudModuleKey, readHudModuleSettings} from './hud-storage.mjs';
 import {bindHexColor, normalizeOpacity} from './hud-hex.mjs';
 import {blueRoadColor, waveguideView} from './hud-blue-road.mjs';
 
@@ -25,16 +25,7 @@ const defaultLaneOpacity = 38;
 const defaultMarking = {base: null, highlight: blueRoadColor, width: 100, baseOpacity: 100, highlightOpacity: 100};
 const isHex = value => typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 
-function readSettings() {
-  const last = readHudLastSettings();
-  let saved = last?.controls;
-  if (!saved) {
-    try { saved = JSON.parse(hudPreferences.getItem('preview-controls')); } catch {}
-  }
-  const query = new URLSearchParams(location.search);
-  const lastQuery = new URLSearchParams(last?.query);
-  const linkedView = last && query.has('view') &&
-    (query.get('view') !== lastQuery.get('view') || query.has('scene') && query.get('scene') !== lastQuery.get('scene'));
+function normalizeSettings(saved, linkedView = false) {
   const view = {...defaultView};
   for (const [key, , min, max] of cameraFields) {
     const value = saved?.view?.[key];
@@ -118,7 +109,10 @@ function slider([key, name, min, max, , unit, step = 1, labelText = name], value
 
 export function createHudControls(onChange, onSave) {
   const byId = id => document.getElementById(id);
-  const settings = readSettings();
+  const query = new URLSearchParams(location.search);
+  const stored = readHudModuleSettings(hudModuleKey(query));
+  const linkedView = query.has('view') && query.get('view') !== new URLSearchParams(stored.query).get('view');
+  const settings = normalizeSettings(stored.controls, linkedView);
   const panel = byId('hud-camera-controls');
   const junctionPanel = byId('hud-junction-controls');
   const lanePanel = byId('hud-lane-controls');
@@ -158,6 +152,7 @@ export function createHudControls(onChange, onSave) {
   }
 
   const controls = [['hud-ego', 'ego'], ['hud-follow', 'follow'], ['hud-camera', 'customCamera'], ['hud-beam-only', 'beamOnly']];
+  const junctionControls = [['hud-junction-three-lanes', 'threeLanes'], ['hud-junction-truck', 'truck']];
   for (const [id, key] of controls) {
     const input = byId(id);
     input.checked = settings[key];
@@ -168,7 +163,7 @@ export function createHudControls(onChange, onSave) {
     });
   }
   panel.hidden = !settings.customCamera;
-  for (const [id, key] of [['hud-junction-three-lanes', 'threeLanes'], ['hud-junction-truck', 'truck']]) {
+  for (const [id, key] of junctionControls) {
     const input = byId(id);
     input.checked = settings.junction[key];
     input.addEventListener('change', () => {
@@ -334,6 +329,24 @@ export function createHudControls(onChange, onSave) {
 
   syncPreset();
   return {settings, syncLaneDemo,
+  restore(saved, preset, guide) {
+    const next = normalizeSettings(saved);
+    for (const key of ['view', 'guide', 'marking']) Object.assign(settings[key], next[key]);
+    for (const key of ['ego', 'follow', 'customCamera', 'beamOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
+    settings.preset = preset;
+    if (!saved?.guide) Object.assign(settings.guide, guide);
+    for (const [id, key] of controls) byId(id).checked = settings[key];
+    for (const [id, key] of junctionControls) byId(id).checked = settings.junction[key];
+    panel.hidden = !settings.customCamera;
+    cameraSliders.forEach(control => control.sync());
+    markingColors.forEach(sync => sync());
+    markingWidth.sync();
+    markingOpacity.forEach(control => control.sync());
+    if (laneGroup) syncColor();
+    if (startLayout) syncStart();
+    syncGuide();
+    syncPreset();
+  },
   syncJunction(active) {
     junctionPanel.hidden = !active;
   },

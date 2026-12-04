@@ -11,6 +11,30 @@ import {arrivalDuration, arrivalStages, sampleArrival} from '../docs/adas-hud/ar
 import {planSignalJunction, sampleSignalCycle, sampleSignalJunction, signalGuideRange} from '../docs/adas-hud/hud-signal-junction.mjs';
 import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from '../docs/adas-hud/hud-junction-motion.mjs';
 import {createTrafficSimulation, trafficVehicleLength} from '../docs/adas/traffic-simulation.js';
+import {hudModuleKey, readHudModuleSettings, saveHudLastSettings} from '../docs/adas-hud/hud-storage.mjs';
+
+test('resetting one HUD scene keeps legacy and saved settings for the other scenes', t => {
+  const storage = new Map();
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', {configurable:true, value:{
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value)
+  }});
+  t.after(() => original ? Object.defineProperty(globalThis, 'localStorage', original) : delete globalThis.localStorage);
+  storage.set('hud:sr-theme', 'dark');
+  storage.set('hud:last-settings-v1', JSON.stringify({query:'scene=02&lanes=4', controls:{
+    follow:true, starts:{elevated:{distance:12,lane:1}}
+  }}));
+  assert.equal(readHudModuleSettings('elevated').controls.starts.elevated.distance, 12);
+  saveHudLastSettings('scene=03', {beamOnly:true});
+  saveHudLastSettings('scene=05&signal=1', {junction:{signalFromRest:true}});
+  saveHudLastSettings('scene=03', {beamOnly:false});
+  assert.equal(readHudModuleSettings('elevated').controls.beamOnly, false);
+  assert.equal(readHudModuleSettings('road').controls.follow, true);
+  assert.equal(readHudModuleSettings('signal').controls.junction.signalFromRest, true);
+  assert.equal(hudModuleKey('scene=05'), 'junction');
+  assert.equal(storage.get('hud:sr-theme'), 'dark');
+});
 
 test('signal cycles before playback and keeps its phase until the ego car begins to brake', () => {
   assert.deepEqual([0, 2, 7.99, 8, 10].map(time => sampleSignalCycle(time).lamp),

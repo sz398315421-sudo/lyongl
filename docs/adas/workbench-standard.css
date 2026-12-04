@@ -1,0 +1,129 @@
+:root {
+  --workbench-header: 44px;
+  --workbench-inset: 24px;
+  --workbench-control: 28px;
+  --workbench-segment: 28px;
+  --workbench-button: 32px;
+  --workbench-icon: 16px;
+  --workbench-caption: 12px;
+  --workbench-text: 13px;
+  --workbench-title: 14px;
+  --workbench-line: 16px;
+  --header-height: var(--workbench-header);
+}
+
+body:has(> header .studio-tool-link) > header:not(.credits-open) {
+  max-width: none;
+  height: var(--workbench-header);
+  min-height: var(--workbench-header);
+  padding: 0 var(--workbench-inset);
+  gap: 8px;
+  background: var(--page);
+}
+body:has(> header .studio-tool-link) > header:not(.credits-open) .header-backdrop,
+body:has(> header .studio-tool-link) > header:not(.credits-open)::before,
+body:has(> header .studio-tool-link) > header:not(.credits-open)::after { display: none; }
+body:has(> header .studio-tool-link) > header .brand { flex: 1; align-items: center; gap: 8px; }
+body:has(> header .studio-tool-link) > header .wordmark {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--workbench-title);
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+body:has(> header .studio-tool-link) > header .site-version { font-size: var(--workbench-caption); line-height: var(--workbench-line); }
+body:has(> header .studio-tool-link) > header :is(.appearance-control, .header-actions) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+body:has(> header .studio-tool-link) > header :is(.studio-tool-link, .theme-toggle) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--workbench-button);
+  min-height: var(--workbench-button);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  background: transparent;
+  transition: color 200ms ease, background-color 200ms ease, scale 150ms ease;
+}
+body:has(> header .studio-tool-link) > header .studio-tool-link {
+  min-inline-size: 108px;
+  padding-inline: 8px;
+  font-size: var(--workbench-text);
+  line-height: var(--workbench-line);
+  text-decoration: none;
+  white-space: nowrap;
+}
+body:has(> header .studio-tool-link) > header .theme-toggle {
+  width: var(--workbench-control);
+  height: var(--workbench-control);
+  min-height: var(--workbench-control);
+  padding: 0;
+  font-size: var(--workbench-text);
+  line-height: 20px;
+}
+body:has(> header .studio-tool-link) > header .theme-toggle svg { width: 18px; height: 18px; }
+body:has(> header .studio-tool-link) > header :is(.studio-tool-link, .theme-toggle):hover { color: var(--text); background: var(--control-hover); }
+body:has(> header .studio-tool-link) > header :is(.studio-tool-link, .theme-toggle):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+body:has(> header .studio-tool-link) > header :is(.studio-tool-link, .theme-toggle):active { transform: none; scale: .94; }
+
+.workspace :is(.choice-label, .option-label, .settings-label, .studio-property, .scene-motion-heading, .hud-value-row, .traffic-field, .studio-export-preview, .studio-weather h2, .studio-export h2, .hud-group-title, .screen-format-toolbar > span) {
+  font-size: var(--workbench-caption);
+  line-height: var(--workbench-line);
+}
+.workspace :is(.studio-inspector-scroll #scene-title, .hud-inspector-title) {
+  font-size: var(--workbench-title);
+  line-height: 20px;
+  font-weight: 500;
+}
+#main-content > aside #scenes .structure-heading { font-size: var(--workbench-caption); font-weight: 500; }
+#main-content > aside #scenes .structure-items .scene {
+  min-height: var(--workbench-button);
+  font-size: var(--workbench-text);
+  line-height: var(--workbench-line);
+}
+.workspace .preview-settings :is(.setting-title, summary, select, input[type="number"]) {
+  font-size: var(--workbench-text);
+  line-height: var(--workbench-line);
+}
+.workspace .preview-settings :is(select, input[type="number"], .toggle:not([hidden]), summary) { min-height: var(--workbench-control); }
+.workspace :is(.screen-format-options, .preview-settings .view-segments, .studio-weather-options) { min-height: calc(var(--workbench-segment) + 4px); }
+.workspace :is(.screen-format-options, #road-controls .view-segments, #camera-control .view-segments, .preview-settings .view-segments, .studio-weather-options) button {
+  min-height: var(--workbench-segment);
+  font-size: var(--workbench-text);
+  line-height: var(--workbench-line);
+}
+.workspace :is(.studio-transport-strip, .hud-preview-actions, .scene-motion-buttons, .road-assist-buttons, .hud-export-actions, .hud-inspector-footer, .studio-parking-exit) button,
+.workspace .studio-export-button {
+  min-height: var(--workbench-button);
+  border-radius: 6px;
+  font-size: var(--workbench-text);
+  line-height: var(--workbench-line);
+}
+.workspace :is(.road-assist-buttons, .scene-motion-buttons) button svg { width: var(--workbench-icon); height: var(--workbench-icon); }
+
+@media (min-width: 1000px) {
+  body:has(> header .studio-tool-link) > header:not(.credits-open) { position: relative; }
+}
+@media (max-width: 760px) {
+  :root {
+    --workbench-header: 48px;
+    --workbench-inset: 16px;
+    --workbench-control: 44px;
+    --workbench-segment: 40px;
+    --workbench-button: 44px;
+    --workbench-text: 14px;
+  }
+  body:has(> header .studio-tool-link) > header #scene-picker { margin-inline-start: -8px; }
+  body:has(> header .studio-tool-link) > header :is(.appearance-control, .header-actions) { gap: 2px; }
+  body:has(> header .studio-tool-link) > header .studio-tool-link { min-inline-size: 96px; padding-inline: 4px; font-size: var(--workbench-caption); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:has(> header .studio-tool-link) > header :is(.studio-tool-link, .theme-toggle) { transition: none; }
+}
