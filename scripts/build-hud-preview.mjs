@@ -28,6 +28,8 @@ html = replace(html, /<span class="site-version"[^>]*>[^<]+<\/span>/g, siteVersi
 html = replace(html, /<div class="control-group appearance-control"><a class="studio-tool-link" href="\.\.\/adas-hud\/">[^<]+<\/a>/g, `<div class="control-group appearance-control"><a class="studio-tool-link" href="../adas/">ADAS 道路场景</a>`);
 html = html.replace('<link rel="stylesheet" href="tool-links.css">', '');
 html = replace(html, /<link rel="stylesheet" href="studio-workbench\.css[^"]*">/g, '');
+const [standardStyles] = html.match(/<link rel="stylesheet" href="workbench-standard\.css[^"]*">/g) ?? [];
+html = replace(html, standardStyles, '');
 html = html.replace(/href="((?!https?:|data:|#|\.\/|\.\.\/)[^"]+)"/g, 'href="../adas/$1"');
 html = replace(html, 'let poster=`assets/', 'let poster=`../adas/assets/');
 html = replace(html, 'preloadAsset("./', 'preloadAsset("../adas/');
@@ -55,7 +57,7 @@ html = replace(html, /const available=\{[^\n]+\nconst defaultOn=\{[^\n]+\nconst 
 html = replace(html, '${posterScene}-${lanes}-${view}', '${junction?"02":posterScene}-${junction?"6":lanes==="3"?"4":lanes}-${view}');
 html = replace(html, 'if(snapshotSearch(cached?.search)===snapshotSearch(location.search)', 'if(!junction&&snapshotSearch(cached?.search)===snapshotSearch(location.search)');
 html = replace(html, '<button type="button" data-road="laneCount" data-value="4"', '<button type="button" data-road="laneCount" data-value="3" aria-label="3 车道" aria-pressed="false">3</button><button type="button" data-road="laneCount" data-value="4"');
-html = replace(html, '</head>', '<link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=3"></head>');
+html = replace(html, '</head>', '<link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=3">'+standardStyles.replace('href="', 'href="../adas/')+'</head>');
 const laneNavigation = '<section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section>';
 const arrowNavigation = '<section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section>';
 const iconNavigation = '<section class="scene-group"><h2 class="structure-heading">3D图标状态</h2><div class="structure-items"><a class="scene" href="./arrival-icon.html">到达图标模块</a></div></section>';
@@ -111,7 +113,8 @@ await build({
         contents = replace(contents, 'let studioLoop=true', 'let studioLoop=false');
         contents = replace(contents, /^ world\.roadGuidance\.enabled=roadGuidanceEnabled&&[^\r\n]+\r?\n/gm, '');
         contents = replace(contents, "let weather=normalizeWeather(query.get('weather')??savedWeather);", "const weather='clear';");
-        contents = `import {hudPreferences as localStorage, hudSnapshots as sessionStorage, resetHudSettings, saveHudLastSettings} from '../hud/hud-storage.mjs';\nimport {transparentVideoFormat} from '../hud/hud-video.mjs';\nimport {renderPngSequence} from '../hud/hud-png-sequence.mjs';\n${contents}`;
+        contents = `import {hudPreferences as localStorage, hudSnapshots as sessionStorage, readHudModuleSettings, saveHudLastSettings} from '../hud/hud-storage.mjs';\nimport {transparentVideoFormat} from '../hud/hud-video.mjs';\nimport {renderPngSequence} from '../hud/hud-png-sequence.mjs';\n${contents}`;
+        contents = replace(contents, 'readTrafficSettings(query,trafficStorage)', 'readTrafficSettings(query)');
         contents = replace(contents, 'let vehicleSettings=readVehicleSettings(query);', 'let vehicleSettings=readVehicleSettings(query),lastHudQuery;');
         contents = replace(contents, 'function updateURL(){', 'function updateURL(saveHud=false){');
         contents = replace(contents, "if(roadGuidanceColor!==defaultGuidanceColor)q.set('guideColor',", "q.set('guideColor',");
@@ -156,7 +159,8 @@ const hudSceneName=()=>hudNavigationKey()==='signal'?signalSceneName:active().na
         contents = replace(contents, 'button.dataset.structure=scene.key;', "const entryKey=scene.signal?'signal':scene.key;button.dataset.structure=entryKey;");
         contents = replace(contents,
           "if(selected===scene.key)return;selected=scene.key;requestRender();});items.append(button);sceneButtons.set(scene.key,button);",
-          "if(hudNavigationKey()===entryKey)return;hudSignalSelected=!!scene.signal;selected=scene.key;requestRender();});items.append(button);sceneButtons.set(entryKey,button);");
+          "if(hudNavigationKey()===entryKey)return;activateHudModule(entryKey);});items.append(button);sceneButtons.set(entryKey,button);");
+        contents = replace(contents, "event.preventDefault();selected='road';window.scrollTo({top:0,behavior:'instant'});requestRender();", "event.preventDefault();window.scrollTo({top:0,behavior:'instant'});if(hudNavigationKey()!=='road')activateHudModule('road');");
         contents = replace(contents, "button.setAttribute('aria-current',String(key===selected));", "button.setAttribute('aria-current',String(key===hudNavigationKey()));");
         contents = replace(contents, "b.setAttribute('aria-current',key===selected);", "b.setAttribute('aria-current',key===hudNavigationKey());");
         contents = replace(contents, 'sceneButtons.get(selected),nav=', 'sceneButtons.get(hudNavigationKey()),nav=');
@@ -180,7 +184,31 @@ roadGuidanceColor=world.roadGuidance.setColor(query.has('guideColor')?roadGuidan
 world.hudSaveScene=()=>updateURL(true);
 const resetHudButton=$('hud-reset-settings');
 resetHudButton.disabled=false;
-resetHudButton.addEventListener('click',resetHudSettings);
+resetHudButton.addEventListener('click',()=>activateHudModule(hudNavigationKey(),true));
+function activateHudModule(key,reset=false){
+ if(exporting)return;
+ if(!reset)updateURL(true);
+ const saved=reset?{}:readHudModuleSettings(key);
+ const params=new URLSearchParams(saved.query);
+ hudSignalSelected=key==='signal';
+ selected=hudSignalSelected?'junction':key;
+ hudJunctionMovement=params.get('turn')==='right'?'right':'straight';
+ const view=params.get('view')==='high'?'high':'low';
+ const preference=preferences.get(selected);
+ preference.cameraView=selected==='junction'?'low':view;
+ if(selected==='road'){
+  const lanes=Number(params.get('lanes'));
+  preference.laneCount=[2,3,4,6].includes(lanes)?lanes:3;
+ }
+ const color=world.hudRestoreModule(hudPresets[selected].key,saved.controls);
+ roadGuidanceEnabled=world.roadGuidance.enabled=params.get('guidance')!=='0';
+ roadGuidanceColor=world.roadGuidance.setColor(normalizeGuidanceColor(params.get('guideColor'),color));
+ roadAssistControls.setGuideAppearance(roadGuidanceEnabled,roadGuidanceColor);
+ trafficFlow.restoreSettings(readTrafficSettings(params));
+ scenePlayback.restoreModuleAnimation(params.get('animation'));
+ requestRender();
+ updateURL(true);
+}
 world.hudRefreshStart=()=>{
  if(selected==='junction')preferences.get(selected).junctionPosition='approaching';
  render(false);rememberPreview();
@@ -465,7 +493,7 @@ world.onLayoutFrame=moving=>`);
         contents = replace(contents, 'seek,snapshot,setLoop(enabled){loop=enabled;},get active()', `seek,snapshot,setLoop(enabled){loop=enabled;},prepareRightTurnPreview,get signalFrame(){return signalFrame();},signalTrafficAt,setJunctionStartFromRest(enabled){
   if(!hasJunction()||status==='playing'||junctionStartsFromRest()===enabled)return false;
   world.hudSettings.junction[junctionStartKey()]=enabled;reset({render:false});return true;
- },get presetAnimation(){return presetAnimation;},setPresetAnimation(animation){
+ },get presetAnimation(){return presetAnimation;},restoreModuleAnimation(animation){presetAnimation=animation==='right-turn'?'right-turn':'lane-change';},setPresetAnimation(animation){
   if(!turnAvailable()||presetAnimation===animation||!['lane-change','right-turn'].includes(animation))return false;
   presetAnimation=animation;reset({render:false});return true;
  },get status(){return status;},get basePose(){return base;},get active()`);

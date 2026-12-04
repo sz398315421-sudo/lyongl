@@ -43,6 +43,15 @@ export const World = {
       world.renderFrame();
     }, () => world.hudSaveScene?.());
     world.hudSettings = controls.settings;
+    world.hudRestoreModule = (key, saved) => {
+      const preset = key === 'carpet' ? carpetPreset : blueRoadPreset;
+      controls.restore(saved, key, preset.guide);
+      junctionLock = null;
+      camera.reset();
+      world.renderer.shadowMap.needsUpdate = true;
+      world.vehicleNeedsFraming = true;
+      return preset.color;
+    };
     world.hudJunctionTraffic = elapsedMs => {
       if (world.state?.id !== '05' || !world.junctionDimensions) return null;
       const layout = hudLaneLayout(world);

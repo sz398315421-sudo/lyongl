@@ -85,6 +85,7 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
  controls.values(simulation.settings);
  const api={group:fleet.group,contact:fleet.contact,externalAnimation:false,syncWorld,snapshot,supports,
   setModel(model){fleet.setModels([model]);syncWorld();audit();},
+  restoreSettings(settings){simulation.configure(settings);paused=false;controls.values(simulation.settings);},
   modelReady:()=>fleet.ready(),
   sync(nextScene,nextReady,{interactive:nextInteractive=nextReady}={}){
    const wasVisible=fleet.group.visible;scene=nextScene;ready=nextReady;interactive=nextInteractive;syncWorld();controlsSync();schedule();
