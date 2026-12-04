@@ -10,6 +10,7 @@ import { XIcon as X } from '@phosphor-icons/react/X'
 import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react'
 import { clamp } from './model'
+import { sampleMusic, useMusic } from './music'
 import { canvasRenderer, gpuRenderer } from './renderer'
 import type { Renderer } from './renderer'
 import { layerOf, useStudio } from './store'
@@ -46,12 +47,25 @@ export function CanvasView({canvas}:{canvas:RefObject<HTMLCanvasElement|null>}) 
     const draw=()=>{
       const engine=renderer.current
       if(!engine)return
-      try {engine.draw(useStudio.getState().project,playhead());lastRendered=playhead();el.dataset.rendered='true';setError('')}catch(err){setError((err as Error).message)}
+      const time=playhead()
+      const music=useTransport.getState().playing?undefined:sampleMusic()
+      try {engine.draw(useStudio.getState().project,time,music);lastRendered=time;el.dataset.rendered='true';setError('')}catch(err){setError((err as Error).message)}
     }
+    const playing=()=>useTransport.getState().playing||useMusic.getState().playing
     const tick=(now:number)=>{
-      const state=useTransport.getState()
-      if(state.playing && now-previous>=1000/useStudio.getState().project.fps-2){draw();previous=now}
-      if(state.playing)frame=requestAnimationFrame(tick)
+      frame=0
+      if(!playing())return
+      const fps=useStudio.getState().project.fps
+      const previewFps=useMusic.getState().playing?Math.max(30,fps):fps
+      if(now-previous>=1000/previewFps-2){draw();previous=now}
+      frame=requestAnimationFrame(tick)
+    }
+    const syncPlayback=()=>{
+      if(playing()) {
+        if(!frame){previous=-Infinity;frame=requestAnimationFrame(tick)}
+      }else {
+        cancelAnimationFrame(frame);frame=0
+      }
     }
     const size=new ResizeObserver(()=>{
       const rect=el.getBoundingClientRect(), scale=Math.min(window.devicePixelRatio||1,1.5,1920/Math.max(1,rect.width,rect.height))
@@ -62,15 +76,19 @@ export function CanvasView({canvas}:{canvas:RefObject<HTMLCanvasElement|null>}) 
     size.observe(el)
     const unsub=useStudio.subscribe((s,p)=>{if(s.project!==p.project)draw()})
     const transport=useTransport.subscribe((s,p)=>{
-      if(s.playing&&!p.playing){previous=-Infinity;frame=requestAnimationFrame(tick)}
-      if(!s.playing){cancelAnimationFrame(frame);if(lastRendered!==playhead())draw()}
+      if(s.playing!==p.playing)syncPlayback()
+      if(!s.playing&&lastRendered!==playhead())draw()
+    })
+    const music=useMusic.subscribe((s,p)=>{
+      if(s.playing!==p.playing)syncPlayback()
+      if(s.revision!==p.revision||s.strength!==p.strength)draw()
     })
     const lost=(e:Event)=>{e.preventDefault();delete el.dataset.rendered;setError('图形上下文已断开，正在等待恢复…')}
     const restore=()=>{start();draw()}
     el.addEventListener('webglcontextlost',lost)
     el.addEventListener('webglcontextrestored',restore)
     draw()
-    return ()=>{cancelAnimationFrame(frame);size.disconnect();unsub();transport();el.removeEventListener('webglcontextlost',lost);el.removeEventListener('webglcontextrestored',restore);renderer.current?.dispose();renderer.current=null}
+    return ()=>{cancelAnimationFrame(frame);size.disconnect();unsub();transport();music();el.removeEventListener('webglcontextlost',lost);el.removeEventListener('webglcontextrestored',restore);renderer.current?.dispose();renderer.current=null}
   },[canvas])
 
   const ratio=width/height

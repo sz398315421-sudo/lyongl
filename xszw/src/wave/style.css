@@ -376,6 +376,26 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
 .preview-play.playing,.timeline-add { background:#292e22; color:var(--accent); border-color:#4b5736; }
 .preview-play.playing:hover,.timeline-add:hover:not(:disabled) { background:#343b28; }
 .editor.timeline-open { height:250px; }
+.editor.music-open { height:202px; }
+.music-player { display:grid; align-content:start; gap:12px; height:calc(100% - 42px); padding:12px 16px; overflow:auto; }
+.music-file,.music-controls,.music-mix label { display:flex; align-items:center; gap:8px; min-width:0; }
+.music-file-icon { display:grid; place-items:center; flex:none; width:36px; height:36px; border:1px solid var(--border); border-radius:8px; background:var(--raised); color:var(--accent); }
+.music-track { flex:1; min-width:0; display:grid; gap:2px; }
+.music-track strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; font-weight:500; color:#dedede; }
+.music-track>span,.music-error { color:var(--muted); font-size:12px; line-height:16px; }
+.music-error { color:#f2c4ad; }
+.music-upload { flex:none; min-height:32px; font-size:12px; }
+.music-controls { gap:6px; }
+.music-controls .preview-play { flex:none; min-width:56px; }
+.music-clock,.music-mix output { color:#b9b9b9; font:11px var(--mono); white-space:nowrap; }
+.music-clock { min-width:4ch; text-align:center; }
+.music-player input[type=range] { flex:1; min-width:0; width:100%; height:18px; margin:0; color-scheme:dark; accent-color:var(--accent); cursor:pointer; }
+.music-player input[type=range]:disabled { cursor:default; }
+.music-mix { display:grid; grid-template-columns:repeat(2,minmax(0,180px)); gap:16px; }
+.music-mix label { font-size:12px; color:var(--muted); }
+.music-mix label>span { white-space:nowrap; }
+.music-mix output { min-width:4ch; text-align:right; }
+.music-controls .icon-button.active { color:var(--accent); background:#343b28; }
 .timeline-keys { margin-top:5px; }
 .timeline-controls>* { flex-shrink:0; }
 .timeline-controls .timeline-spacer { min-width:0; }
@@ -389,6 +409,11 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
   .timeline-controls { flex-wrap:wrap; }
   .timeline-spacer { display:none; }
   .editor.timeline-open { height:min(282px,45dvh); }
+  .editor.music-open { height:min(208px,42dvh); }
+  .music-player { gap:10px; padding-inline:10px; }
+  .music-file,.music-controls,.music-mix label { gap:5px; }
+  .music-upload { padding-inline:7px; }
+  .music-mix { gap:10px; }
 }
 @media(max-width:430px) {
   .editor-tabs button svg { display:none; }

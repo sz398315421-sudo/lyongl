@@ -10,6 +10,7 @@ import { DiamondIcon as Diamond } from '@phosphor-icons/react/Diamond'
 import { DiceFiveIcon as DiceFive } from '@phosphor-icons/react/DiceFive'
 import { GitBranchIcon as GitBranch } from '@phosphor-icons/react/GitBranch'
 import { MinusIcon as Minus } from '@phosphor-icons/react/Minus'
+import { MusicNotesIcon as MusicNotes } from '@phosphor-icons/react/MusicNotes'
 import { PauseIcon as Pause } from '@phosphor-icons/react/Pause'
 import { PlayIcon as Play } from '@phosphor-icons/react/Play'
 import { PlusIcon as Plus } from '@phosphor-icons/react/Plus'
@@ -21,6 +22,8 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { segmentHandles } from './curves'
 import { baseCurves, clamp, controls, curveNames, hash, normalizeNumber, motions } from './model'
 import type { CurveId, Numeric, Point } from './model'
+import { pauseMusic, stopMusic, toggleMusic, useMusic } from './music'
+import { MusicPlayer } from './MusicPlayer'
 import { layerOf, useStudio } from './store'
 import { pause, playhead, seek, stop, togglePlayback, useTransport } from './transport'
 import { IconButton, NumberBox, Select } from './ui'
@@ -240,27 +243,54 @@ function Timeline(){
   </div>
 }
 export function Editor(){
-  const [tab,setTab]=useState<'curves'|'timeline'>('curves')
+  const [tab,setTab]=useState<'curves'|'timeline'|'music'>('curves')
   const [collapsed,setCollapsed]=useState(false)
   const time=useTransport(s=>s.time),playing=useTransport(s=>s.playing)
+  const musicPlaying=useMusic(s=>s.playing)
   const duration=useStudio(s=>s.project.duration)
   const activeKind=useStudio(s=>layerOf(s.project).params.field?.mode??'Waveform')
   const curveKey=useStudio(s=>{const layer=layerOf(s.project);return layer.id+':'+layer.preset})
-  return <section className={`editor ${collapsed?'collapsed':tab==='timeline'?'timeline-open':''}`} aria-label="曲线与动画编辑器">
+  useEffect(()=>{
+    const onKey=(e:KeyboardEvent)=>{
+      if(e.code!=='Space'||e.repeat||e.defaultPrevented||(e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable],dialog,button,[role=button]'))return
+      e.preventDefault()
+      const music=useMusic.getState()
+      if(music.playing||(tab==='music'&&music.name))void toggleMusic()
+      else toggleAnimationPreview()
+    }
+    window.addEventListener('keydown',onKey)
+    return ()=>window.removeEventListener('keydown',onKey)
+  },[tab])
+  return <section className={`editor ${collapsed?'collapsed':tab==='curves'?'':tab+'-open'}`} aria-label="曲线与动画编辑器">
     <div className="editor-heading">
       <div className="editor-tabs"><button className={tab==='curves'?'selected':''} onClick={()=>{setTab('curves');setCollapsed(false)}}><GitBranch size={15}/> 曲线编辑</button>
-        <button className={tab==='timeline'?'selected':''} onClick={()=>{setTab('timeline');setCollapsed(false)}}><Timer size={15}/> 时间轴</button></div>
+        <button className={tab==='timeline'?'selected':''} onClick={()=>{setTab('timeline');setCollapsed(false)}}><Timer size={15}/> 时间轴</button>
+        <button className={tab==='music'?'selected':''} aria-pressed={tab==='music'} onClick={()=>{setTab('music');setCollapsed(false)}}><MusicNotes size={15}/> 音乐</button>
+      </div>
       <div className="transport">
-        <button type="button" className={`preview-play ${playing?'playing':''}`} aria-label={playing?'暂停动画':'播放动画'} onClick={togglePlayback}>
-          {playing?<Pause size={13} weight="fill"/>:<Play size={13} weight="fill"/>}
-          <span>{playing?'暂停预览':'播放预览'}</span>
-        </button>
-        <IconButton label="停止动画" onClick={stop}><Square size={11} weight="fill"/></IconButton>
-        <span className="timecode">{time.toFixed(2)}<small> / {duration.toFixed(2)} 秒</small></span>
-        <span className="vline"/>
+        {(tab!=='music'||playing||(collapsed&&musicPlaying))&&(musicPlaying?<>
+          <button type="button" className="preview-play playing" aria-label="暂停音乐" onClick={()=>pauseMusic()}>
+            <Pause size={13} weight="fill"/><span>暂停音乐</span>
+          </button>
+          <IconButton label="停止音乐" onClick={stopMusic}><Square size={11} weight="fill"/></IconButton>
+          <span className="vline"/>
+        </>:<>
+          <button type="button" className={`preview-play ${playing?'playing':''}`} aria-label={playing?'暂停动画':'播放动画'} onClick={toggleAnimationPreview}>
+            {playing?<Pause size={13} weight="fill"/>:<Play size={13} weight="fill"/>}
+            <span>{playing?'暂停预览':'播放预览'}</span>
+          </button>
+          <IconButton label="停止动画" onClick={stop}><Square size={11} weight="fill"/></IconButton>
+          <span className="timecode">{time.toFixed(2)}<small> / {duration.toFixed(2)} 秒</small></span>
+          <span className="vline"/>
+        </>)}
         <IconButton label={collapsed?'展开编辑器':'折叠编辑器'} onClick={()=>setCollapsed(!collapsed)}>{collapsed?<CaretUp size={14}/>:<CaretDown size={14}/>}</IconButton>
       </div>
     </div>
-    {!collapsed&&(tab==='curves'?<CurveEditor key={activeKind+':'+curveKey}/>:<Timeline key={activeKind}/>)}
+    {!collapsed&&(tab==='curves'?<CurveEditor key={activeKind+':'+curveKey}/>:tab==='timeline'?<Timeline key={activeKind}/>:<MusicPlayer/>)}
   </section>
+}
+
+function toggleAnimationPreview(){
+  if(useMusic.getState().name)pauseMusic(true)
+  togglePlayback()
 }

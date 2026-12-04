@@ -5,6 +5,7 @@ import type { FieldSettings } from './fields'
 import { fieldFragment, ribbonFragment, ribbonVertex } from './field-shaders'
 import { clamp, rgb } from './model'
 import type { Curves, Layer, Params } from './model'
+import type { MusicPulse } from './music'
 import { screenVertex } from './shaders'
 
 export function fieldMotion(p:Params,time:number,duration:number,speed=p.speed){
@@ -22,6 +23,18 @@ export function fieldMotion(p:Params,time:number,duration:number,speed=p.speed){
     case 'Reveal': return {phase,x:wave*amplitude*.42,y:sway*warp*.11,z:pulse*light*.32,alpha:1-(1-pulse)*amplitude*.85}
     case 'Dissolve': return {phase,x:wave*amplitude*.13,y:sway*warp*.47,z:-pulse*light*.24,alpha:1-pulse*(amplitude*.64+organic*.30)}
     default:return {phase:0,x:0,y:0,z:0,alpha:1}
+  }
+}
+
+export function fieldMotionWithMusic(p:Params,time:number,duration:number,speed:number,music?:MusicPulse) {
+  const motion=fieldMotion(p,time,duration,speed)
+  if(!music)return motion
+  return {
+    ...motion,
+    x:motion.x+(music.mid-music.treble)*.055+music.beat*.026,
+    y:motion.y+music.bass*.24+music.beat*.13,
+    z:motion.z+music.bass*.32+music.mid*.24+music.treble*.27+music.beat*.47,
+    phase:motion.phase+music.mid*.66+music.treble*.26,
   }
 }
 
@@ -133,7 +146,7 @@ export function createFieldRenderer(gl:WebGL2RenderingContext,link:LinkProgram,s
   }
 
   return {
-    draw(layer:Layer,width:number,height:number,time:number,duration:number){
+    draw(layer:Layer,width:number,height:number,time:number,duration:number,music?:MusicPulse){
       const p=animatedParams(layer,time,duration), field=p.field!
       const ribbon=field.mode==='AuroraRibbon'
       if(ribbon&&!ribbonProgram)createRibbon()
@@ -145,7 +158,7 @@ export function createFieldRenderer(gl:WebGL2RenderingContext,link:LinkProgram,s
       uploadCurves(layer.curves)
       settings.fill(0)
       fieldKeys[field.mode].forEach((key,i)=>{settings[i]=fieldValue(field,key)})
-      const motion=fieldMotion(p,time,duration,layer.params.speed)
+      const motion=fieldMotionWithMusic(p,time,duration,layer.params.speed,music)
       gl.uniform1fv(uniforms['settings[0]'],ribbon?settings.subarray(0,11):settings)
       gl.uniform4f(uniforms.geometry,fieldValue(field,'fieldScale')*.01,fieldValue(field,'fieldX')*.01,fieldValue(field,'fieldY')*.01,0)
       gl.uniform2f(uniforms.flips,fieldValue(field,'flipX')?-1:1,fieldValue(field,'flipY')?-1:1)

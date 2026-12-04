@@ -2,6 +2,7 @@ import { animatedParams, motionAt, TAU } from './animation'
 import { sample } from './curves'
 import { clamp, hash, lerp, rgb } from './model'
 import type { Curves, Layer, Params } from './model'
+import type { MusicPulse } from './music'
 
 export type RGB = number[]
 export type Strand = {
@@ -43,7 +44,7 @@ function positions(curves: Curves, p: Params) {
   })
 }
 
-export function makeWave(layer: Layer, width: number, height: number, time: number, duration: number): Wave {
+export function makeWave(layer: Layer, width: number, height: number, time: number, duration: number, music?:MusicPulse): Wave {
   const p = animatedParams(layer,time,duration), c = layer.curves
   const unit = Math.min(width/1920,height/1080)
   const span = p.layout === 'Fixed spacing' ? (p.count-1)*p.spacing*unit : width*p.width/100
@@ -64,6 +65,12 @@ export function makeWave(layer: Layer, width: number, height: number, time: numb
   const strands = positions(c,p).map((x,index) => {
     const random = hash(index,p.seed), sampleNoise = noise(x*34,p.seed)
     const motion = motionAt(p,time,duration,x,random)
+    if(music) {
+      const middle=music.mid*(.35+.65*Math.sin(x*Math.PI)**2)
+      motion.height*=1+music.bass*.36+middle*.25+music.beat*.48
+      motion.light*=1+music.bass*.26+middle*.23+music.treble*.37+music.beat*.57
+      motion.phaseShift+=Math.sin(x*TAU)*(middle*.63+music.treble*.26)
+    }
     const envelope = sample(c.amplitude,x)
     const wave = signal(p,x,motion.phaseShift)**sharpness
     const shape = lerp(1,wave,p.amplitude/150) * (1+(x-.5)*p.asymmetry/90)

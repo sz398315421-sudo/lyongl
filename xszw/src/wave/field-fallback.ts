@@ -1,10 +1,11 @@
 import { animatedParams, TAU } from './animation'
 import { sample } from './curves'
-import { fieldMotion } from './field-renderer'
+import { fieldMotion, fieldMotionWithMusic } from './field-renderer'
 import { fieldValue, lightPlacement } from './fields'
 import type { FieldKey } from './fields'
 import { clamp, hash, rgb } from './model'
 import type { Layer, Params } from './model'
+import type { MusicPulse } from './music'
 
 const rgba=(hex:string,alpha:number)=>`rgba(${rgb(hex).map(c=>Math.round(c*255)).join(',')},${clamp(alpha)})`
 const radians=(angle:number)=>angle*Math.PI/180
@@ -138,10 +139,10 @@ function horizon(c:CanvasRenderingContext2D,layer:Layer,p:Params,v:(key:FieldKey
   }
 }
 
-export function drawField2d(c:CanvasRenderingContext2D,layer:Layer,width:number,height:number,time:number,duration:number){
+export function drawField2d(c:CanvasRenderingContext2D,layer:Layer,width:number,height:number,time:number,duration:number,music?:MusicPulse){
   const p=animatedParams(layer,time,duration)
   const f=p.field!
-  const v=(key:FieldKey)=>fieldValue(f,key), motion=fieldMotion(p,time,duration,layer.params.speed)
+  const v=(key:FieldKey)=>fieldValue(f,key), motion=fieldMotionWithMusic(p,time,duration,layer.params.speed,music)
   c.save()
   c.translate(width*(.5+v('fieldX')*.01),height*(.5+v('fieldY')*.01))
   c.rotate(radians(p.rotation))

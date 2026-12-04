@@ -23,9 +23,10 @@ import { Inspector } from './Inspector'
 import { Library } from './Library'
 import { sizes } from './model'
 import type { Project } from './model'
+import { disposeMusic } from './music'
 import { readProject } from './project'
 import { layerOf, useStudio } from './store'
-import { pause, playhead, seek, togglePlayback } from './transport'
+import { pause, playhead, seek } from './transport'
 import { IconButton, NumberBox, Popover, Select } from './ui'
 import type { ExportSettings, Format } from './export'
 
@@ -167,10 +168,9 @@ export default function WaveStudio({onSelect,initialSaved=false,collection,onRes
       const cmd=e.metaKey||e.ctrlKey
       if(cmd&&e.key.toLowerCase()==='z'){e.preventDefault();const s=useStudio.getState();if(e.shiftKey)s.redo();else s.undo()}
       if(cmd&&e.key.toLowerCase()==='y'){e.preventDefault();useStudio.getState().redo()}
-      if(e.code==='Space'&&!(e.target as HTMLElement)?.closest('button,[role=button]')){e.preventDefault();togglePlayback()}
     }
     window.addEventListener('keydown',keyboard)
-    return ()=>{window.removeEventListener('keydown',keyboard);clearTimeout(timer.current);pause()}
+    return ()=>{window.removeEventListener('keydown',keyboard);clearTimeout(timer.current);pause();disposeMusic()}
   },[])
   return <div className="app-shell wave-mode">
     <a className="skip-link" href="#wave-canvas">跳到音波画布</a>

@@ -2,11 +2,12 @@ import { createFieldRenderer } from './field-renderer'
 import { drawField2d } from './field-fallback'
 import { blends, rgb } from './model'
 import type { Project } from './model'
+import type { MusicPulse } from './music'
 import { compositeFragment, screenVertex, strandFragment, strandVertex } from './shaders'
 import { makeWave, strandPoint } from './wave'
 
 type Surface = { texture: WebGLTexture; framebuffer: WebGLFramebuffer }
-export interface Renderer { kind: 'WebGL 2' | 'Canvas 2D'; draw(project:Project, time:number):void; dispose():void }
+export interface Renderer { kind: 'WebGL 2' | 'Canvas 2D'; draw(project:Project, time:number, music?:MusicPulse):void; dispose():void }
 
 function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   const pg = gl.createProgram()!
@@ -81,7 +82,7 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
   }
   return {
     kind:'WebGL 2',
-    draw(project,time) {
+    draw(project,time,music) {
       if(gl.isContextLost()) return
       if(width!==canvas.width || height!==canvas.height){
         width=canvas.width; height=canvas.height
@@ -102,12 +103,12 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
         gl.clear(gl.COLOR_BUFFER_BIT)
         if(layer.params.field){
           fields??=createFieldRenderer(gl,program,screen)
-          fields.draw(layer,width,height,time,project.duration)
+          fields.draw(layer,width,height,time,project.duration,music)
           combine(back,front,next,blends.indexOf(layer.blend))
           ;[back,next]=[next,back]
           continue
         }
-        const {params:p,strands,core,body,edge,halo}=makeWave(layer,project.width,project.height,time,project.duration)
+        const {params:p,strands,core,body,edge,halo}=makeWave(layer,project.width,project.height,time,project.duration,music)
         const unit=Math.min(project.width/1920,project.height/1080)*scale
         for(const [i,s] of strands.entries()){
           let index=i*14
@@ -159,7 +160,7 @@ export function canvasRenderer(canvas:HTMLCanvasElement):Renderer {
   const color=(r:number[],alpha=1)=>`rgba(${r.map(c=>Math.round(c*255)).join(',')},${Math.max(0,Math.min(1,alpha))})`
   return {
     kind:'Canvas 2D',
-    draw(project,time) {
+    draw(project,time,music) {
       const {width,height}=canvas
       ctx.clearRect(0,0,width,height)
       if(!project.transparent){ctx.fillStyle=project.background;ctx.fillRect(0,0,width,height)}
@@ -168,12 +169,12 @@ export function canvasRenderer(canvas:HTMLCanvasElement):Renderer {
         if(!layer.visible) continue
         if(layer.params.field){
           brush.clearRect(0,0,width,height)
-          drawField2d(brush,layer,width,height,time,project.duration)
+          drawField2d(brush,layer,width,height,time,project.duration,music)
           ctx.globalCompositeOperation=({Normal:'source-over',Add:'lighter',Screen:'screen',Multiply:'multiply'} as const)[layer.blend]
           ctx.drawImage(surface,0,0)
           continue
         }
-        const wave=makeWave(layer,project.width,project.height,time,project.duration), p=wave.params
+        const wave=makeWave(layer,project.width,project.height,time,project.duration,music), p=wave.params
         brush.clearRect(0,0,width,height)
         brush.save()
         brush.scale(width/project.width,height/project.height)
