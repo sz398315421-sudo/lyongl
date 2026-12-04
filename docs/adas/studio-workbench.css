@@ -21,6 +21,26 @@
  --control-surface:var(--studio-control);
  --control-hover:#393d45;
 }
+.appearance-control .studio-tool-link {
+ display:inline-flex;
+ align-items:center;
+ min-height:36px;
+ padding-inline:8px;
+ border-radius:var(--ui-radius);
+ color:var(--text-secondary);
+ font-size:13px;
+ text-decoration:none;
+ white-space:nowrap;
+}
+.appearance-control .studio-tool-link:hover {
+ background:var(--control-hover);
+ color:var(--text);
+}
+.appearance-control .studio-tool-link:focus-visible {outline:2px solid var(--studio-blue);outline-offset:1px;}
+@media(max-width:760px) {
+ body > header:has(.studio-tool-link) .wordmark {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+ .appearance-control .studio-tool-link {min-height:44px;padding-inline:4px;font-size:12px;}
+}
 .workspace .studio-inspector-scroll #scene-title {
  position:static;
  width:auto;
