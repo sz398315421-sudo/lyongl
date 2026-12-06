@@ -1,7 +1,8 @@
 import {setScreenFormat, sizeLabel} from '../adas/screen-format.js';
 import {hudPreferences, readHudLastSettings, saveHudLastSettings} from './hud-storage.mjs';
+import {createHudProjectControls} from './hud-project-controls.mjs';
 
-export function initHudSubpageHeader() {
+export function initHudSubpageHeader(projectOptions) {
   const themeButton = document.getElementById('theme-toggle');
   const {dataset} = document.documentElement;
   const syncTheme = theme => {
@@ -37,6 +38,7 @@ export function initHudSubpageHeader() {
   const nav = document.getElementById('scenes');
   const mobileNav = document.getElementById('mobile-scene-nav');
   const mobile = matchMedia('(max-width: 760px)');
+  const projectControls = createHudProjectControls(projectOptions);
   const showMenu = open => {
     menu.classList.toggle('is-open', open);
     menu.inert = !open;
@@ -46,7 +48,7 @@ export function initHudSubpageHeader() {
   };
   const placeNavigation = () => {
     showMenu(false);
-    (mobile.matches ? mobileNav : menu.parentElement).append(nav);
+    (mobile.matches ? mobileNav : menu.parentElement).append(nav, projectControls);
   };
   picker.addEventListener('click', () => showMenu(menu.inert));
   document.addEventListener('keydown', event => {
@@ -58,7 +60,7 @@ export function initHudSubpageHeader() {
   placeNavigation();
 }
 
-export function initHudSubpageFormats(dimensions, onChange) {
+export function initHudSubpageFormats(dimensions, onChange, {storageKey, defaultFormat} = {}) {
   const formats = [...document.querySelectorAll('[data-screen-format]')];
   const group = formats[0].parentElement;
   const syncIndicator = () => {
@@ -66,17 +68,25 @@ export function initHudSubpageFormats(dimensions, onChange) {
     group.style.setProperty('--selection-x', `${active.offsetLeft}px`);
     group.style.setProperty('--selection-width', `${active.offsetWidth}px`);
   };
-  for (const button of formats) {
-    button.addEventListener('click', () => {
-      const format = setScreenFormat(button.dataset.screenFormat);
-      document.documentElement.style.setProperty('--screen-aspect', String(format.width / format.height));
-      dimensions.textContent = sizeLabel();
-      for (const item of formats) item.setAttribute('aria-pressed', String(item === button));
-      syncIndicator();
-      onChange(format);
-    });
-  }
+  const applyFormat = id => {
+    const format = setScreenFormat(id);
+    document.documentElement.style.setProperty('--screen-aspect', String(format.width / format.height));
+    dimensions.textContent = sizeLabel();
+    for (const item of formats) item.setAttribute('aria-pressed', String(item.dataset.screenFormat === format.id));
+    syncIndicator();
+    onChange(format);
+    if (storageKey) {
+      try { hudPreferences.setItem(storageKey, format.id); } catch {}
+    }
+  };
+  for (const button of formats) button.addEventListener('click', () => applyFormat(button.dataset.screenFormat));
   new ResizeObserver(syncIndicator).observe(group);
+  if (storageKey) {
+    let saved;
+    try { saved = hudPreferences.getItem(storageKey); } catch {}
+    applyFormat(saved ?? defaultFormat);
+  }
+  return applyFormat;
 }
 
 export function initHudSubpageImmersive(canvas) {

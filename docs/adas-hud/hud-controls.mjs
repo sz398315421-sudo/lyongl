@@ -61,7 +61,7 @@ function normalizeSettings(saved, linkedView = false) {
   guide.startOffset = Math.min(guide.startOffset, maxGuideStartOffset(guide));
   if (typeof saved?.guide?.far === 'string' && /^#[\da-f]{6}$/i.test(saved.guide.far)) guide.far = saved.guide.far;
   const starts = {};
-  for (const key of ['road', 'elevated', 'ramp', 'junction', 'parking']) {
+  for (const key of ['road', 'elevated', 'ramp', 'junction', 'carpetJunction', 'parking']) {
     const start = saved?.starts?.[key];
     if (start && Number.isFinite(start.distance)) {
       starts[key] = {distance: Math.round(start.distance), lane: Number.isInteger(start.lane) && start.lane >= 0 ? start.lane : null};
@@ -72,6 +72,7 @@ function normalizeSettings(saved, linkedView = false) {
     threeLanes: saved?.junction?.threeLanes === true,
     truck: saved?.junction?.truck === true,
     crossroadsFromRest: saved?.junction?.crossroadsFromRest === true,
+    carpetFromRest: saved?.junction?.carpetFromRest === true,
     signalFromRest: saved?.junction?.signalFromRest === true
   };
   return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, colors, laneOpacity, marking, view, guide, starts, junction};
@@ -111,7 +112,7 @@ export function createHudControls(onChange, onSave) {
   const byId = id => document.getElementById(id);
   const query = new URLSearchParams(location.search);
   const stored = readHudModuleSettings(hudModuleKey(query));
-  const linkedView = query.has('view') && query.get('view') !== new URLSearchParams(stored.query).get('view');
+  const linkedView = stored.query && query.has('view') && query.get('view') !== new URLSearchParams(stored.query).get('view');
   const settings = normalizeSettings(stored.controls, linkedView);
   const panel = byId('hud-camera-controls');
   const junctionPanel = byId('hud-junction-controls');
@@ -378,7 +379,7 @@ export function createHudControls(onChange, onSave) {
     startPanel.hidden = !layout;
     if (!layout) return;
     byId('hud-start-lane-row').hidden = !layout.count;
-    byId('hud-start-note').textContent = layout.key === 'junction' ? '从接近路口的位置算起，正值向前。' : '正值向前，负值向后。';
+    byId('hud-start-note').textContent = ['junction', 'carpetJunction'].includes(layout.key) ? '从接近路口的位置算起，正值向前。' : '正值向前，负值向后。';
     startDistance.min = layout.min;
     startDistance.max = layout.max;
     startLane.replaceChildren(...Array.from({length: layout.count ?? 0}, (_, i) => new Option(`第 ${i + 1} 车道（行驶方向）`, i)));

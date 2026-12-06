@@ -37,13 +37,8 @@
 .preview[aria-busy=true] #arrival-caption { visibility: hidden; }
 
 .arrival-svg-controls { display: grid; gap: 8px; }
-.arrival-svg-controls .arrival-field > input {
-  grid-column: auto;
-  width: 100%;
-  min-width: 0;
-  font-size: inherit;
-}
-.arrival-svg-controls .toggle { min-height: 40px; padding-block: 4px; }
+#arrival-svg-pick { flex: 1; }
+#arrival-glow-actions { margin-top: 8px; }
 .arrival-svg-controls [hidden], .arrival-setting-status:empty { display: none; }
 .arrival-setting-status {
   margin: 0;

@@ -4,7 +4,6 @@ import {
 } from 'three';
 
 export const arrivalColor = '#1ecfff';
-const white = new Color('#f5fdff');
 
 function pinPath(path, inner) {
   if (inner) {
@@ -48,6 +47,7 @@ function makeHalo() {
     depthWrite: false, toneMapped: false
   }));
   halo.position.z = -.19;
+  halo.renderOrder = -1;
   halo.scale.set(4.25, 4.8, 1);
   return halo;
 }
@@ -78,19 +78,19 @@ export function createArrivalMarker() {
   let originalColor = false;
 
   function syncColor() {
-    face.color.copy(tint).lerp(white, .68);
+    face.color.copy(tint);
     bevel.color.copy(tint).multiplyScalar(.59);
-    image.material.color.copy(originalColor ? white : face.color);
     if (originalColor) image.material.color.set(0xffffff);
-    halo.material.color.copy(tint);
+    else image.material.color.copy(tint);
     image.material.map = custom?.[originalColor ? 'original' : 'mask'] ?? null;
     image.material.needsUpdate = true;
   }
 
   return {
     root,
-    setColor(color, preserveColor) {
+    setColor(color, preserveColor, glowColor) {
       tint.set(color);
+      halo.material.color.set(glowColor ?? color);
       originalColor = preserveColor;
       syncColor();
     },
@@ -109,10 +109,10 @@ export function createArrivalMarker() {
       image.material.visible = Boolean(custom);
       syncColor();
     },
-    draw({pulse, bounce, confirmation}, size, side) {
+    draw({pulse, bounce, confirmation}, size, side, rotation) {
       content.position.y = 2.12 + bounce;
       content.scale.setScalar(size);
-      content.rotation.set(-.025, side === 'left' ? -.11 : .11, 0);
+      content.rotation.set(-.025, side === 'left' ? -.11 : .11, -rotation * Math.PI / 180);
       face.opacity = image.material.opacity = .71 + .29 * pulse + .26 * confirmation;
       bevel.opacity = face.opacity;
       halo.material.opacity = .12 + .30 * pulse + .05 * confirmation;

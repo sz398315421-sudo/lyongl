@@ -1,5 +1,5 @@
 import {Matrix4, Quaternion, Vector3} from 'three';
-import {hudCameraPose} from './hud-camera-view.mjs';
+import {carpetView, hudCameraPose} from './hud-camera-view.mjs';
 
 export function createHudCamera(world, settings) {
   const {camera} = world;
@@ -13,6 +13,8 @@ export function createHudCamera(world, settings) {
   const reflection = new Matrix4();
   const waterReflection = new Matrix4();
   let anchor;
+  const carpetLaneChange = () => settings.preset === 'carpet' && world.roadGuidePath?.kind === 'hud-right-pass' &&
+    !world.roadGuidePath.rightTurn;
 
   function lock(pose) {
     const car = world.car;
@@ -28,20 +30,21 @@ export function createHudCamera(world, settings) {
     }
   }
 
-  function customView() {
-    const {position, target} = hudCameraPose(settings.view);
-    const heading = anchor?.heading ?? (settings.preset === 'carpet' && world.roadGuidePath?.kind === 'hud-right-pass' ? world.hudPlayback?.basePose?.carQuaternion : null) ?? world.car.quaternion;
+  function applyView(view) {
+    const {position, target} = hudCameraPose(view);
+    const heading = anchor?.heading ?? (carpetLaneChange() ? world.hudPlayback?.basePose?.carQuaternion : null) ?? world.car.quaternion;
     const car = anchor?.car ?? world.car.position;
     renderedAim.set(...target).applyQuaternion(heading).add(car);
     renderedPosition.set(...position).applyQuaternion(heading).add(car);
     camera.position.copy(renderedPosition);
     camera.lookAt(renderedAim);
-    camera.fov = settings.view.fov;
+    camera.fov = view.fov;
     camera.clearViewOffset();
   }
 
   function withView(draw) {
-    if (!world.root || !anchor && !settings.customCamera) return draw();
+    const view = settings.customCamera ? settings.view : world.hudCarpetJunction ? carpetView : null;
+    if (!world.root || !anchor && !view) return draw();
     const savedPosition = camera.position.clone(), savedOrientation = camera.quaternion.clone();
     const savedFov = camera.fov, savedView = camera.view ? {...camera.view} : null;
     const savedAim = world.cameraAim.clone();
@@ -51,7 +54,7 @@ export function createHudCamera(world, settings) {
       if (anchor) {
         const car = world.car;
         inverse.copy(car.quaternion).invert();
-        if (settings.preset === 'carpet' && world.roadGuidePath?.kind === 'hud-right-pass') rotation.identity();
+        if (carpetLaneChange()) rotation.identity();
         else rotation.copy(anchor.heading).multiply(inverse);
         translation.copy(car.position).applyQuaternion(rotation).negate().add(anchor.car);
         transform.makeRotationFromQuaternion(rotation).setPosition(translation);
@@ -78,7 +81,7 @@ export function createHudCamera(world, settings) {
         renderedAim.copy(savedAim);
       }
 
-      if (settings.customCamera) customView();
+      if (view) applyView(view);
       world.cameraAim.copy(renderedAim);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld(true);

@@ -1,6 +1,7 @@
 import {Matrix4, Vector2, Vector3, Vector4, MathUtils} from 'three';
 import {laneWidth, roadLaneState} from '../adas/road-assist.js';
 import {createHudDisplayUniforms, hudDisplayColorShader, setHudDisplayColor} from './hud-display-color.mjs';
+import {crossroadsRightTurn, roadEdgeInset} from './hud-right-turn-geometry.mjs';
 
 export function createBlueRoadMarkings(world) {
   const enabled = {value: 0};
@@ -84,7 +85,7 @@ export function createBlueRoadMarkings(world) {
           } else {
             // Highlight the inner edge of the turn. The junction geometry
             // leaves the dashed divider absent through this section.
-            float innerEdge = radius - ${laneWidth / 2};
+            float innerEdge = radius - ${laneWidth / 2 - roadEdgeInset};
             approach = 1.0 - smoothstep(.32, .56, abs(length(roadPoint - vec2(turnX, turnZ)) - innerEdge));
           }
         } else if (halfWidth > 0.0) {
@@ -130,8 +131,9 @@ export function createBlueRoadMarkings(world) {
     const neighbor = centers[index + Math.sign(x - center)] ?? center;
     // Both lanes contribute equally as the vehicle crosses the divider.
     const blend = .5 * MathUtils.smoothstep(Math.abs(x - center), laneWidth / 2 - .5, laneWidth / 2);
-    const turn = world.roadGuidePath?.rightTurn;
     const junction = world.state.id === '05' && world.junctionDimensions;
+    const turn = world.roadGuidePath?.rightTurn ?? (junction && world.state.junctionLane === 'right'
+      ? crossroadsRightTurn(junction.centerZ, junction.width, laneWidth) : null);
     const reveal = junction ? 1 - MathUtils.smoothstep(world.car.position.z - junction.nearCrosswalk, 38, 78) : 1;
     uniforms.hudJunctionFade.value = junction || turn ? 1 : 0;
     uniforms.hudJunctionPaint.value.set(reveal, junction?.markingEnd ?? 0, junction && world.hudSettings?.junction?.threeLanes ? 1 : 0);

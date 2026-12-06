@@ -1,5 +1,5 @@
 import {createRequire} from 'node:module';
-import {readFile} from 'node:fs/promises';
+import {readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -7,7 +7,7 @@ const require = createRequire(process.env.HMI_BUILD_PACKAGE || import.meta.url);
 const {build} = require('esbuild');
 const hud = fileURLToPath(new URL('../docs/adas-hud/', import.meta.url));
 const adas = path.resolve(hud, '../adas');
-await build({
+const result = await build({
   entryPoints: {'arrival-scene.bundle': path.join(hud, 'arrival-scene.mjs')},
   outdir: hud,
   outExtension: {'.js': '.mjs'},
@@ -15,6 +15,7 @@ await build({
   bundle: true,
   splitting: true,
   minify: true,
+  metafile: true,
   format: 'esm',
   target: ['chrome110', 'safari17', 'firefox115'],
   nodePaths: [path.resolve(path.dirname(require.resolve('three')), '../..')],
@@ -28,3 +29,7 @@ await build({
     });
   }}]
 });
+await Promise.all(Object.keys(result.metafile.outputs).map(async file => {
+  const contents = await readFile(file, 'utf8');
+  await writeFile(file, contents.replace(/[\t ]+$/gm, ''));
+}));

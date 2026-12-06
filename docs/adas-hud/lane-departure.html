@@ -18,7 +18,7 @@
       if (localStorage.getItem('hud:sr-theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
   </script>
-  <link rel="stylesheet" href="./hud-workbench.css?v=3">
+  <link rel="stylesheet" href="./hud-workbench.css?v=4">
   <link rel="stylesheet" href="./lane-departure.css?v=8">
 </head>
 <body class="hud-workspace hud-subpage">
@@ -29,7 +29,7 @@
         <path class="menu-line menu-line-top" d="M2.5 10h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 10h15"/>
       </svg>
     </button>
-    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.34">v0.34</span></div>
+    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.35">v0.35</span></div>
     <div class="control-group appearance-control">
       <a class="studio-tool-link" href="../adas/">返回 ADAS</a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为浅色主题" title="切换为浅色主题" aria-pressed="true">
@@ -55,7 +55,7 @@
         </section>
         <section class="scene-group">
           <h2 class="structure-heading">HUD光毯</h2>
-          <div class="structure-items"><a class="scene" href="./?scene=03">光毯变道</a></div>
+          <div class="structure-items"><a class="scene" href="./?scene=03">光毯变道</a><a class="scene" href="./?scene=05&amp;carpet=1">十字路口右转</a></div>
         </section>
         <section class="scene-group">
           <h2 class="structure-heading">车道线</h2>
@@ -181,6 +181,6 @@
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./lane-departure.mjs?v=11"></script>
+  <script type="module" src="./lane-departure.mjs?v=12"></script>
 </body>
 </html>

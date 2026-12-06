@@ -1,3 +1,5 @@
+import {createHudProjectControls} from './hud-project-controls.mjs';
+
 const canvas = document.getElementById('scene-canvas');
 const immersive = document.getElementById('hud-immersive');
 const dialog = document.getElementById('hud-immersive-dialog');
@@ -30,7 +32,7 @@ function dockVehicle() {
   thumbnail.width = 44;
   thumbnail.height = 34;
   trigger.prepend(thumbnail, caption);
-  vehicleDock.append(vehicle);
+  vehicleDock.append(createHudProjectControls(), vehicle);
   vehicleDock.hidden = false;
   placeVehicleDock();
   mobile.addEventListener('change', placeVehicleDock);

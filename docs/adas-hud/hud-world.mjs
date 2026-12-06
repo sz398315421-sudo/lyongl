@@ -116,7 +116,7 @@ export const World = {
       const layout = hudLaneLayout(world);
       controls.syncJunction(straightJunction);
       controls.syncLanes(layout);
-      controls.syncStart(startLayout(world.state.id, world.state.laneCount));
+      controls.syncStart(startLayout(world.state.id, world.state.laneCount, world.hudCarpetJunction));
       controls.syncGuide(supportsGuidance);
       const playback = world.hudPlayback;
       const status = playback?.status;

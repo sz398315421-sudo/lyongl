@@ -5,7 +5,7 @@ import {initArArrowExport} from './ar-arrow-export.mjs?v=17';
 import {carpetView} from './hud-camera-view.mjs';
 import {hudPreferences} from './hud-storage.mjs';
 import {bindHudRange} from './hud-range.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=2';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=4';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');
@@ -201,8 +201,10 @@ function resizePreview() {
 }
 
 initHudSubpageHeader();
-initHudSubpageFormats(get('ar-dimensions'), resizePreview);
-if (clip.referenceMotion) document.querySelector('[data-screen-format="1920x720"]').click();
+initHudSubpageFormats(get('ar-dimensions'), resizePreview, {
+  storageKey: `ar-arrow-format-v1-${clip.id}`,
+  defaultFormat: clip.referenceMotion ? '1920x720' : '16:9'
+});
 initHudSubpageImmersive(canvas);
 initArArrowExport(download, () => {
   seek(elapsed);

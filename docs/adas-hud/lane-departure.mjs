@@ -1,6 +1,6 @@
 import {bindHexColor} from './hud-hex.mjs';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=2';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=4';
 import {initLaneCamera} from './lane-camera.mjs';
 import {initLaneExport} from './lane-export.mjs?v=3';
 import {easeLaneMotion, renderLanes} from './lane-render.mjs?v=3';
@@ -37,6 +37,23 @@ const pauseAfter = get('pause-on-departure');
 const resumeButton = get('lane-resume');
 const resumeControl = get('lane-resume-control');
 const buttons = [...document.querySelectorAll('[data-lane-state]')];
+const demoStorageKey = 'lane-departure-demo-v1';
+const durationFields = [...document.querySelectorAll('.lane-duration input')];
+try {
+  const saved = JSON.parse(hudPreferences.getItem(demoStorageKey));
+  pauseAfter.checked = saved?.pauseAfter === true;
+  for (const field of durationFields) {
+    if (Number.isFinite(saved?.durations?.[field.id])) field.value = saved.durations[field.id];
+    if (!field.validity.valid) field.value = field.defaultValue;
+  }
+} catch {}
+function saveDemo() {
+  const durations = Object.fromEntries(durationFields.map(field => [
+    field.id, field.validity.valid ? field.valueAsNumber : Number(field.defaultValue)
+  ]));
+  try { hudPreferences.setItem(demoStorageKey, JSON.stringify({durations, pauseAfter: pauseAfter.checked})); } catch {}
+}
+for (const field of durationFields) field.addEventListener('change', saveDemo);
 const lineWidthInput = get('lane-width');
 const lineWidthValue = get('lane-width-value');
 const widthStorageKey = 'lane-line-width-v1';
@@ -179,6 +196,7 @@ for (const button of buttons) {
 }
 
 pauseAfter.addEventListener('change', () => {
+  saveDemo();
   if (!states[playback.key].shift) return;
   const now = performance.now();
   playback.pauseOnArrival = pauseAfter.checked && now < playback.holdStart;
@@ -226,7 +244,7 @@ initHudSubpageFormats(get('lane-dimensions'), ({width, height}) => {
   canvas.width = width;
   canvas.height = height;
   draw();
-});
+}, {storageKey: `lane-format-${curveMode ? 'curve' : 'departure'}-v1`});
 initHudSubpageHeader();
 initHudSubpageImmersive(canvas);
 

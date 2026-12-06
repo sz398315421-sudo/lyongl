@@ -14,13 +14,13 @@
   <link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1">
   <link rel="stylesheet" href="./hud.css?v=1ba5eb6e556e">
   <link rel="stylesheet" href="./ar-arrow.css?v=4">
-  <link rel="stylesheet" href="./arrival-icon.css?v=3">
+  <link rel="stylesheet" href="./arrival-icon.css?v=6">
   <script>
     try {
       if (localStorage.getItem('hud:sr-theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
   </script>
-  <link rel="stylesheet" href="./hud-workbench.css?v=3">
+  <link rel="stylesheet" href="./hud-workbench.css?v=4">
 </head>
 <body class="hud-workspace hud-subpage">
   <a class="skip-link" href="#main-content">跳转到预览与设置</a>
@@ -30,7 +30,7 @@
         <path class="menu-line menu-line-top" d="M2.5 6.5h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 13.5h15"/>
       </svg>
     </button>
-    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.34">v0.34</span></div>
+    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.35">v0.35</span></div>
     <div class="control-group appearance-control">
       <a class="studio-tool-link" href="../adas/">返回 ADAS</a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为浅色主题" title="切换为浅色主题" aria-pressed="true">
@@ -56,7 +56,7 @@
         </section>
         <section class="scene-group">
           <h2 class="structure-heading">HUD光毯</h2>
-          <div class="structure-items"><a class="scene" href="./?scene=03">光毯变道</a></div>
+          <div class="structure-items"><a class="scene" href="./?scene=03">光毯变道</a><a class="scene" href="./?scene=05&amp;carpet=1">十字路口右转</a></div>
         </section>
         <section class="scene-group">
           <h2 class="structure-heading">车道线</h2>
@@ -129,8 +129,68 @@
             </div>
           </fieldset>
         </section>
+        <section class="hud-inspector-group" aria-labelledby="arrival-icon-title">
+          <h2 class="hud-group-title" id="arrival-icon-title">图标设置</h2>
+          <fieldset class="ar-camera-controls hud-camera-controls" id="arrival-appearance" aria-labelledby="arrival-icon-title" disabled>
+            <div class="arrival-svg-controls">
+              <div class="scene-motion-buttons">
+                <button type="button" id="arrival-svg-pick" aria-describedby="arrival-svg-status">上传 SVG</button>
+                <button type="button" id="arrival-svg-reset" hidden>恢复默认图标</button>
+              </div>
+              <input id="arrival-svg" type="file" accept=".svg,image/svg+xml" hidden>
+              <p class="arrival-setting-status" id="arrival-svg-status" role="status">支持 256 KB 以内的 SVG。</p>
+            </div>
+            <label class="traffic-field" for="arrival-size">
+              <span>图标大小</span><output for="arrival-size"></output>
+              <input type="range" id="arrival-size" min="25" max="200" step="5" value="100">
+            </label>
+            <div class="traffic-field">
+              <div class="traffic-field-heading">
+                <label for="arrival-rotation">Z 轴旋转</label>
+                <div class="traffic-value">
+                  <input type="number" id="arrival-rotation-angle" min="-180" max="180" step="1" value="0" aria-label="Z 轴旋转角度（度）">
+                  <span aria-hidden="true">°</span>
+                </div>
+              </div>
+              <input type="range" id="arrival-rotation" min="-180" max="180" step="1" value="0" data-unit="°">
+            </div>
+            <div class="arrival-field">
+              <label for="arrival-color">图标本体颜色</label>
+              <div class="hud-color-inputs">
+                <input id="arrival-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                <input id="arrival-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="图标十六进制颜色">
+              </div>
+            </div>
+            <div class="switches hud-switches" id="arrival-svg-color-setting" hidden>
+              <label class="toggle">
+                <span class="setting-title">保留 SVG 原色</span>
+                <input id="arrival-svg-color" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div>
+              <div class="arrival-field">
+                <label for="arrival-glow-color">外发光颜色</label>
+                <div class="hud-color-inputs">
+                  <input id="arrival-glow-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                  <input id="arrival-glow-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="外发光十六进制颜色">
+                </div>
+              </div>
+              <div class="scene-motion-buttons" id="arrival-glow-actions" hidden>
+                <button type="button" id="arrival-glow-follow">外发光跟随图标配色</button>
+              </div>
+            </div>
+            <div class="arrival-field">
+              <span id="arrival-side-label">目的地位置</span>
+              <div class="scene-motion-buttons arrival-sides" role="group" aria-labelledby="arrival-side-label">
+                <button type="button" data-arrival-side="left" aria-pressed="false">左侧</button>
+                <button type="button" data-arrival-side="right" aria-pressed="true">右侧</button>
+              </div>
+            </div>
+            <div class="scene-motion-buttons"><button type="button" id="arrival-appearance-reset">恢复默认外观</button></div>
+          </fieldset>
+        </section>
         <section class="hud-inspector-group" aria-labelledby="hud-adjust-title">
-          <h2 class="hud-group-title" id="hud-adjust-title">相机与图标</h2>
+          <h2 class="hud-group-title" id="hud-adjust-title">相机与场景</h2>
           <details class="ar-camera-settings hud-inspector-detail" name="hud-inspector">
             <summary>摄像机视角</summary>
             <fieldset class="ar-camera-controls hud-camera-controls" id="arrival-camera-controls" aria-label="摄像机视角" disabled>
@@ -157,58 +217,20 @@
               <div class="scene-motion-buttons"><button type="button" id="arrival-camera-reset">恢复光毯视角</button></div>
             </fieldset>
           </details>
-          <details class="ar-position-settings hud-inspector-detail" name="hud-inspector">
-            <summary>图标与场景</summary>
-            <fieldset class="ar-camera-controls hud-camera-controls" id="arrival-appearance" aria-label="图标与场景" disabled>
-              <label class="traffic-field" for="arrival-size">
-                <span>图标大小</span><output for="arrival-size"></output>
-                <input type="range" id="arrival-size" min="65" max="145" step="5" value="100">
+          <fieldset class="ar-camera-controls hud-camera-controls" id="arrival-scene-controls" aria-label="道路参照" disabled>
+            <div class="switches hud-switches arrival-road-setting">
+              <label class="toggle">
+                <span class="setting-title">显示 ADAS 道路参照</span>
+                <input id="arrival-road" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
               </label>
-              <div class="arrival-field">
-                <span id="arrival-side-label">目的地位置</span>
-                <div class="scene-motion-buttons arrival-sides" role="group" aria-labelledby="arrival-side-label">
-                  <button type="button" data-arrival-side="left" aria-pressed="false">左侧</button>
-                  <button type="button" data-arrival-side="right" aria-pressed="true">右侧</button>
-                </div>
-              </div>
-              <div class="arrival-field">
-                <label for="arrival-color">图标颜色</label>
-                <div class="hud-color-inputs">
-                  <input id="arrival-color" class="guidance-custom-color" type="color" value="#1ecfff">
-                  <input id="arrival-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="图标十六进制颜色">
-                </div>
-              </div>
-              <div class="switches hud-switches arrival-road-setting">
-                <label class="toggle">
-                  <span class="setting-title">显示 ADAS 道路参照</span>
-                  <input id="arrival-road" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
-                </label>
-              </div>
-              <p class="arrival-setting-status" id="arrival-road-status" role="status"></p>
-              <div class="arrival-svg-controls">
-                <div class="arrival-field">
-                  <label for="arrival-svg">上传 SVG 图标</label>
-                  <input id="arrival-svg" type="file" accept=".svg,image/svg+xml" aria-describedby="arrival-svg-status">
-                </div>
-                <p class="arrival-setting-status" id="arrival-svg-status" role="status">支持 256 KB 以内的 SVG。</p>
-                <div class="switches hud-switches">
-                  <label class="toggle" id="arrival-svg-color-setting" hidden>
-                    <span class="setting-title">保留 SVG 原色</span>
-                    <input id="arrival-svg-color" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
-                  </label>
-                </div>
-                <div class="scene-motion-buttons" id="arrival-svg-actions" hidden>
-                  <button type="button" id="arrival-svg-reset">恢复默认图标</button>
-                </div>
-              </div>
-              <div class="scene-motion-buttons"><button type="button" id="arrival-appearance-reset">恢复默认外观</button></div>
-            </fieldset>
-          </details>
+            </div>
+            <p class="arrival-setting-status" id="arrival-road-status" role="status"></p>
+          </fieldset>
         </section>
       </section>
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./arrival-icon.mjs?v=5"></script>
+  <script type="module" src="./arrival-icon.mjs?v=12"></script>
 </body>
 </html>

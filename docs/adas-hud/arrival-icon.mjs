@@ -1,12 +1,12 @@
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
-import {arrivalColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=3';
-import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs';
+import {arrivalColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=6';
+import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=2';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
-import {bindHudRange} from './hud-range.mjs';
+import {bindHudRange} from './hud-range.mjs?v=3';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=2';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=5';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');
@@ -21,15 +21,19 @@ const retry = get('ar-retry');
 const road = get('arrival-road');
 const roadStatus = get('arrival-road-status');
 const colorInput = get('arrival-color');
+const colorHex = get('arrival-color-hex');
+const glowInput = get('arrival-glow-color');
+const glowActions = get('arrival-glow-actions');
 const flash = get('arrival-flash');
 const jump = get('arrival-jump');
 const svgInput = get('arrival-svg');
+const svgPick = get('arrival-svg-pick');
 const svgStatus = get('arrival-svg-status');
 const svgColor = get('arrival-svg-color');
-const svgActions = get('arrival-svg-actions');
+const svgReset = get('arrival-svg-reset');
 const sideButtons = [...document.querySelectorAll('[data-arrival-side]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaults = {color: arrivalColor, size: 100, side: 'right', showRoad: false, flash: true, jump: true, originalColor: false};
+const defaults = {color: arrivalColor, glowColor: null, size: 100, rotation: 0, side: 'right', showRoad: false, flash: true, jump: true, originalColor: false};
 const view = {...carpetView};
 const appearance = {...defaults};
 const key = 'arrival-icon-v2';
@@ -48,18 +52,21 @@ try {
 } catch {}
 const savedAppearance = saved?.appearance;
 if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.color)) appearance.color = savedAppearance.color;
+if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.glowColor)) appearance.glowColor = savedAppearance.glowColor;
 if (savedAppearance?.side === 'left') appearance.side = 'left';
 for (const setting of ['showRoad', 'flash', 'jump', 'originalColor']) {
   if (typeof savedAppearance?.[setting] === 'boolean') appearance[setting] = savedAppearance[setting];
 }
 
 let renderer;
+let aspect;
 let elapsed = 0;
 let request = 0;
 let startedAt = 0;
 let activeStage;
 let uploadedSvg;
 let svgRevision = 0;
+let pendingSvg;
 
 const stageButtons = arrivalStages.map(stage => {
   const button = document.createElement('button');
@@ -123,7 +130,7 @@ timeline.addEventListener('input', () => seek(timeline.valueAsNumber));
 reducedMotion.addEventListener('change', draw);
 
 function save() {
-  try { hudPreferences.setItem(key, JSON.stringify({view, appearance})); } catch {}
+  try { hudPreferences.setItem(key, JSON.stringify({aspect, view, appearance})); } catch {}
 }
 
 function updateView() {
@@ -142,22 +149,31 @@ const cameraFields = [...get('arrival-camera-controls').querySelectorAll('input'
   });
 });
 get('arrival-camera-reset').addEventListener('click', () => {
-  cameraFields.forEach(reset => reset());
+  for (const reset of cameraFields) reset();
   updateView();
 });
 
-const syncHex = bindHexColor(get('arrival-color-hex'), value => {
+const syncHex = bindHexColor(colorHex, value => {
   appearance.color = value;
+  updateAppearance();
+});
+const syncGlowHex = bindHexColor(get('arrival-glow-color-hex'), value => {
+  appearance.glowColor = value;
   updateAppearance();
 });
 
 function syncAppearance() {
   colorInput.value = appearance.color;
   syncHex(appearance.color);
+  const glowColor = appearance.glowColor ?? appearance.color;
+  glowInput.value = glowColor;
+  syncGlowHex(glowColor);
+  glowActions.hidden = appearance.glowColor === null;
   road.checked = appearance.showRoad;
   flash.checked = appearance.flash;
   jump.checked = appearance.jump;
   svgColor.checked = appearance.originalColor;
+  colorInput.disabled = colorHex.disabled = Boolean(uploadedSvg && appearance.originalColor);
   for (const button of sideButtons) button.setAttribute('aria-pressed', String(button.dataset.arrivalSide === appearance.side));
   renderer?.setAppearance(appearance);
 }
@@ -185,15 +201,42 @@ function updateAppearance() {
   save();
 }
 
-const resetSize = bindHudRange(get('arrival-size'), {
-  saved: savedAppearance?.size,
-  fallback: defaults.size,
-  update: value => { appearance.size = value; },
+const rotation = get('arrival-rotation');
+const rotationAngle = get('arrival-rotation-angle');
+const iconFields = ['size', 'rotation'].map(setting => bindHudRange(get(`arrival-${setting}`), {
+  saved: savedAppearance?.[setting],
+  fallback: defaults[setting],
+  signed: setting === 'rotation',
+  update: value => {
+    appearance[setting] = value;
+    if (setting === 'rotation') rotationAngle.value = value;
+  },
   change: () => { draw(); save(); }
+}));
+rotationAngle.addEventListener('change', () => {
+  const angle = rotationAngle.valueAsNumber;
+  if (!Number.isFinite(angle)) {
+    rotationAngle.value = appearance.rotation;
+    return;
+  }
+  rotation.value = String(angle);
+  rotation.dispatchEvent(new Event('input'));
+});
+rotationAngle.addEventListener('keydown', event => {
+  if (event.key === 'Enter') rotationAngle.blur();
 });
 colorInput.addEventListener('input', () => {
   appearance.color = colorInput.value;
   updateAppearance();
+});
+glowInput.addEventListener('input', () => {
+  appearance.glowColor = glowInput.value;
+  updateAppearance();
+});
+get('arrival-glow-follow').addEventListener('click', () => {
+  appearance.glowColor = null;
+  updateAppearance();
+  glowInput.focus();
 });
 road.addEventListener('change', () => {
   appearance.showRoad = road.checked;
@@ -212,17 +255,30 @@ for (const button of sideButtons) button.addEventListener('click', () => {
 });
 get('arrival-appearance-reset').addEventListener('click', () => {
   Object.assign(appearance, defaults);
-  resetSize();
+  for (const reset of iconFields) reset();
   updateAppearance();
   updateRoad();
 });
 syncAppearance();
 
 function syncSvg() {
-  svgActions.hidden = !uploadedSvg;
+  svgReset.hidden = !uploadedSvg;
   get('arrival-svg-color-setting').hidden = !uploadedSvg;
+  svgPick.textContent = uploadedSvg ? '更换 SVG' : '上传 SVG';
   renderer?.setIcon(uploadedSvg?.picture);
-  draw();
+  svgStatus.textContent = uploadedSvg ? `当前图标 ${uploadedSvg.name}` : svgHint;
+  syncAppearance();
+}
+
+function svgSettings() {
+  return uploadedSvg ? {name: uploadedSvg.name, source: uploadedSvg.source} : null;
+}
+
+function saveSvg() {
+  try {
+    hudPreferences.setItem(svgKey, JSON.stringify(svgSettings()));
+    return true;
+  } catch { return false; }
 }
 
 async function applySvg(read, persist) {
@@ -233,15 +289,11 @@ async function applySvg(read, persist) {
     const {name, source} = svg;
     const picture = await loadArrivalSvg(source);
     if (revision !== svgRevision) return;
-    uploadedSvg = {picture};
+    uploadedSvg = {name, source, picture};
     syncSvg();
-    svgStatus.textContent = `当前图标 ${name}`;
-    if (persist) {
-      try {
-        hudPreferences.setItem(svgKey, JSON.stringify({name, source}));
-      } catch {
-        svgStatus.textContent = `当前图标 ${name}。浏览器未能保存文件。`;
-      }
+    draw();
+    if (persist && !saveSvg()) {
+      svgStatus.textContent = `当前图标 ${name}。浏览器未能保存文件。`;
     }
   } catch (error) {
     if (revision === svgRevision) {
@@ -250,23 +302,25 @@ async function applySvg(read, persist) {
   }
 }
 
+svgPick.addEventListener('click', () => svgInput.click());
 svgInput.addEventListener('change', () => {
   const [file] = svgInput.files;
   svgInput.value = '';
   if (!file) return;
   svgStatus.textContent = '正在读取 SVG…';
-  applySvg(async () => {
+  pendingSvg = applySvg(async () => {
     if (file.size > maxSvgBytes) throw Error('SVG 最大支持 256 KB。');
     return {name: file.name, source: await file.text()};
   }, true);
 });
-get('arrival-svg-reset').addEventListener('click', () => {
+svgReset.addEventListener('click', () => {
   svgRevision += 1;
+  pendingSvg = undefined;
   uploadedSvg = undefined;
   syncSvg();
-  svgStatus.textContent = svgHint;
-  try { hudPreferences.setItem(svgKey, 'null'); } catch {}
-  svgInput.focus();
+  draw();
+  saveSvg();
+  svgPick.focus();
 });
 
 function resizePreview() {
@@ -279,8 +333,20 @@ function resizePreview() {
   draw();
 }
 
-initHudSubpageHeader();
-initHudSubpageFormats(get('arrival-dimensions'), resizePreview);
+initHudSubpageHeader({async getCurrentSettings() {
+  let loading;
+  do {
+    loading = pendingSvg;
+    await loading;
+  } while (pendingSvg !== loading);
+  return {[key]: {aspect, view, appearance}, [svgKey]: svgSettings()};
+}});
+const setFormat = initHudSubpageFormats(get('arrival-dimensions'), format => {
+  aspect = format.id;
+  resizePreview();
+  if (renderer) save();
+});
+setFormat(saved?.aspect);
 initHudSubpageImmersive(get('arrival-frame'));
 new ResizeObserver(resizePreview).observe(canvas);
 sync();
@@ -295,9 +361,9 @@ function init() {
     renderer.setAppearance(appearance);
     resizePreview();
     loadMessage.parentElement.hidden = true;
-    for (const id of ['arrival-playback', 'arrival-appearance', 'arrival-camera-controls', 'hud-immersive']) get(id).disabled = false;
+    for (const id of ['arrival-playback', 'arrival-appearance', 'arrival-camera-controls', 'arrival-scene-controls', 'hud-immersive']) get(id).disabled = false;
     updateRoad();
-    applySvg(() => {
+    pendingSvg = applySvg(() => {
       const stored = JSON.parse(hudPreferences.getItem(svgKey));
       return typeof stored?.name === 'string' && typeof stored?.source === 'string' ? stored : null;
     }, false);

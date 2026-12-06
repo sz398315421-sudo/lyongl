@@ -43,7 +43,8 @@ export async function loadArrivalSvg(source) {
   if (svg.size > maxSvgBytes) throw Error('SVG 最大支持 256 KB。');
   const parsed = new DOMParser().parseFromString(source, svg.type);
   const root = parsed.documentElement;
-  if (parsed.doctype || root.localName !== 'svg' || (root.namespaceURI && root.namespaceURI !== svgNamespace)) {
+  if (parsed.doctype || parsed.querySelector('parsererror') || root.localName !== 'svg' ||
+      (root.namespaceURI && root.namespaceURI !== svgNamespace)) {
     throw Error('请选择有效的 SVG 文件。');
   }
   const [width, height] = svgLengths(root);

@@ -1,5 +1,5 @@
 export function bindHudRange(input, {saved, fallback = input.defaultValue, signed = false, update, change}) {
-  const output = input.closest('label').querySelector('output');
+  const output = input.closest('label')?.querySelector('output');
   const min = Number(input.min);
   const max = Number(input.max);
   const unit = input.dataset.unit ?? '%';
@@ -7,8 +7,9 @@ export function bindHudRange(input, {saved, fallback = input.defaultValue, signe
   const sync = () => {
     const value = input.valueAsNumber;
     update(value);
-    output.value = `${signed && value > 0 ? '+' : ''}${value}${unit}`;
-    input.setAttribute('aria-valuetext', output.value);
+    const valueText = `${signed && value > 0 ? '+' : ''}${value}${unit}`;
+    if (output) output.value = valueText;
+    input.setAttribute('aria-valuetext', valueText);
     input.style.setProperty('--range-fill', `${(value - min) / (max - min) * 100}%`);
   };
   input.addEventListener('input', () => {

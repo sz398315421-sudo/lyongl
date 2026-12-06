@@ -21,8 +21,8 @@ export function createArrivalScene(canvas) {
       camera.fov = view.fov;
       camera.updateProjectionMatrix();
     },
-    setAppearance({color, showRoad: visible, originalColor}) {
-      marker.setColor(color, originalColor);
+    setAppearance({color, showRoad: visible, originalColor, glowColor}) {
+      marker.setColor(color, originalColor, glowColor);
       showRoad = visible;
     },
     setIcon(picture) {
@@ -42,14 +42,14 @@ export function createArrivalScene(canvas) {
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     },
-    draw(frame, {size, side}) {
+    draw(frame, {size, side, rotation = 0}) {
       const {position, target} = pose;
       camera.position.set(position[0], position[1], position[2] - frame.travel);
       camera.lookAt(target[0], target[1], target[2] - frame.travel);
       const scene = showRoad && road ? road : black;
       if (marker.root.parent !== scene) scene.add(marker.root);
       marker.root.position.set(side === 'left' ? -5.0 : 5.0, 0, -35.5);
-      marker.draw(frame, size / 100, side);
+      marker.draw(frame, size / 100, side, rotation);
       renderer.render(scene, camera);
     }
   };

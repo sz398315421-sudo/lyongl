@@ -8,8 +8,10 @@ import {roadProjection,projectRoadPoint,driverCamera} from '../docs/adas-hud/pro
 import {arrowVolume} from '../docs/adas-hud/arrow-volume.mjs';
 import {hudIcon,iconNames} from '../docs/adas-hud/icons.mjs';
 import {arrivalDuration, arrivalStages, sampleArrival} from '../docs/adas-hud/arrival-motion.mjs';
+import {collectHudProject, hudProjectPage, parseHudProject, restoreHudProject} from '../docs/adas-hud/hud-project.mjs';
 import {planSignalJunction, sampleSignalCycle, sampleSignalJunction, signalGuideRange} from '../docs/adas-hud/hud-signal-junction.mjs';
 import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from '../docs/adas-hud/hud-junction-motion.mjs';
+import {crossroadsRightTurn, junctionPaintWidth, roadEdgeInset, rightTurnGuideWidth, sampleRightTurnArc} from '../docs/adas-hud/hud-right-turn-geometry.mjs';
 import {createTrafficSimulation, trafficVehicleLength} from '../docs/adas/traffic-simulation.js';
 import {hudModuleKey, readHudModuleSettings, saveHudLastSettings} from '../docs/adas-hud/hud-storage.mjs';
 
@@ -34,6 +36,25 @@ test('resetting one HUD scene keeps legacy and saved settings for the other scen
   assert.equal(readHudModuleSettings('signal').controls.junction.signalFromRest, true);
   assert.equal(hudModuleKey('scene=05'), 'junction');
   assert.equal(storage.get('hud:sr-theme'), 'dark');
+});
+
+test('the right-turn road edge stays outside the guide even with wide paint', () => {
+  const laneWidth = 3.7;
+  const turn = crossroadsRightTurn(-40, laneWidth * 6, laneWidth);
+  const offset = laneWidth / 2 - roadEdgeInset;
+  const start = sampleRightTurnArc(turn, 0, offset);
+  const end = sampleRightTurnArc(turn, Math.PI / 2, offset);
+  assert.ok(Math.abs(start[0] - (turn.width / 2 - roadEdgeInset)) < 1e-9);
+  assert.ok(Math.abs(end[1] - (turn.centerZ + turn.width / 2 - roadEdgeInset)) < 1e-9);
+  for (const scale of [.25, 1, 3]) {
+    const guideHalfWidth = rightTurnGuideWidth(3.6, laneWidth, scale) / 2;
+    for (let i = 0; i <= 32; i++) {
+      const angle = i * Math.PI / 64;
+      const [markX, markZ] = sampleRightTurnArc(turn, angle, offset);
+      const [guideX, guideZ] = sampleRightTurnArc(turn, angle, guideHalfWidth);
+      assert.ok(Math.hypot(markX - guideX, markZ - guideZ) - junctionPaintWidth * scale / 2 >= .159);
+    }
+  }
 });
 
 test('signal cycles before playback and keeps its phase until the ego car begins to brake', () => {
@@ -184,6 +205,70 @@ test('signal traffic reserves the ego approach at setup and clears only that lan
   assert.ok(simulation.clearEgoApproach());
   assert.deepEqual(simulation.cars.map(car => car.id), otherIds);
   assert.equal(simulation.clearEgoApproach(), false);
+});
+
+test('global HUD projects bundle the module settings and restore only HUD preference keys', () => {
+  const svg = {name:'custom.svg',source:'<svg/>'};
+  const source = new Map([
+    ['last-settings-v1', JSON.stringify({query:'scene=05&carpet=1&model=y&projection=unsafe',controls:{guide:{width:2}}})],
+    ['module-settings-v1', JSON.stringify({modules:{road:{query:'scene=02&guideColor=33cc88'},elevated:{query:'scene=03&guideColor=ff2211'}}})],
+    ['lane-format-curve-v1', '21:9'],
+    ['ar-arrow-guide-flash-v1', 'false'],
+    ['arrival-icon-svg-v1', JSON.stringify(svg)],
+    ['unrelated-data', 'private']
+  ]);
+  const project = parseHudProject(JSON.stringify(collectHudProject({getItem:key=>source.get(key)}, hudProjectPage('/adas-hud/ar-arrow.html', '?scene=left'))));
+  assert.equal(project.page, 'left');
+  assert.equal(project.settings['last-settings-v1'].query, 'scene=05&carpet=1&model=y');
+  assert.equal(project.settings['module-settings-v1'].modules.elevated.query, 'scene=03&guideColor=ff2211');
+  assert.deepEqual(project.settings['arrival-icon-svg-v1'], svg);
+  assert.equal(project.settings['ar-arrow-guide-flash-v1'], false);
+  assert.equal(Object.hasOwn(project.settings, 'unrelated-data'), false);
+  const target = new Map([['sr-theme','light'],['unrelated-data','keep']]);
+  const storage = {getItem:key=>target.get(key)??null,setItem:(key,value)=>target.set(key,value),removeItem:key=>target.delete(key)};
+  restoreHudProject(storage, project);
+  assert.equal(target.get('lane-format-curve-v1'), '21:9');
+  assert.equal(target.get('sr-theme'), undefined);
+  assert.equal(target.get('unrelated-data'), 'keep');
+  assert.throws(() => parseHudProject(JSON.stringify({...project,page:'https://example.org/'})), /模块/);
+});
+
+test('a failed global HUD project write rolls back the settings already applied', () => {
+  const target = new Map([['preview-controls','{"follow":true}'],['sr-traffic','{"speed":40}']]);
+  const storage = {
+    getItem:key=>target.get(key)??null,
+    setItem(key,value) {
+      if (key==='sr-traffic') throw Error('Storage full');
+      target.set(key,value);
+    },
+    removeItem:key=>target.delete(key)
+  };
+  assert.throws(() => restoreHudProject(storage, {settings:{'preview-controls':{follow:false},'sr-traffic':{speed:90}}}), /Storage full/);
+  assert.deepEqual([...target.values()], ['{"follow":true}','{"speed":40}']);
+});
+
+test('the project export uses the SVG currently shown in the arrival module', () => {
+  const stored = {name:'old.svg',source:'<svg/>'};
+  const current = {name:'new.svg',source:'<svg viewBox="0 0 1 1"/>'};
+  const storage = {getItem:key=>key==='arrival-icon-svg-v1' ? JSON.stringify(stored) : null};
+  const key = 'arrival-icon-svg-v1';
+  assert.deepEqual(collectHudProject(storage,'arrival',{[key]:current}).settings[key],current);
+  assert.equal(Object.hasOwn(collectHudProject(storage,'arrival',{[key]:null}).settings,key),false);
+});
+
+test('the global project importer can restore older arrival presets along with other modules', () => {
+  const preset = {
+    type: 'ar-hud-arrival-preset', version: 1,
+    aspect: '21:9',
+    view: {yaw: -8, pitch: 13, distance: 8.5, fov: 36, ahead: 12},
+    appearance: {color: '#ce4433', glowColor: '#3355aa', size: 135, rotation: 25, side: 'left',
+      showRoad: false, flash: false, jump: true, originalColor: true},
+    svg: {name: '到达.svg', source: '<svg xmlns="http://www.w3.org/2000/svg"><circle r="12"/></svg>'}
+  };
+  const settings = parseHudProject(JSON.stringify(preset), () => ({'lane-line-width-v1':'125'})).settings;
+  assert.deepEqual(settings['arrival-icon-svg-v1'], preset.svg);
+  assert.equal(settings['arrival-icon-v2'].aspect, preset.aspect);
+  assert.equal(settings['lane-line-width-v1'], '125');
 });
 
 test('arrival marker animates from the start until arrival, then holds the confirmed position', () => {

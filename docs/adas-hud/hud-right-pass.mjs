@@ -1,5 +1,6 @@
 import {laneWidth, sampleLanePath} from '../adas/road-assist.js';
 import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from './hud-junction-motion.mjs';
+import {crossroadsRightTurn, rightTurnRadius, sampleRightTurnArc} from './hud-right-turn-geometry.mjs';
 
 const laneChangeDuration = 9200;
 const carpetStraightExtension = 1000;
@@ -10,8 +11,7 @@ const guidePreviewDuration = .65;
 const brakeAt = 2.1;
 const junctionAt = 3.4;
 const cornerSpeed = 4.2;
-const cornerRadius = 6;
-const cornerLength = cornerRadius * Math.PI / 2;
+const cornerLength = rightTurnRadius * Math.PI / 2;
 const cornerEnd = junctionAt + cornerLength / cornerSpeed;
 export const junctionDuration = Math.round((cornerEnd + 2.2) * 1000);
 const approachDistance = speed * brakeAt + (speed + cornerSpeed) / 2 * (junctionAt - brakeAt);
@@ -53,16 +53,14 @@ export function createPresetRightTurn(world, base) {
   const width = laneCount * laneWidth;
   const turnZ = base.carPosition.z - approachDistance;
   const laneX = (width - laneWidth) / 2;
-  const rightTurn = {width, turnZ, centerZ: turnZ - cornerRadius - laneX, laneX, radius: cornerRadius};
+  const rightTurn = {width, turnZ, centerZ: turnZ - rightTurnRadius - laneX, laneX, radius: rightTurnRadius};
   return {hudRightPass: true, durationMs: junctionDuration, distance: junctionDistance, rightTurn};
 }
 
 export function createCrossroadsRightTurn(world, base, fromRest = false) {
   const {centerZ, width} = world.junctionDimensions;
-  const laneX = base.carPosition.x;
-  const turnZ = centerZ + laneX + cornerRadius;
-  const leadIn = Math.max(0, base.carPosition.z - turnZ - approachDistance);
-  const rightTurn = {width, turnZ, centerZ, laneX, radius: cornerRadius, existingCrossing: true};
+  const rightTurn = crossroadsRightTurn(centerZ, width, laneWidth);
+  const leadIn = Math.max(0, base.carPosition.z - rightTurn.turnZ - approachDistance);
   const launch = fromRest ? planJunctionMotion(leadIn + speed * brakeAt, speed, junctionStartAcceleration) : null;
   const approachDelay = launch ? launch.seconds - (leadIn / speed + brakeAt) : 0;
   return {
@@ -70,11 +68,6 @@ export function createCrossroadsRightTurn(world, base, fromRest = false) {
     durationMs: junctionDuration + Math.round((leadIn / speed + approachDelay) * 1000),
     distance: junctionDistance + leadIn
   };
-}
-
-export function sampleRightTurnArc(turn, angle, offset = 0) {
-  const radius = turn.radius - offset;
-  return [turn.laneX + turn.radius - radius * Math.cos(angle), turn.turnZ - radius * Math.sin(angle)];
 }
 
 function sampleRightTurn(turn, distance) {
