@@ -1,4 +1,6 @@
 import { fieldNames } from './fields'
+import { isAdvanced } from './advanced-config'
+import { advancedPresetCurves } from './advanced-presets'
 import type { FieldMode, FieldSettings } from './fields'
 import { baseCurves, baseParams } from './model'
 import type { Curves, Params } from './model'
@@ -6,6 +8,7 @@ import type { Preset } from './presets'
 
 const line = (values:number[][]) => values.map(([x,y])=>({x,y}))
 export function fieldCurves(mode:FieldMode):Curves {
+  if(isAdvanced(mode))return advancedPresetCurves()
   const curves=baseCurves()
   if(mode==='SolarField')curves.amplitude=line([[0,.7],[.27,.7],[.46,.7],[.72,.7],[1,.7]])
   if(mode==='AuroraRibbon')curves.center=line([[0,.48],[.19,.54],[.41,.49],[.68,.51],[1,.49]])

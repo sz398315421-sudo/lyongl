@@ -1,10 +1,11 @@
-import { fieldChoices, fieldControls, fieldKeys, fieldValue, normalizeFieldValue, switchKeys } from './fields'
+import { fieldChoices, fieldControls, fieldKeys, fieldValue, normalizeFieldValue, renderModes, switchKeys } from './fields'
+import { isAdvanced } from './advanced-config'
 import type { RenderMode } from './fields'
 import { analogousPalette } from './palette'
 import { create } from 'zustand'
 import { baseParams, controls, hash, id, normalizeNumber, sets } from './model'
 import type { Family, Layer, Numeric, Params, Project } from './model'
-import { makeLayer, newProject, presets, waveformPresets } from './presets'
+import { makeLayer, newProject, presetCatalog, presets, waveformPresets } from './presets'
 import type { Preset } from './presets'
 import { readProject } from './project'
 
@@ -67,13 +68,14 @@ export const useStudio=create<Studio>((set,get)=>({
     get().patchLayer(layer=>({...layer,params:{...layer.params,...colors}}))
   },
   setRenderMode(mode){
+    if(!renderModes.includes(mode))return
     get().patchLayer(layer=>{
       if((layer.params.field?.mode??'Waveform')===mode)return layer
       const params={...layer.params}
       if(mode==='Waveform'){delete params.field;return {...layer,params}}
-      const defaults=presets.find(preset=>preset.params.field?.mode===mode)!.params
-      params.field=structuredClone(defaults.field)
-      return {...layer,params}
+      const defaults=presets.find(preset=>preset.params.field?.mode===mode)!
+      params.field=structuredClone(defaults.params.field)
+      return {...layer,params,curves:isAdvanced(mode)?structuredClone(defaults.curves):layer.curves}
     })
   },
   select(selected){set(s=>{
@@ -121,7 +123,8 @@ export const useStudio=create<Studio>((set,get)=>({
     const locks=get().locks
     get().patchLayer(layer=>{
       const field=layer.params.field
-      const choices=field?presets.filter(preset=>preset.params.field?.mode===field.mode):waveformPresets
+      const catalog=field&&!renderModes.includes(field.mode)?presetCatalog:presets
+      const choices=field?catalog.filter(preset=>preset.params.field?.mode===field.mode):waveformPresets
       const source=choices[Math.floor(hash(1,seed)*choices.length)].params
       const params={...layer.params}
       const groups=family==='All'?['Geometry','Line','Glow','Distortion','Animation']:[family]

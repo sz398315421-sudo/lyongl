@@ -1,6 +1,7 @@
 import { BookmarkSimple } from '@phosphor-icons/react/BookmarkSimple'
 import { fieldChoices, fieldControls, fieldGlowKeys, fieldKeys, fieldNames, fieldValue, lightPlacement, normalizeFieldValue, renderModes, switchKeys, transformKeys } from './fields'
 import type { FieldKey, FieldLight, FieldSettings, RenderMode } from './fields'
+import { fieldMotionLabel } from './advanced-config'
 import { normalizePaletteHex } from './palette'
 import { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from '@phosphor-icons/react/ArrowCounterClockwise'
 import { X } from '@phosphor-icons/react/X'
@@ -95,16 +96,22 @@ function Gradients({p,locked}:{p:Params;locked:boolean}){
       <Field label="色标不透明度"><NumberBox label="色标不透明度" value={stop.alpha*100} min={0} max={100} unit="%" disabled={locked} onChange={alpha=>change({alpha:alpha/100})}/></Field>
       <Field label="色标位置"><NumberBox label="色标位置" value={stop.position*100} min={0} max={100} unit="%" disabled={locked} onChange={position=>change({position:position/100})}/></Field>
     </>}
-    {colorRoles.map(([key,label])=><Field key={key} label={label} param={key}>
-      <ColorValue value={p[key]} onChange={v=>store.param(key,v)} label={label} disabled={locked}/>
-    </Field>)}
+    {colorRoles.map(([key,role])=>{
+      const label=p.field?.mode==='LiquidField'&&key==='coreColor'?'光源颜色':role
+      return <Field key={key} label={label} param={key}>
+        <ColorValue value={p[key]} onChange={v=>store.param(key,v)} label={label} disabled={locked}/>
+      </Field>
+    })}
   </>
 }
 const modeLabel=(mode:RenderMode)=>mode==='Waveform'?'音波':fieldNames[mode]
 
 function RenderModeSelect({p,locked}:{p:Params;locked:boolean}){
   const value=p.field?.mode??'Waveform'
-  return <Field label="渲染模式"><Select label="渲染模式" items={renderModes.map(modeLabel)} value={modeLabel(value)}
+  const options:string[]=renderModes.map(modeLabel)
+  const current=renderModes.includes(value)?modeLabel(value):modeLabel(value)+'（已归档）'
+  if(!options.includes(current))options.push(current)
+  return <Field label="渲染模式"><Select label="渲染模式" items={options} value={current}
     disabled={locked} onChange={label=>{const mode=renderModes.find(item=>modeLabel(item)===label);if(mode)useStudio.getState().setRenderMode(mode)}}/></Field>
 }
 
@@ -164,7 +171,8 @@ export function Inspector({onClose,onSave}:{onClose:()=>void;onSave:()=>void}){
     : `音波总宽 ${Math.round((p.count-1)*p.spacing*unit)} 像素`
   const source=[...presetCatalog,...custom].find(item=>item.id===preset)
   const field=p.field
-  const matching=source?.params.field?.mode===field?.mode?source:presets.find(item=>item.params.field?.mode===field?.mode)
+  const defaultsCatalog=field&&!renderModes.includes(field.mode)?presetCatalog:presets
+  const matching=source?.params.field?.mode===field?.mode?source:defaultsCatalog.find(item=>item.params.field?.mode===field?.mode)
   const defaults=matching?.params??baseParams
   const sliders=(group:string,start=0,end?:number)=>sets[group].slice(start,end).map(key=><Slider name={key} key={key} value={p[key]} defaultValue={defaults[key]} disabled={locked||(key==='width'&&p.layout==='Fixed spacing')||(key==='spacing'&&p.layout==='Fit width')}/>)
   const roll=()=>s.randomize(family,fixedSeed?layerOf(useStudio.getState().project).params.seed:crypto.getRandomValues(new Uint32Array(1))[0]>>>1)
@@ -227,7 +235,7 @@ export function Inspector({onClose,onSave}:{onClose:()=>void;onSave:()=>void}){
         <Field label="边界模式" param="symmetric"><Select value={p.symmetric?'Symmetric':'Independent'} items={['Independent','Symmetric']} label="曲线边界模式" disabled={locked} onChange={v=>s.param('symmetric',v==='Symmetric')}/></Field>
       </Group>}
       <Group name="Animation" icon={<Timer size={16}/>}>
-        <Field label="动画模式" param="animation"><Select value={p.animation} items={motions} onChange={v=>s.param('animation',v)} label="动画模式" disabled={locked}/></Field>
+        <Field label="动画模式" param="animation"><Select value={p.animation} items={motions} labelFor={value=>fieldMotionLabel(field?.mode,value)} onChange={v=>s.param('animation',v)} label="动画模式" disabled={locked}/></Field>
         <Field label="播放方向" param="direction"><Select value={p.direction} items={['Forward','Reverse']} onChange={v=>s.param('direction',v)} label="动画方向" disabled={locked}/></Field>
         <Field label="缓动方式" param="easing"><Select value={p.easing} items={easings} onChange={v=>s.param('easing',v)} label="动画缓动方式" disabled={locked}/></Field>
         {sliders('Animation')}

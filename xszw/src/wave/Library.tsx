@@ -16,6 +16,7 @@ import { TrashIcon as Trash } from '@phosphor-icons/react/Trash'
 import { WaveformIcon as Waveform } from '@phosphor-icons/react/Waveform'
 import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { blends } from './model'
+import { isAdvanced } from './advanced-config'
 import { makeLayer, presets } from './presets'
 import type { Preset } from './presets'
 import { canvasRenderer, gpuRenderer } from './renderer'
@@ -59,8 +60,16 @@ export function Library({onClose,showSaved,collection,onRestoreWork}:{onClose:()
       preview.current=scratch
     }
     const layer=makeLayer(preset)
+    if(scratch.renderer.kind==='Canvas 2D'&&isAdvanced(layer.params.field!.mode)){
+      const context=target.getContext('2d')!
+      context.fillStyle='#b9b9b9'
+      context.font='18px sans-serif'
+      context.textAlign='center'
+      context.fillText('需要 WebGL 2',108,113)
+      return
+    }
     scratch.renderer.draw({version:1,name:preset.name,preset:preset.id,layers:[layer],selected:layer.id,width:1080,height:1080,
-      background:'#070709',transparent:false,duration:5,fps:30},0)
+      background:'#070709',transparent:false,duration:5,fps:30},0,undefined,'thumbnail')
     target.getContext('2d')?.drawImage(scratch.canvas,0,0)
   },[])
   useEffect(()=>()=>{preview.current?.renderer.dispose();preview.current=null},[])

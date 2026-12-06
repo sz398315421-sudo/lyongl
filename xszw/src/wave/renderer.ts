@@ -1,4 +1,8 @@
 import { createFieldRenderer } from './field-renderer'
+import { isAdvanced } from './advanced-config'
+import type { AdvancedMode } from './advanced-config'
+import { createAdvancedRenderer } from './advanced-renderer'
+import type { RenderPurpose } from './advanced-renderer'
 import { drawField2d } from './field-fallback'
 import { blends, rgb } from './model'
 import type { Project } from './model'
@@ -7,7 +11,7 @@ import { compositeFragment, screenVertex, strandFragment, strandVertex } from '.
 import { makeWave, strandPoint } from './wave'
 
 type Surface = { texture: WebGLTexture; framebuffer: WebGLFramebuffer }
-export interface Renderer { kind: 'WebGL 2' | 'Canvas 2D'; draw(project:Project, time:number, music?:MusicPulse):void; dispose():void }
+export interface Renderer { kind: 'WebGL 2' | 'Canvas 2D'; draw(project:Project, time:number, music?:MusicPulse, purpose?:RenderPurpose):void; dispose():void }
 
 function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   const pg = gl.createProgram()!
@@ -49,6 +53,8 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
   let width=0,height=0,surfaces:Surface[]=[]
   const data=new Float32Array(750*14)
   let fields:ReturnType<typeof createFieldRenderer>|undefined
+  let advanced:ReturnType<typeof createAdvancedRenderer>|undefined
+  const activeModes=new Set<AdvancedMode>()
   function release() { for(const s of surfaces){ gl!.deleteTexture(s.texture); gl!.deleteFramebuffer(s.framebuffer) } }
   function allocate() {
     release()
@@ -82,7 +88,7 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
   }
   return {
     kind:'WebGL 2',
-    draw(project,time,music) {
+    draw(project,time,music,purpose='export') {
       if(gl.isContextLost()) return
       if(width!==canvas.width || height!==canvas.height){
         width=canvas.width; height=canvas.height
@@ -90,6 +96,7 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
       }
       if(!width || !height) return
       const scale=Math.min(width/project.width,height/project.height)
+      activeModes.clear()
       let [back,next,front]=surfaces
       gl.viewport(0,0,width,height)
       gl.bindFramebuffer(gl.FRAMEBUFFER,back.framebuffer)
@@ -102,8 +109,15 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
         gl.clearColor(0,0,0,0)
         gl.clear(gl.COLOR_BUFFER_BIT)
         if(layer.params.field){
-          fields??=createFieldRenderer(gl,program,screen)
-          fields.draw(layer,width,height,time,project.duration,music)
+          const {mode}=layer.params.field
+          if(isAdvanced(mode)){
+            advanced??=createAdvancedRenderer(gl,program,screen)
+            advanced.draw(layer,mode,width,height,time,project.duration,music,purpose)
+            activeModes.add(mode)
+          }else{
+            fields??=createFieldRenderer(gl,program,screen)
+            fields.draw(layer,width,height,time,project.duration,music)
+          }
           combine(back,front,next,blends.indexOf(layer.blend))
           ;[back,next]=[next,back]
           continue
@@ -142,10 +156,15 @@ export function gpuRenderer(canvas: HTMLCanvasElement): Renderer | null {
         ;[back,next]=[next,back]
       }
       combine(back,front,null,4)
+      if(purpose!=='thumbnail'&&advanced){
+        if(activeModes.size)advanced.retain(activeModes)
+        else{advanced.dispose();advanced=undefined}
+      }
     },
     dispose() {
       release()
       fields?.dispose()
+      advanced?.dispose()
       gl.deleteBuffer(vertices); gl.deleteBuffer(instances); gl.deleteVertexArray(vao); gl.deleteVertexArray(screen)
       gl.deleteProgram(beams); gl.deleteProgram(composite)
       gl.getExtension('WEBGL_lose_context')?.loseContext()
@@ -161,6 +180,10 @@ export function canvasRenderer(canvas:HTMLCanvasElement):Renderer {
   return {
     kind:'Canvas 2D',
     draw(project,time,music) {
+      if(project.layers.some(layer=>layer.visible&&layer.params.field&&isAdvanced(layer.params.field.mode))){
+        ctx.clearRect(0,0,canvas.width,canvas.height)
+        throw new Error('此光效需要 WebGL 2。请启用浏览器硬件加速后重新打开程序音波。')
+      }
       const {width,height}=canvas
       ctx.clearRect(0,0,width,height)
       if(!project.transparent){ctx.fillStyle=project.background;ctx.fillRect(0,0,width,height)}

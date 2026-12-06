@@ -396,6 +396,7 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
 .music-mix label>span { white-space:nowrap; }
 .music-mix output { min-width:4ch; text-align:right; }
 .music-controls .icon-button.active { color:var(--accent); background:#343b28; }
+.artboard .advanced-center { position:absolute; z-index:1; translate:-50% -50%; width:28px; height:28px; border:1px solid var(--accent); border-radius:50%; display:grid; place-items:center; background:#202020a8; color:var(--accent); cursor:move; touch-action:none; pointer-events:auto; }
 .timeline-keys { margin-top:5px; }
 .timeline-controls>* { flex-shrink:0; }
 .timeline-controls .timeline-spacer { min-width:0; }

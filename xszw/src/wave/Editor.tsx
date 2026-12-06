@@ -1,4 +1,5 @@
 import { fieldTimelineKeys } from './fields'
+import { advancedCurves, fieldMotionLabel } from './advanced-config'
 import type { FieldMode } from './fields'
 import { fieldCurves } from './field-presets'
 import { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from '@phosphor-icons/react/ArrowCounterClockwise'
@@ -47,6 +48,7 @@ const fieldCurveNames:Partial<Record<FieldMode,Partial<Record<CurveId,string>>>>
   SolarField:{amplitude:'能量聚集'},
   AuroraRibbon:{center:'丝带路径'},
   HorizonEnergy:{amplitude:'高度包络',center:'地平线'},
+  ...advancedCurves,
 }
 function CurveEditor(){
   const layer=useStudio(s=>layerOf(s.project))
@@ -192,6 +194,7 @@ function Timeline(){
   return <div className="timeline">
     <div className="timeline-controls timeline-motion">
       <label>动画模式 <Select label="时间轴动画模式" items={motions} value={layer.params.animation} disabled={layer.locked}
+        labelFor={value=>fieldMotionLabel(layer.params.field?.mode,value)}
         onChange={value=>s.param('animation',value)}/></label>
       <span className="timeline-spacer"/>
       <label>时长 <NumberBox label="循环时长" unit="秒" value={project.duration} min={.1} max={120} step={.1} onChange={setDuration}/></label>

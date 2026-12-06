@@ -1,14 +1,16 @@
 import { clamp, hash, hexValid } from './model'
 import type { Numeric } from './model'
+import { advancedChoices, advancedControls, advancedKeys, advancedNames, advancedSwitches } from './advanced-config'
 
 export const fieldNames = {
   SolarField: '太阳能量场', AuroraRibbon: '极光丝带', AmbientGlow: '弥散光场',
   OpticalGrating: '光学栅格', HorizonEnergy: '地平线光幕',
+  ...advancedNames,
 } as const
 export type FieldMode = keyof typeof fieldNames
 export const fieldModes = Object.keys(fieldNames) as FieldMode[]
-export const renderModes = ['Waveform', ...fieldModes] as const
-export type RenderMode = typeof renderModes[number]
+export type RenderMode = 'Waveform' | FieldMode
+export const renderModes:readonly RenderMode[] = ['Waveform', ...fieldModes.filter(mode=>mode!=='LiquidField')]
 
 export type FieldSpec = readonly [label: string, value: number, min: number, max: number, step: number, unit?: string]
 const percent = (label: string, value: number, min = 0, max = 100): FieldSpec => [label,value,min,max,1,'%']
@@ -55,6 +57,7 @@ export const fieldControls = {
   fieldScale: percent('整体缩放', 100, 10, 300),
   fieldX: percent('水平位置', 0, -100, 100), fieldY: percent('垂直位置', 0, -100, 100),
   flipX: toggle('水平翻转', false), flipY: toggle('垂直翻转', false),
+  ...advancedControls,
 } satisfies Record<string, FieldSpec>
 
 export type FieldKey = keyof typeof fieldControls
@@ -64,14 +67,16 @@ export const fieldKeys = {
   AmbientGlow: ['lightCount','lightX','lightY','lightSpreadX','lightSpreadY','lightShape','lightIntensity','lightFalloff','lightDirection','lightSoftness','lightNoise'],
   OpticalGrating: ['gratingCount','gratingWidth','gratingGap','gratingRound','refraction','refractionAngle','gratingEdge','gratingShadow','glassOpacity','glassSoftness','glassX','glassY','glassSpread','gratingAngle','dispersion'],
   HorizonEnergy: ['horizonY','horizonCurve','columnDirection','columnCount','columnMax','columnMin','columnHeightNoise','columnLightNoise','horizonBand','horizonGlow','horizonFog','horizonParticles','horizonFocus','showColumns','showBand','showFog','showParticles'],
+  ...advancedKeys,
 } as const satisfies Record<FieldMode,readonly FieldKey[]>
 
 export const transformKeys = ['fieldScale','fieldX','fieldY','flipX','flipY'] as const
-export const switchKeys = new Set<FieldKey>(['flipX','flipY','showColumns','showBand','showFog','showParticles'])
+export const switchKeys = new Set<FieldKey>(['flipX','flipY','showColumns','showBand','showFog','showParticles',...advancedSwitches])
 export const fieldChoices: Partial<Record<FieldKey, readonly string[]>> = {
   beamDirection:['向左弯曲','向右弯曲'],
   lightShape:['圆形','椭圆形','条形'],
   columnDirection:['向上','向下','双向'],
+  ...advancedChoices,
 }
 export const fieldGlowKeys = ['opacity','core','bloom','radius','halo','exposure','contrast','glowOpacity'] as const satisfies readonly Numeric[]
 export const fieldTimelineKeys = ['rotation',...fieldGlowKeys,'motion','phaseMotion','lightMotion','organic'] as const satisfies readonly Numeric[]

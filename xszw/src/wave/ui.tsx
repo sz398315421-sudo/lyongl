@@ -11,11 +11,11 @@ import { useStudio } from './store'
 export function IconButton({label,children,active,className='',...props}:ButtonHTMLAttributes<HTMLButtonElement>&{label:string;active?:boolean}) {
   return <button type="button" className={`icon-button ${active?'active':''} ${className}`} title={label} aria-label={label} {...props}>{children}</button>
 }
-export function Select<T extends string>({value,items,onChange,label,disabled}:{
-  value:T; items:readonly T[]; onChange:(value:T)=>void; label:string; disabled?:boolean
+export function Select<T extends string>({value,items,onChange,label,disabled,labelFor=optionLabel}:{
+  value:T; items:readonly T[]; onChange:(value:T)=>void; label:string; disabled?:boolean; labelFor?:(value:T)=>string
 }) {
   return <span className="select-wrap"><select aria-label={label} value={value} disabled={disabled} onChange={e=>onChange(e.target.value as T)}>
-    {items.map(item=><option key={item} value={item}>{optionLabel(item)}</option>)}
+    {items.map(item=><option key={item} value={item}>{labelFor(item)}</option>)}
   </select><CaretDown size={11}/></span>
 }
 export function NumberBox({value,min,max,step=1,onChange,label,unit,disabled,className=''}:{
