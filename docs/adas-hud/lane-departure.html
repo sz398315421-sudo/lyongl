@@ -18,7 +18,7 @@
       if (localStorage.getItem('hud:sr-theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
   </script>
-  <link rel="stylesheet" href="./hud-workbench.css?v=4">
+  <link rel="stylesheet" href="./hud-workbench.css?v=5">
   <link rel="stylesheet" href="./lane-departure.css?v=8">
 </head>
 <body class="hud-workspace hud-subpage">
@@ -29,7 +29,7 @@
         <path class="menu-line menu-line-top" d="M2.5 10h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 10h15"/>
       </svg>
     </button>
-    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.35">v0.35</span></div>
+    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.36">v0.36</span></div>
     <div class="control-group appearance-control">
       <a class="studio-tool-link" href="../adas/">返回 ADAS</a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为浅色主题" title="切换为浅色主题" aria-pressed="true">
@@ -181,6 +181,6 @@
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./lane-departure.mjs?v=12"></script>
+  <script type="module" src="./lane-departure.mjs?v=13"></script>
 </body>
 </html>

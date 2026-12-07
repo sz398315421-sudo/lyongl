@@ -1,8 +1,8 @@
 import {Color, PerspectiveCamera, Scene, WebGLRenderer} from 'three';
-import {arrivalColor, createArrivalMarker} from './arrival-marker.mjs';
+import {createArrivalMarker} from './arrival-marker.mjs';
 import {carpetView, hudCameraPose} from './hud-camera-view.mjs';
 
-export {arrivalColor};
+export {arrivalColor, arrivalThickness} from './arrival-marker.mjs';
 
 export function createArrivalScene(canvas) {
   const renderer = new WebGLRenderer({canvas, antialias: true});
@@ -42,14 +42,14 @@ export function createArrivalScene(canvas) {
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
     },
-    draw(frame, {size, side, rotation = 0}) {
+    draw(frame, appearance) {
       const {position, target} = pose;
       camera.position.set(position[0], position[1], position[2] - frame.travel);
       camera.lookAt(target[0], target[1], target[2] - frame.travel);
       const scene = showRoad && road ? road : black;
       if (marker.root.parent !== scene) scene.add(marker.root);
-      marker.root.position.set(side === 'left' ? -5.0 : 5.0, 0, -35.5);
-      marker.draw(frame, size / 100, side, rotation);
+      marker.root.position.set(appearance.side === 'left' ? -5.0 : 5.0, 0, -35.5);
+      marker.draw(frame, appearance);
       renderer.render(scene, camera);
     }
   };

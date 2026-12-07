@@ -11,7 +11,7 @@ const adas = path.join(docs, 'adas');
 const hud = path.join(docs, process.env.HMI_HUD_DIRECTORY || 'adas-hud');
 const hasEditor = await readFile(path.join(hud, 'studio.html')).then(() => true, () => false);
 const siteTitle = 'AR-HUD编辑器';
-const siteVersion = '<span class="site-version" aria-label="版本 0.35">v0.35</span>';
+const siteVersion = '<span class="site-version" aria-label="版本 0.36">v0.36</span>';
 
 function replace(source, original, replacement) {
   const found = typeof original === 'string' ? source.includes(original) : original.test(source);
@@ -57,7 +57,7 @@ html = replace(html, /const available=\{[^\n]+\nconst defaultOn=\{[^\n]+\nconst 
 html = replace(html, '${posterScene}-${lanes}-${view}', '${junction?"02":posterScene}-${junction?"6":lanes==="3"?"4":lanes}-${view}');
 html = replace(html, 'if(snapshotSearch(cached?.search)===snapshotSearch(location.search)', 'if(!junction&&snapshotSearch(cached?.search)===snapshotSearch(location.search)');
 html = replace(html, '<button type="button" data-road="laneCount" data-value="4"', '<button type="button" data-road="laneCount" data-value="3" aria-label="3 车道" aria-pressed="false">3</button><button type="button" data-road="laneCount" data-value="4"');
-html = replace(html, '</head>', '<link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=4">'+standardStyles.replace('href="', 'href="../adas/')+'</head>');
+html = replace(html, '</head>', '<link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=5">'+standardStyles.replace('href="', 'href="../adas/')+'</head>');
 const laneNavigation = '<section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section>';
 const arrowNavigation = '<section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section>';
 const iconNavigation = '<section class="scene-group"><h2 class="structure-heading">3D图标状态</h2><div class="structure-items"><a class="scene" href="./arrival-icon.html">到达图标模块</a></div></section>';
@@ -79,7 +79,7 @@ html = replace(html, '<div class="preview-settings">', `<div class="preview-sett
 html = replace(html, '<p id="status" role="status"></p>', '');
 html = replace(html, '</div><div class="preview-settings" role=', '<p id="status" role="status"></p></div><div class="preview-settings" role=');
 html = replace(html, /<script src="startup\.js[^"]*"><\/script>(?:<script type="module">[^<]*<\/script>)?<\/body>/g, `<dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-<script type="module" src="./hud.mjs?v=4"></script><script src="./hud-startup.js"></script></body>`);
+<script type="module" src="./hud.mjs?v=5"></script><script src="./hud-startup.js"></script></body>`);
 
 const startup = (await readFile(path.join(adas, 'startup.js'), 'utf8')).replaceAll('\r\n', '\n');
 

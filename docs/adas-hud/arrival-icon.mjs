@@ -1,12 +1,12 @@
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
-import {arrivalColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=6';
+import {arrivalColor, arrivalThickness, createArrivalScene} from './arrival-scene.bundle.mjs?v=7';
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=2';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
 import {bindHudRange} from './hud-range.mjs?v=3';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=5';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=6';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');
@@ -33,7 +33,8 @@ const svgColor = get('arrival-svg-color');
 const svgReset = get('arrival-svg-reset');
 const sideButtons = [...document.querySelectorAll('[data-arrival-side]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaults = {color: arrivalColor, glowColor: null, size: 100, rotation: 0, side: 'right', showRoad: false, flash: true, jump: true, originalColor: false};
+const defaults = {color: arrivalColor, glowColor: null, size: 100, rotationX: 0, rotationY: 0, rotation: 0,
+  thickness: arrivalThickness, side: 'right', showRoad: false, flash: true, jump: true, originalColor: false};
 const view = {...carpetView};
 const appearance = {...defaults};
 const key = 'arrival-icon-v2';
@@ -201,30 +202,35 @@ function updateAppearance() {
   save();
 }
 
-const rotation = get('arrival-rotation');
-const rotationAngle = get('arrival-rotation-angle');
-const iconFields = ['size', 'rotation'].map(setting => bindHudRange(get(`arrival-${setting}`), {
-  saved: savedAppearance?.[setting],
-  fallback: defaults[setting],
-  signed: setting === 'rotation',
-  update: value => {
-    appearance[setting] = value;
-    if (setting === 'rotation') rotationAngle.value = value;
-  },
-  change: () => { draw(); save(); }
-}));
-rotationAngle.addEventListener('change', () => {
-  const angle = rotationAngle.valueAsNumber;
-  if (!Number.isFinite(angle)) {
-    rotationAngle.value = appearance.rotation;
-    return;
-  }
-  rotation.value = String(angle);
-  rotation.dispatchEvent(new Event('input'));
-});
-rotationAngle.addEventListener('keydown', event => {
-  if (event.key === 'Enter') rotationAngle.blur();
-});
+function bindIconField(input, setting, numberField) {
+  const reset = bindHudRange(input, {
+    saved: savedAppearance?.[setting], fallback: defaults[setting], signed: Boolean(numberField),
+    update: value => {
+      appearance[setting] = value;
+      if (numberField) numberField.value = value;
+    },
+    change: () => { draw(); save(); }
+  });
+  numberField?.addEventListener('change', () => {
+    const value = numberField.valueAsNumber;
+    if (!Number.isFinite(value)) {
+      numberField.value = appearance[setting];
+      return;
+    }
+    input.value = String(value);
+    input.dispatchEvent(new Event('input'));
+  });
+  numberField?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') numberField.blur();
+  });
+  return reset;
+}
+
+const iconFields = [
+  ...['size', 'thickness'].map(setting => bindIconField(get(`arrival-${setting}`), setting)),
+  ...[...document.querySelectorAll('[data-arrival-rotation]')].map(input =>
+    bindIconField(input, input.dataset.arrivalRotation, get(`${input.id}-angle`)))
+];
 colorInput.addEventListener('input', () => {
   appearance.color = colorInput.value;
   updateAppearance();

@@ -48,7 +48,8 @@ export function initHudSubpageHeader(projectOptions) {
   };
   const placeNavigation = () => {
     showMenu(false);
-    (mobile.matches ? mobileNav : menu.parentElement).append(nav, projectControls);
+    (mobile.matches ? mobileNav : menu.parentElement).append(nav);
+    (mobile.matches ? mobileNav.parentElement : menu.parentElement).append(projectControls);
   };
   picker.addEventListener('click', () => showMenu(menu.inert));
   document.addEventListener('keydown', event => {
