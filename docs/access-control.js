@@ -2,11 +2,11 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  const sessionKey = 'yongle:portfolio-access:v2';
+  const sessionKey = 'yongle:portfolio-access:v3';
   const passwordVerifier = Object.freeze({
-    salt: '6519cc621543bfba7e34e5b6ef6aaa7d',
+    salt: '2c65ad8cd158ca01dcdc914fd3613eca',
     iterations: 600000,
-    hash: '122ebeb2e59836bc445af6e86e07f839f671244e4552dcfc03134aa79c37877b',
+    hash: '0f5eca352f8c9af2cb7a0324ea9cb617fcbd8eb8cab83393b7b0c1209fb95d64',
   });
   async function verifyPassword(password) {
     const subtle = window.crypto?.subtle;
