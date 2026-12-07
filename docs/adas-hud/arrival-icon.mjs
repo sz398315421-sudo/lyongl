@@ -4,9 +4,9 @@ import {arrivalColor, arrivalThickness, createArrivalScene} from './arrival-scen
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=2';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
-import {bindHudRange} from './hud-range.mjs?v=3';
+import {bindHudRange, bindHudRangeNumber} from './hud-range.mjs?v=4';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=6';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=7';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');
@@ -78,6 +78,7 @@ const stageButtons = arrivalStages.map(stage => {
   return button;
 });
 timeline.max = arrivalDuration;
+const syncTimeNumber = bindHudRangeNumber(timeline, {output: timeDisplay, scale: .001, unit: '', keepOutput: true});
 
 function draw() {
   const frame = sampleArrival(elapsed, reducedMotion.matches, appearance);
@@ -93,8 +94,9 @@ function draw() {
 function sync() {
   draw();
   timeline.value = elapsed;
-  timeDisplay.value = `${(elapsed / 1000).toFixed(2)} / ${(arrivalDuration / 1000).toFixed(2)} 秒`;
-  timeline.setAttribute('aria-valuetext', timeDisplay.value);
+  timeDisplay.value = `/ ${(arrivalDuration / 1000).toFixed(2)} 秒`;
+  timeline.setAttribute('aria-valuetext', `${(elapsed / 1000).toFixed(2)} ${timeDisplay.value}`);
+  syncTimeNumber();
   const label = request ? '暂停' : elapsed >= arrivalDuration ? '重播' : elapsed > 0 ? '继续播放' : '播放';
   if (play.textContent !== label) play.textContent = label;
 }
@@ -202,28 +204,12 @@ function updateAppearance() {
   save();
 }
 
-function bindIconField(input, setting, numberField) {
-  const reset = bindHudRange(input, {
-    saved: savedAppearance?.[setting], fallback: defaults[setting], signed: Boolean(numberField),
-    update: value => {
-      appearance[setting] = value;
-      if (numberField) numberField.value = value;
-    },
+function bindIconField(input, setting, number) {
+  return bindHudRange(input, {
+    saved: savedAppearance?.[setting], fallback: defaults[setting], signed: Boolean(number), number,
+    update: value => { appearance[setting] = value; },
     change: () => { draw(); save(); }
   });
-  numberField?.addEventListener('change', () => {
-    const value = numberField.valueAsNumber;
-    if (!Number.isFinite(value)) {
-      numberField.value = appearance[setting];
-      return;
-    }
-    input.value = String(value);
-    input.dispatchEvent(new Event('input'));
-  });
-  numberField?.addEventListener('keydown', event => {
-    if (event.key === 'Enter') numberField.blur();
-  });
-  return reset;
 }
 
 const iconFields = [

@@ -190,7 +190,7 @@
 .hud-color-setting > .hud-guide-stop { flex-basis: 100%; }
 .hud-color-setting > .hud-guide-stop[hidden] { display: none; }
 .hud-camera-controls output { color: var(--text-secondary); font-size: var(--type-caption); font-variant-numeric: tabular-nums; }
-.hud-camera-controls input, .hud-color-setting input[type="range"] { grid-column: 1 / -1; }
+.hud-camera-controls input[type="range"], .hud-color-setting input[type="range"] { grid-column: 1 / -1; }
 .hud-camera-controls button { justify-self: start; }
 
 .export-dialog .hud-sequence-fields {

@@ -1,4 +1,4 @@
-import {createHudProjectControls} from './hud-project-controls.mjs';
+import {createHudProjectControls} from './hud-project-controls.mjs?v=2';
 
 const canvas = document.getElementById('scene-canvas');
 const immersive = document.getElementById('hud-immersive');

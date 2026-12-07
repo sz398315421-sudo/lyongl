@@ -1,11 +1,11 @@
 import {exportSize} from '../adas/screen-format.js';
 import {createRightTurn, rightTurn, turnPresets} from './ar-arrow-motion.mjs?v=17';
-import {createArArrowScene, loadArArrow, loadArArrowMotion} from './ar-arrow-scene.bundle.mjs?v=17';
-import {initArArrowExport} from './ar-arrow-export.mjs?v=17';
+import {createArArrowScene, loadArArrow, loadArArrowMotion} from './ar-arrow-scene.bundle.mjs?v=18';
+import {initArArrowExport} from './ar-arrow-export.mjs?v=18';
 import {carpetView} from './hud-camera-view.mjs';
 import {hudPreferences} from './hud-storage.mjs';
-import {bindHudRange} from './hud-range.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=6';
+import {bindHudRange, bindHudRangeNumber} from './hud-range.mjs?v=4';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=7';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');
@@ -16,6 +16,7 @@ const timeDisplay = get('ar-time-display');
 const stageLabel = get('ar-stage');
 const choices = get('ar-stage-choices');
 const guideFlash = get('ar-guide-flash');
+const glow = get('ar-glow');
 const download = get('download');
 const loadMessage = get('ar-load-message');
 const retry = get('ar-retry');
@@ -26,6 +27,7 @@ let clip = Object.hasOwn(turnPresets, preset) ? turnPresets[preset] : rightTurn;
 const positionStorageKey = clip === rightTurn ? 'ar-arrow-position-v1' : `ar-arrow-position-v1-${clip.id}`;
 const cameraStorageKey = 'ar-arrow-camera-v1';
 const flashStorageKey = 'ar-arrow-guide-flash-v1';
+const glowStorageKey = 'ar-arrow-glow-v1';
 const guideStorageKey = 'ar-arrow-guide-timing-v1';
 const offsets = {start: [0, 0, 0], far: [0, 0, 0]};
 const view = {...carpetView};
@@ -55,6 +57,7 @@ const stageButtons = clip.stages.map((stage, index) => {
   return button;
 });
 timeline.max = clip.durationMs;
+const syncTimeNumber = bindHudRangeNumber(timeline, {output: timeDisplay, scale: .001, unit: '', keepOutput: true});
 
 function displayTime(ms) {
   return `${(ms / 1000).toFixed(2)} 秒`;
@@ -69,8 +72,9 @@ function sync() {
   }
   timeline.value = elapsed;
   const value = `${displayTime(elapsed)} / ${displayTime(clip.durationMs)}`;
-  timeDisplay.value = value;
+  timeDisplay.value = `/ ${displayTime(clip.durationMs)}`;
   timeline.setAttribute('aria-valuetext', value);
+  syncTimeNumber();
   const label = frameRequest ? '暂停' : elapsed >= clip.durationMs ? '重播' : elapsed > 0 ? '继续播放' : '播放';
   if (play.textContent !== label) play.textContent = label;
   renderer?.draw(elapsed);
@@ -90,6 +94,18 @@ function seek(time) {
 function readSetting(key) {
   try { return JSON.parse(hudPreferences.getItem(key)); } catch { return null; }
 }
+
+glow.checked = readSetting(glowStorageKey) === true;
+function syncFlash() {
+  guideFlash.disabled = glow.checked;
+  renderer?.setFlashEnabled(guideFlash.checked);
+  renderer?.setGlowEnabled(glow.checked);
+  renderer?.draw(elapsed);
+}
+glow.addEventListener('change', () => {
+  try { hudPreferences.setItem(glowStorageKey, JSON.stringify(glow.checked)); } catch {}
+  syncFlash();
+});
 
 if (clip.guideFlash) {
   const guideControls = get('ar-guide-controls');
@@ -121,10 +137,10 @@ if (clip.guideFlash) {
   guideFlash.checked = readSetting(flashStorageKey) === true;
   guideFlash.addEventListener('change', () => {
     try { hudPreferences.setItem(flashStorageKey, JSON.stringify(guideFlash.checked)); } catch {}
-    renderer?.setFlashEnabled(guideFlash.checked);
-    renderer?.draw(elapsed);
+    syncFlash();
   });
 }
+syncFlash();
 
 function updatePositions(endpoint) {
   try { hudPreferences.setItem(positionStorageKey, JSON.stringify(offsets)); } catch {}
@@ -208,7 +224,7 @@ initHudSubpageFormats(get('ar-dimensions'), resizePreview, {
 initHudSubpageImmersive(canvas);
 initArArrowExport(download, () => {
   seek(elapsed);
-  return {clip, model, referenceMotion, elapsed, offsets: structuredClone(offsets), view: {...view}, flashEnabled: guideFlash.checked};
+  return {clip, model, referenceMotion, elapsed, offsets: structuredClone(offsets), view: {...view}, flashEnabled: guideFlash.checked, glowEnabled: glow.checked};
 });
 new ResizeObserver(resizePreview).observe(canvas);
 sync();
@@ -222,7 +238,7 @@ async function init() {
       model ?? loadArArrow(),
       clip.referenceMotion ? referenceMotion ?? loadArArrowMotion() : null
     ]);
-    renderer = createArArrowScene(canvas, model, clip, {offsets, view, referenceMotion, flashEnabled: guideFlash.checked});
+    renderer = createArArrowScene(canvas, model, clip, {offsets, view, referenceMotion, flashEnabled: guideFlash.checked, glowEnabled: glow.checked});
     renderer.resize(canvas.width, canvas.height);
     resizePreview();
     loadMessage.parentElement.hidden = true;

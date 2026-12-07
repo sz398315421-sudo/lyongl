@@ -3,11 +3,23 @@ import {renderSVG} from './render.mjs';
 import {references,researchSources,projectionReferences} from './references.mjs';
 import {roadProjection} from './projection.mjs';
 import {uiIcon} from './icons.mjs';
+import {bindHudRangeNumber} from './hud-range.mjs?v=4';
 const $=id=>document.getElementById(id),storageKey='hmi-hud.project.v1';
 let project=applyProjectionStyle(createProject(),'blender'),editing=false,selected=null,undo=[],redo=[],drag=null,fieldBefore=null,playing=false,frame=0,demoSpeed=null,lastFrame=0,demoStart=0,toastTimer;
 let stage=null,stagePromise=null,sceneKey='',sceneQueue=Promise.resolve(),scenePreparation=Promise.resolve(),animationTime=0;
 let blender=null,blenderPromise=null,blenderTime=0;
 const blenderClips={all:[0,445],straight:[0,149],uturn:[175,324],return:[325,445]};
+const blenderTimeline=$('blender-timeline'),blenderTimeDisplay=$('blender-time');
+const syncBlenderNumber=bindHudRangeNumber(blenderTimeline,{
+  output:blenderTimeDisplay,scale:1/25,unit:'',keepOutput:true,
+  fallback:()=>blenderClips[project.blenderClip??'all'][0]
+});
+const sliderNumbers=[...document.querySelectorAll('.slider-field input[type="range"]')].map(input=>{
+  const key=input.dataset.field;
+  input.id=`studio-${key}`;
+  input.setAttribute('aria-label',input.closest('label').firstElementChild.firstChild.textContent);
+  return bindHudRangeNumber(input,{unit:key==='offset'?'':'%'});
+});
 try{const saved=localStorage.getItem(storageKey);if(saved)project=validateProject(JSON.parse(saved));}catch{ /* Invalid or unavailable storage leaves a usable default project. */ }
 const queryPreset=new URLSearchParams(location.search).get('preset');if(Object.hasOwn(presets,queryPreset))project=applyPreset(project,queryPreset);
 const queryProjection=new URLSearchParams(location.search).get('projection');if(Object.hasOwn(projectionStyles,queryProjection))project=applyProjectionStyle(project,queryProjection);
@@ -29,7 +41,7 @@ function projection(){return roadProjection(project,{leadZ:stage?.leadZ??-28,pha
 function blenderControls(){
   const active=project.projectionStyle==='blender';$('blender-animation').hidden=!active;$('blender-canvas').hidden=!active;
   if(!active)return;
-  const n=project.blenderFrame??212;$('blender-timeline').value=n;$('blender-time').textContent=`${(n/25).toFixed(2)} / 17.84 s`;
+  const n=project.blenderFrame??212;blenderTimeline.value=n;blenderTimeDisplay.textContent='/ 17.84 秒';syncBlenderNumber();
   $('blender-frame').textContent=`第 ${n+1} 帧 · 446 帧`;
   for(const b of document.querySelectorAll('[data-blender-clip]'))b.setAttribute('aria-pressed',String(b.dataset.blenderClip===(project.blenderClip??'all')));
   $('blender-rate').value=project.blenderRate??1;
@@ -82,7 +94,7 @@ function sync(){
   for(const input of document.querySelectorAll('[data-field]'))if(document.activeElement!==input)input.value=project[input.dataset.field];
   for(const input of document.querySelectorAll('[data-layer-toggle]'))input.checked=project.layers[input.dataset.layerToggle];
   for(const input of document.querySelectorAll('[data-environment]'))input.checked=project[input.dataset.environment];
-  for(const key of ['brightness','scale','offset','arrowDepth'])$(`${key}-value`).textContent=project[key]+(key==='offset'?'':'%');
+  sliderNumbers.forEach(sync=>sync());
   document.querySelector('[data-action=edit]').setAttribute('aria-pressed',String(editing));$('editing-hint').hidden=!editing;
   const lightDisabled=project.background!=='road';for(const b of document.querySelectorAll('[data-time]'))b.disabled=lightDisabled;
   historyControls();draw();refreshScene();prepareBlender().catch(()=>{});

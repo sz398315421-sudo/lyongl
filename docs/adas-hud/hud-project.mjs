@@ -73,6 +73,7 @@ const readers = {
   },
   'module-settings-v1': workspaceModules,
   'ar-arrow-guide-flash-v1': value => typeof value === 'boolean' ? value : undefined,
+  'ar-arrow-glow-v1': value => typeof value === 'boolean' ? value : undefined,
   'arrival-icon-svg-v1': value => typeof value?.name === 'string' && typeof value.source === 'string' &&
     new Blob([value.source]).size <= maxSvgBytes ? {name: value.name, source: value.source} : undefined
 };

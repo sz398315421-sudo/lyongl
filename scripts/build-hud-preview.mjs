@@ -11,7 +11,7 @@ const adas = path.join(docs, 'adas');
 const hud = path.join(docs, process.env.HMI_HUD_DIRECTORY || 'adas-hud');
 const hasEditor = await readFile(path.join(hud, 'studio.html')).then(() => true, () => false);
 const siteTitle = 'AR-HUD编辑器';
-const siteVersion = '<span class="site-version" aria-label="版本 0.36">v0.36</span>';
+const siteVersion = '<span class="site-version" aria-label="版本 0.37">v0.37</span>';
 
 function replace(source, original, replacement) {
   const found = typeof original === 'string' ? source.includes(original) : original.test(source);
@@ -57,7 +57,7 @@ html = replace(html, /const available=\{[^\n]+\nconst defaultOn=\{[^\n]+\nconst 
 html = replace(html, '${posterScene}-${lanes}-${view}', '${junction?"02":posterScene}-${junction?"6":lanes==="3"?"4":lanes}-${view}');
 html = replace(html, 'if(snapshotSearch(cached?.search)===snapshotSearch(location.search)', 'if(!junction&&snapshotSearch(cached?.search)===snapshotSearch(location.search)');
 html = replace(html, '<button type="button" data-road="laneCount" data-value="4"', '<button type="button" data-road="laneCount" data-value="3" aria-label="3 车道" aria-pressed="false">3</button><button type="button" data-road="laneCount" data-value="4"');
-html = replace(html, '</head>', '<link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=5">'+standardStyles.replace('href="', 'href="../adas/')+'</head>');
+html = replace(html, '</head>', '<link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=6">'+standardStyles.replace('href="', 'href="../adas/')+'</head>');
 const laneNavigation = '<section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section>';
 const arrowNavigation = '<section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section>';
 const iconNavigation = '<section class="scene-group"><h2 class="structure-heading">3D图标状态</h2><div class="structure-items"><a class="scene" href="./arrival-icon.html">到达图标模块</a></div></section>';
@@ -79,7 +79,7 @@ html = replace(html, '<div class="preview-settings">', `<div class="preview-sett
 html = replace(html, '<p id="status" role="status"></p>', '');
 html = replace(html, '</div><div class="preview-settings" role=', '<p id="status" role="status"></p></div><div class="preview-settings" role=');
 html = replace(html, /<script src="startup\.js[^"]*"><\/script>(?:<script type="module">[^<]*<\/script>)?<\/body>/g, `<dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-<script type="module" src="./hud.mjs?v=5"></script><script src="./hud-startup.js"></script></body>`);
+<script type="module" src="./hud.mjs?v=6"></script><script src="./hud-startup.js"></script></body>`);
 
 const startup = (await readFile(path.join(adas, 'startup.js'), 'utf8')).replaceAll('\r\n', '\n');
 
@@ -533,9 +533,23 @@ export function sampleDrivingGuidance(world,ahead){`);
   presetAnimation=animation;reset({render:false});return true;
  },get status(){return status;},get basePose(){return base;},get active()`);
       }
+      if (args.path === path.join(adas, 'traffic-flow.js')) {
+        contents = `import {bindHudRangeNumber} from '../hud/hud-range.mjs';\n${contents}`;
+        contents = replace(contents, 'createTrafficSimulation,trafficScenes,trafficLimits', 'createTrafficSimulation,trafficScenes,trafficLimits,trafficDefaults');
+        contents = replace(contents, ' function values(config){', ` const syncNumbers={};
+ function values(config){`);
+        contents = replace(contents, 'range.value=config[key];number.value=config[key];', 'range.value=config[key];syncNumbers[key]();');
+        contents = replace(contents, "block.querySelector(`#traffic-${key}-value`).addEventListener('change',event=>{const value=event.target.value;if(value===''){values(settings());return;}onChange({[key]:Number(value)});});", `syncNumbers[key]=bindHudRangeNumber(block.querySelector(\`#traffic-\${key}\`),{
+   number:block.querySelector(\`#traffic-\${key}-value\`),fallback:trafficDefaults[key]
+  });`);
+        contents = replace(contents, 'const range=block.querySelector(`#traffic-${key}`),number=block.querySelector(`#traffic-${key}-value`);', 'const range=block.querySelector(`#traffic-${key}`);');
+      }
       if (args.path === path.join(adas, 'vehicle-selector.js')) {
         contents = replace(contents, "'vehicle-previews/", "'../adas/vehicle-previews/");
         contents = `import {bindHexColor} from '../hud/hud-hex.mjs';\n${contents}`;
+        contents = `import {bindHudRangeNumber} from '../hud/hud-range.mjs';\n${contents}`;
+        contents = replace(contents, 'settingControls.push(brightness);', 'settingControls.push(brightness);\n const syncBrightness=bindHudRangeNumber(brightness,{output:brightnessValue,fallback:defaultVehicleSettings.intensity});');
+        contents = replace(contents, "brightnessValue.textContent=appearance.intensity+'%';", 'syncBrightness();');
         contents = replace(contents, "const customRow=element('label','vehicle-custom-paint'),customLabel=element('span','','自定义颜色')", "const colorSetting=element('div','hud-color-setting'),customRow=element('div','hud-color-field'),customLabel=element('label','','自定义颜色')");
         contents = replace(contents, "colorValue=element('span','vehicle-color-value');", "colorValue=element('input','vehicle-color-value hud-hex');colorValue.type='text';colorValue.maxLength=7;colorValue.spellcheck=false;colorValue.placeholder='#FFFFFF';colorValue.setAttribute('aria-label','车漆颜色 HEX');const syncPaintHex=bindHexColor(colorValue,value=>changeSetting('paint',value));");
         contents = replace(contents, 'customRow.append(customLabel,colorValue,color);paint.append(customRow);', `colorValue.id='vehicle-paint-hex';customLabel.htmlFor=colorValue.id;
@@ -547,11 +561,12 @@ export function sampleDrivingGuidance(world,ahead){`);
  opacity.setAttribute('aria-label','车漆不透明度');opacityValue.htmlFor=opacity.id;
  opacity.addEventListener('input',()=>changeSetting('paintOpacity',opacity.valueAsNumber));
  opacityRow.append(opacityLabel,opacityValue,opacity);colorSetting.append(opacityRow);
+ const syncOpacity=bindHudRangeNumber(opacity,{output:opacityValue,fallback:defaultVehicleSettings.paintOpacity});
  const paintHint=`);
         contents = replace(contents, 'const supported=canCustomize();paintHint.hidden=supported;', `const supported=canCustomize();paintHint.hidden=supported;
   opacity.disabled=switching||!ready||!supported;
-  opacity.value=appearance.paintOpacity;opacityValue.value=appearance.paintOpacity+'%';opacity.setAttribute('aria-valuetext',opacityValue.value);
-  opacity.style.setProperty('--range-fill',opacityValue.value);`);
+  opacity.value=appearance.paintOpacity;syncOpacity();opacity.setAttribute('aria-valuetext',appearance.paintOpacity+'%');
+  opacity.style.setProperty('--range-fill',appearance.paintOpacity+'%');`);
         contents = replace(contents, "colorValue.textContent=appearance.paint==='original'?'原厂':appearance.paint.toUpperCase();", "syncPaintHex(appearance.paint==='original'?'#edf0f4':appearance.paint);");
       }
       if (args.path === path.join(adas, 'vehicle-settings.js')) {

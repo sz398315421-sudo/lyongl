@@ -1,6 +1,7 @@
 import {hudModuleKey, readHudModuleSettings} from './hud-storage.mjs';
 import {bindHexColor, normalizeOpacity} from './hud-hex.mjs';
 import {blueRoadColor, waveguideView} from './hud-blue-road.mjs';
+import {bindHudRangeNumber} from './hud-range.mjs';
 
 const cameraFields = [
   ['yaw', '水平角', -180, 180, 0, '°'],
@@ -78,11 +79,10 @@ function normalizeSettings(saved, linkedView = false) {
   return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, colors, laneOpacity, marking, view, guide, starts, junction};
 }
 
-function slider([key, name, min, max, , unit, step = 1, labelText = name], values, prefix, change) {
+function slider([key, name, min, max, fallback, unit, step = 1, labelText = name], values, prefix, change) {
   const label = document.createElement('label');
   const title = document.createElement('span');
   const input = document.createElement('input');
-  const value = document.createElement('output');
   label.className = 'traffic-field';
   title.textContent = labelText;
   input.type = 'range';
@@ -91,19 +91,19 @@ function slider([key, name, min, max, , unit, step = 1, labelText = name], value
   input.min = min;
   input.max = max;
   input.step = step;
-  value.htmlFor = input.id;
+  label.append(title, input);
+  const syncNumber = bindHudRangeNumber(input, {fallback, unit});
   const sync = () => {
     input.value = values[key];
     input.style.setProperty('--range-fill', `${(input.valueAsNumber - min) / (Number(input.max) - min) * 100}%`);
-    value.value = `${values[key]}${unit}`;
-    input.setAttribute('aria-valuetext', value.value);
+    input.setAttribute('aria-valuetext', `${values[key]}${unit}`);
+    syncNumber();
   };
   input.addEventListener('input', () => {
     values[key] = input.valueAsNumber;
     sync();
     change();
   });
-  label.append(title, value, input);
   sync();
   return {label, input, sync};
 }
@@ -186,7 +186,7 @@ export function createHudControls(onChange, onSave) {
 
   const selectedLane = () => `${laneGroup}:${laneSelect.value}`;
   const laneValues = {opacity: defaultLaneOpacity};
-  const laneOpacity = slider(opacityField('opacity', '车道填色不透明度'), laneValues, 'hud-lane', () => {
+  const laneOpacity = slider(['opacity', '车道填色不透明度', 0, 100, defaultLaneOpacity, '%', 1, '不透明度'], laneValues, 'hud-lane', () => {
     const key = selectedLane();
     settings.colors[key] ??= defaultLaneColor;
     settings.laneOpacity[key] = laneValues.opacity;

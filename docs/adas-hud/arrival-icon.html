@@ -12,15 +12,15 @@
   <link rel="stylesheet" href="../adas/ui-refinements.css?v=20261017">
   <link rel="stylesheet" href="../adas/scene-playback.css?v=20261020-all-lanes-1">
   <link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1">
-  <link rel="stylesheet" href="./hud.css?v=1ba5eb6e556e">
-  <link rel="stylesheet" href="./ar-arrow.css?v=4">
-  <link rel="stylesheet" href="./arrival-icon.css?v=6">
+  <link rel="stylesheet" href="./hud.css?v=2ce91d0eb942">
+  <link rel="stylesheet" href="./ar-arrow.css?v=5">
+  <link rel="stylesheet" href="./arrival-icon.css?v=7">
   <script>
     try {
       if (localStorage.getItem('hud:sr-theme') === 'light') document.documentElement.dataset.theme = 'light';
     } catch {}
   </script>
-  <link rel="stylesheet" href="./hud-workbench.css?v=5">
+  <link rel="stylesheet" href="./hud-workbench.css?v=6">
 </head>
 <body class="hud-workspace hud-subpage">
   <a class="skip-link" href="#main-content">跳转到预览与设置</a>
@@ -30,7 +30,7 @@
         <path class="menu-line menu-line-top" d="M2.5 6.5h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 13.5h15"/>
       </svg>
     </button>
-    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.36">v0.36</span></div>
+    <div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.37">v0.37</span></div>
     <div class="control-group appearance-control">
       <a class="studio-tool-link" href="../adas/">返回 ADAS</a>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为浅色主题" title="切换为浅色主题" aria-pressed="true">
@@ -144,34 +144,28 @@
               <span>图标大小</span><output for="arrival-size"></output>
               <input type="range" id="arrival-size" min="25" max="200" step="5" value="100">
             </label>
-            <div class="traffic-field">
-              <div class="traffic-field-heading">
-                <label for="arrival-rotation-x">X 轴旋转</label>
-                <div class="traffic-value">
-                  <input type="number" id="arrival-rotation-x-angle" min="-180" max="180" step="1" value="0" aria-label="X 轴旋转角度（度）">
-                  <span aria-hidden="true">°</span>
-                </div>
-              </div>
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation-x">X 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-x-angle" min="-180" max="180" step="1" value="0" aria-label="X 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
               <input type="range" id="arrival-rotation-x" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotationX">
             </div>
-            <div class="traffic-field">
-              <div class="traffic-field-heading">
-                <label for="arrival-rotation-y">Y 轴旋转</label>
-                <div class="traffic-value">
-                  <input type="number" id="arrival-rotation-y-angle" min="-180" max="180" step="1" value="0" aria-label="Y 轴旋转角度（度）">
-                  <span aria-hidden="true">°</span>
-                </div>
-              </div>
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation-y">Y 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-y-angle" min="-180" max="180" step="1" value="0" aria-label="Y 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
               <input type="range" id="arrival-rotation-y" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotationY">
             </div>
-            <div class="traffic-field">
-              <div class="traffic-field-heading">
-                <label for="arrival-rotation">Z 轴旋转</label>
-                <div class="traffic-value">
-                  <input type="number" id="arrival-rotation-angle" min="-180" max="180" step="1" value="0" aria-label="Z 轴旋转角度（度）">
-                  <span aria-hidden="true">°</span>
-                </div>
-              </div>
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation">Z 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-angle" min="-180" max="180" step="1" value="0" aria-label="Z 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
               <input type="range" id="arrival-rotation" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotation">
             </div>
             <label class="traffic-field" for="arrival-thickness">
@@ -255,6 +249,6 @@
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./arrival-icon.mjs?v=14"></script>
+  <script type="module" src="./arrival-icon.mjs?v=15"></script>
 </body>
 </html>

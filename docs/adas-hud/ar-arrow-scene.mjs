@@ -1,4 +1,4 @@
-import {MathUtils, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer} from 'three';
+import {CanvasTexture, MathUtils, PerspectiveCamera, Quaternion, Scene, Sprite, SpriteMaterial, Vector3, WebGLRenderer} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {positionArrowMotion, referenceAspect, referenceViewScale, sampleArrowMotion, sampleGuideFlash, uTurnTiming} from './ar-arrow-motion.mjs';
 import {carpetView, hudCameraPose} from './hud-camera-view.mjs';
@@ -75,7 +75,20 @@ export async function loadArArrowMotion() {
   return response.json();
 }
 
-export function createArArrowScene(canvas, model, clip, {transparent = false, offsets, view = carpetView, referenceMotion, flashEnabled = false} = {}) {
+function makeGlowTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, 'rgba(255,255,255,.65)');
+  gradient.addColorStop(.4, 'rgba(255,255,255,.25)');
+  gradient.addColorStop(1, 'rgba(255,255,255,0)');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(canvas);
+}
+
+export function createArArrowScene(canvas, model, clip, {transparent = false, offsets, view = carpetView, referenceMotion, flashEnabled = false, glowEnabled = false} = {}) {
   const renderer = new WebGLRenderer({canvas, antialias: true, alpha: true});
   renderer.setClearColor(0x000000, transparent ? 0 : 1);
 
@@ -96,6 +109,7 @@ export function createArArrowScene(canvas, model, clip, {transparent = false, of
     camera.updateProjectionMatrix();
   }
   setView(view);
+  const glowTexture = makeGlowTexture();
   let motion;
   const tiltRotation = new Quaternion();
   const spinRotation = new Quaternion();
@@ -114,16 +128,22 @@ export function createArArrowScene(canvas, model, clip, {transparent = false, of
       };
       object.material = Array.isArray(object.material) ? object.material.map(clone) : clone(object.material);
     });
+    const glow = new Sprite(new SpriteMaterial({map: glowTexture, color: 0x128bff, depthWrite: false, toneMapped: false}));
+    glow.scale.set(3.2, 2.5, 1);
+    glow.renderOrder = -1;
+    arrow.add(glow);
     scene.add(arrow);
-    return {arrow, materials};
+    return {arrow, materials, glow};
   }
-  function setOpacity({arrow, materials}, opacity, brightness = 1) {
+  function setOpacity({arrow, materials, glow}, opacity, brightness = 1) {
     arrow.visible = opacity > 0;
     if (!arrow.visible) return;
+    glow.visible = glowEnabled;
+    glow.material.opacity = opacity * .55;
     for (const {material, emissiveIntensity} of materials) {
       material.opacity = opacity;
       material.transparent = opacity < 1;
-      if (emissiveIntensity !== undefined) material.emissiveIntensity = emissiveIntensity * brightness;
+      if (emissiveIntensity !== undefined) material.emissiveIntensity = emissiveIntensity * (glowEnabled ? 1.45 : brightness);
     }
   }
 
@@ -157,6 +177,9 @@ export function createArArrowScene(canvas, model, clip, {transparent = false, of
     setFlashEnabled(value) {
       flashEnabled = value;
     },
+    setGlowEnabled(value) {
+      glowEnabled = value;
+    },
     draw(elapsed) {
       if (playback) playback(elapsed, offsets, camera.aspect);
       else sampleArrowMotion(motion, elapsed).forEach(({pose: [x, y, depth, heading, tilt, tipWeight, roll], opacity}, index) => {
@@ -175,7 +198,11 @@ export function createArArrowScene(canvas, model, clip, {transparent = false, of
       renderer.render(scene, camera);
     },
     dispose() {
-      for (const {materials} of arrows) materials.forEach(({material}) => material.dispose());
+      for (const {materials, glow} of arrows) {
+        materials.forEach(({material}) => material.dispose());
+        glow.material.dispose();
+      }
+      glowTexture.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     }
