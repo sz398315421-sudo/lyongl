@@ -1,6 +1,6 @@
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
-import {arrivalColor, arrivalThickness, createArrivalScene} from './arrival-scene.bundle.mjs?v=7';
+import {arrivalColor, arrivalThickness, createArrivalScene} from './arrival-scene.bundle.mjs?v=8';
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=2';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
@@ -24,6 +24,7 @@ const colorInput = get('arrival-color');
 const colorHex = get('arrival-color-hex');
 const glowInput = get('arrival-glow-color');
 const glowActions = get('arrival-glow-actions');
+const steadyGlow = get('arrival-steady-glow');
 const flash = get('arrival-flash');
 const jump = get('arrival-jump');
 const svgInput = get('arrival-svg');
@@ -34,7 +35,7 @@ const svgReset = get('arrival-svg-reset');
 const sideButtons = [...document.querySelectorAll('[data-arrival-side]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const defaults = {color: arrivalColor, glowColor: null, size: 100, rotationX: 0, rotationY: 0, rotation: 0,
-  thickness: arrivalThickness, side: 'right', showRoad: false, flash: true, jump: true, originalColor: false};
+  thickness: arrivalThickness, side: 'right', showRoad: false, steadyGlow: false, flash: true, jump: true, originalColor: false};
 const view = {...carpetView};
 const appearance = {...defaults};
 const key = 'arrival-icon-v2';
@@ -55,7 +56,7 @@ const savedAppearance = saved?.appearance;
 if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.color)) appearance.color = savedAppearance.color;
 if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.glowColor)) appearance.glowColor = savedAppearance.glowColor;
 if (savedAppearance?.side === 'left') appearance.side = 'left';
-for (const setting of ['showRoad', 'flash', 'jump', 'originalColor']) {
+for (const setting of ['showRoad', 'steadyGlow', 'flash', 'jump', 'originalColor']) {
   if (typeof savedAppearance?.[setting] === 'boolean') appearance[setting] = savedAppearance[setting];
 }
 
@@ -173,7 +174,9 @@ function syncAppearance() {
   syncGlowHex(glowColor);
   glowActions.hidden = appearance.glowColor === null;
   road.checked = appearance.showRoad;
+  steadyGlow.checked = appearance.steadyGlow;
   flash.checked = appearance.flash;
+  flash.disabled = appearance.steadyGlow;
   jump.checked = appearance.jump;
   svgColor.checked = appearance.originalColor;
   colorInput.disabled = colorHex.disabled = Boolean(uploadedSvg && appearance.originalColor);
@@ -235,7 +238,7 @@ road.addEventListener('change', () => {
   updateAppearance();
   updateRoad();
 });
-for (const [input, setting] of [[flash, 'flash'], [jump, 'jump'], [svgColor, 'originalColor']]) {
+for (const [input, setting] of [[steadyGlow, 'steadyGlow'], [flash, 'flash'], [jump, 'jump'], [svgColor, 'originalColor']]) {
   input.addEventListener('change', () => {
     appearance[setting] = input.checked;
     updateAppearance();

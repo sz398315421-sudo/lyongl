@@ -152,7 +152,7 @@ export function createArrivalMarker() {
       svg.visible = Boolean(custom);
       syncColor();
     },
-    draw({pulse, bounce, confirmation}, {size, side, rotationX, rotationY, rotation, thickness}) {
+    draw({pulse, bounce, confirmation}, {size, side, rotationX, rotationY, rotation, thickness, steadyGlow}) {
       content.position.y = 2.12 + bounce;
       const scale = size / 100;
       const depth = thickness / scale;
@@ -164,9 +164,9 @@ export function createArrivalMarker() {
       back.position.z = -depth / 2;
       walls.visible = thickness > 0;
       walls.scale.z = Math.max(.0001, depth);
-      const opacity = .71 + .29 * pulse + .26 * confirmation;
+      const opacity = steadyGlow ? 1 : .71 + .29 * pulse + .26 * confirmation;
       face.opacity = bevel.opacity = front.material.opacity = back.material.opacity = walls.material.opacity = opacity;
-      halo.material.opacity = .12 + .30 * pulse + .05 * confirmation;
+      halo.material.opacity = steadyGlow ? .42 : .12 + .30 * pulse + .05 * confirmation;
     }
   };
 }

@@ -110,6 +110,7 @@ glow.addEventListener('change', () => {
 if (clip.guideFlash) {
   const guideControls = get('ar-guide-controls');
   guideControls.hidden = false;
+  guideFlash.closest('label').hidden = false;
   const settings = {};
   const saved = readSetting(guideStorageKey);
   function updateGuide() {
