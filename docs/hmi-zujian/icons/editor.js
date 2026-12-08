@@ -1,5 +1,5 @@
 (() => {
-  const { $,esc,modal,button,setFeedback,detail,partDetail,saveCustom,savePart,partMap,partUsers,G,C,getStyle } = HmiApp;
+  const { $,esc,modal,button,setFeedback,detail,partDetail,saveCustom,savePart,partMap,partUsers,visibleParts,artboardGuides,G,C,getStyle,getTheme,getActiveFill } = HmiApp;
   const numberInput = (key,value,min,max) => `<input type="number" data-coordinate="${key}" value="${value}" min="${min}" max="${max}" step="any" aria-label="${key}">`;
   const labeled = (label,control) => `<label><span class="field-label">${label}</span>${control}</label>`;
   const modeNames = {arc:'圆弧',smooth:'柔化',sharp:'直角'};
@@ -9,15 +9,19 @@
     const partMode=chosenCategory==='part';
     const editing = item && (item.custom || partMode) ? item : null;
     const category = item?.category || (C.categories.some(c=>c.id===chosenCategory) ? chosenCategory : 'general');
-    const shapes = structuredClone(item?.shapes || []);
+    const shapes = structuredClone(item?.reference ? [] : item?.shapes || []);
     const stroke = item?.stroke || 2;
-    const offset = item?.offset;
-    let tab = item?.source ? 'svg' : 'draw';
+    const offset = item?.reference ? undefined : item?.offset;
+    const layoutScale = item?.reference ? 1 : item?.layoutScale ?? 1;
+    const drawnIcon = () => ({shapes,stroke,offset,layoutScale});
+    let tab = item?.source || item?.reference ? 'svg' : 'draw';
     let selected = shapes.length ? 0 : -1;
     let draft = [];
     let drawing = false;
     let dragging = null;
-    let imported = item?.source ? G.importSvg(item.source) : null;
+    const originalSource=item?.reference ? G.svg(item,G.BASE,48,partMap(),{theme:getTheme(),filled:getActiveFill(),palette:G.PALETTES[getTheme()]}) :
+      item?.knockout ? G.svg(item,getStyle(),48,partMap()) : item?.source;
+    let imported = originalSource ? G.importSvg(originalSource) : null;
     let reparseTimer;
     const spec = item?.style || getStyle();
     const label = partMode ? (editing?'编辑部件':'添加部件') : editing ? '编辑图标' : item ? '复制并编辑图标' : '添加图标';
@@ -32,13 +36,13 @@
         `}
       </div>
       ${partMode?`<p class="notice">${editing?`修改后将更新 ${partUsers(editing).length} 枚引用此部件的图标。`:'绘制可重复使用的造型，保存后可在图标编辑器中添加。'}</p>`:''}
-      <div class="editor-tools" role="group" aria-label="图形来源"${partMode?' hidden':''}>
+      <div class="editor-tools" role="group" aria-label="图形来源">
         <button type="button" class="button" data-tab="draw">绘制造型</button>
         <button type="button" class="button" data-tab="svg">导入或编辑 SVG</button>
       </div>
       <div class="editor-grid">
         <div class="draw-column">
-          <div class="draw-stage"><div class="test-grid"><div class="safe-outline"></div><div class="zoom-ink" id="editor-ink"></div>
+          <div class="draw-stage"><div class="test-grid">${artboardGuides()}<div class="zoom-ink" id="editor-ink"></div>
             <svg class="drawing-layer" id="drawing-layer" viewBox="0 0 48 48" aria-hidden="true"></svg>
           </div></div>
           <p class="notice" id="editor-hint"></p>
@@ -48,7 +52,7 @@
             <div class="editor-tools">
               <button type="button" class="button" id="draw-poly">画折线</button><button type="button" class="button" id="draw-rect">加矩形</button><button type="button" class="button" id="draw-circle">加圆形</button><button type="button" class="button" id="draw-ellipse">加椭圆</button>
             </div>
-            ${partMode?'':`<div class="preset-row"><select id="insert-part" aria-label="选择共享部件">${[...parts.values()].map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button type="button" class="button" id="add-part-layer">添加部件</button></div>`}
+            ${partMode?'':`<div class="preset-row"><select id="insert-part" aria-label="选择共享部件">${visibleParts().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><button type="button" class="button" id="add-part-layer">添加部件</button></div>`}
             <div id="finish-drawing" class="editor-tools" hidden>
               <button type="button" class="button" id="finish-open">结束折线</button><button type="button" class="button" id="finish-closed">闭合轮廓</button><button type="button" class="button" id="cancel-path">取消</button>
             </div>
@@ -58,8 +62,8 @@
           </div>
           <div class="modal-form" id="svg-fields" hidden>
             <label class="field-label">选择 SVG 文件<input id="svg-file" type="file" accept=".svg,image/svg+xml"></label>
-            ${labeled('SVG 源代码',`<textarea id="svg-source" class="mono" spellcheck="false" placeholder="&lt;svg viewBox=&quot;0 0 48 48&quot;&gt;…&lt;/svg&gt;">${esc(item?.source || '')}</textarea>`)}
-            <label><input id="svg-normalize" type="checkbox"${item?.normalize===false?'':' checked'}> 应用造型规范</label>
+            ${labeled('SVG 源代码',`<textarea id="svg-source" class="mono" spellcheck="false" placeholder="&lt;svg viewBox=&quot;0 0 48 48&quot;&gt;…&lt;/svg&gt;">${esc(originalSource || '')}</textarea>`)}
+            <label><input id="svg-normalize" type="checkbox"${item?.reference || item?.normalize===false?'':' checked'}> 应用造型规范</label>
             <p class="notice">支持路径、框、圆、分组及内部蒙版。导入后换算到 48 画板。结构化折线和矩形可重算圆角，复杂曲线路径保留。</p>
           </div>
         </div>
@@ -100,10 +104,14 @@
     }
     function preview() {
       const formStyle = style();
-      const incoming = tab==='draw' ? {shapes,stroke,offset} : imported && {source:imported.source,normalize:$('svg-normalize').checked,...(item?.source?{offset}:{})};
-      $('editor-ink').innerHTML = incoming ? G.svg(incoming,formStyle,300,parts) : '';
+      const incoming = tab==='draw' ? drawnIcon() : imported && {source:imported.source,normalize:$('svg-normalize').checked,...(item?.source?{offset}:{})};
+      const ink=$('editor-ink');
+      ink.innerHTML = incoming ? G.svg(incoming,formStyle,ink.clientWidth || 300,parts,{theme:getTheme()}) : '';
       if (tab!=='draw') {layer.innerHTML='';return;}
-      const display = ([x,y])=>[24+(x+(offset?.[0] || 0)-24)*formStyle.width/100,24+(y+(offset?.[1] || 0)-24)*formStyle.height/100];
+      const display = point=>point.map((value,axis)=>{
+        const scale=(axis?formStyle.height:formStyle.width)/100;
+        return 24+((value-24)*layoutScale+(offset?.[axis] || 0))*scale;
+      });
       if (drawing) {
         const coords = draft.map(display);
         layer.innerHTML = `<polyline class="draft" points="${coords.map(p=>p.join(',')).join(' ')}"/>${coords.map(([x,y])=>`<circle class="handle" cx="${x}" cy="${y}" r=".62"/>`).join('')}`;
@@ -140,7 +148,7 @@
 
     function setTab(next) {
       if (next==='svg' && tab!=='svg' && !imported && !$('svg-source').value && shapes.length) {
-        $('svg-source').value=G.svg({shapes,stroke,offset},style(),48,parts);
+        $('svg-source').value=G.svg(drawnIcon(),style(),48,parts);
         imported=G.importSvg($('svg-source').value);
       }
       tab=next;
@@ -157,7 +165,7 @@
       $('finish-open').disabled=draft.length<2;
       $('finish-closed').disabled=draft.length<3;
       $('draw-poly').setAttribute('aria-pressed',drawing);
-      $('editor-hint').textContent = tab==='svg' ? '虚线框标示安全区。源文件有位图、文本或外部引用时，请先转换为路径。'
+      $('editor-hint').textContent = tab==='svg' ? '网格和几何框用于校准轮廓。源文件有位图、文本或外部引用时，请先转换为路径。'
         : drawing ? '在画板点选顶点，再选择结束折线或闭合轮廓。'
           : '在右侧添加基本图形。可拖动当前图层的控制点，或在右侧输入坐标。';
       preview();
@@ -170,7 +178,11 @@
     function point(event) {
       const pt=layer.createSVGPoint();pt.x=event.clientX;pt.y=event.clientY;
       const p=pt.matrixTransform(layer.getScreenCTM().inverse()), s=style();
-      return [p.x,p.y].map((n,i)=>Math.max(0,Math.min(48,Math.round((24+(n-24)/((i?s.height:s.width)/100)-(offset?.[i] || 0))*2)/2)));
+      return [p.x,p.y].map((n,i)=>{
+        const scale=(i?s.height:s.width)/100;
+        const position=24+((n-24)/scale-(offset?.[i] || 0))/layoutScale;
+        return Math.max(0,Math.min(48,Math.round(position*2)/2));
+      });
     }
     function finish(closed) {
       if (draft.length < (closed?3:2)) return;
@@ -284,10 +296,10 @@
           if (drawing) throw Error('请先完成正在绘制的折线。');
           if (!shapes.length) throw Error('请在画板中添加至少一个图形。');
           if (shapes.some(s=>s.t==='poly' && s.p.some((p,i,a)=>(i || s.closed) && Math.hypot(p[0]-a.at(i-1)[0],p[1]-a.at(i-1)[1])<.05))) throw Error('折线包含重复的相邻顶点，请移动顶点。');
-          Object.assign(icon,{shapes,stroke,...(offset?{offset}:{})});
+          Object.assign(icon,{shapes,stroke,...(offset?{offset}:{}),...(layoutScale!==1?{layoutScale}:{})});
         } else {
           const sanitized = G.importSvg($('svg-source').value.trim());
-          Object.assign(icon,{source:sanitized.source,normalize:$('svg-normalize').checked,...(item?.source&&offset?{offset}:{})});
+          Object.assign(icon,{source:sanitized.source,normalize:$('svg-normalize').checked,...(partMode?{shapes:[]}:{}),...(item?.source&&offset?{offset}:{})});
         }
         const form=event.currentTarget, submit=$('dialog').querySelector('[type="submit"]');
         submit.disabled=true;

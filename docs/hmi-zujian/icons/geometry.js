@@ -1,6 +1,10 @@
 (() => {
   const NS = 'http://www.w3.org/2000/svg';
   const BASE = Object.freeze({ mode:'arc', regular:2, acute:1.5, tip:1, stroke:2, width:100, height:100 });
+  const PALETTES = {
+    light:{primary:'#1D1D1F',positive:'#1F9D3A',warning:'#B86E00',danger:'#C62828',accent:'#1768BD',cloud:'#929BAA','cloud-fill':'#F0F3F7',contrast:'#FFFFFF',violet:'#7B41A8',rose:'#A9245D',favorite:'#E08206',neutral:'#676B72'},
+    dark:{primary:'#FFFFFF',positive:'#32D74B',warning:'#FFB340',danger:'#FF6B60',accent:'#64B5FF',cloud:'#ACB6C6','cloud-fill':'#29313D',contrast:'#FFFFFF',violet:'#7F48AF',rose:'#AC3666',favorite:'#FFA31A',neutral:'#6C7480'},
+  };
   const PRESETS = {
     standard: BASE,
     crisp: { ...BASE, regular:1, acute:.75, tip:.5 },
@@ -21,7 +25,7 @@
     return style;
   }
 
-  function corner(points, i, style, tips, fixed) {
+  function corner(points, i, style, tips, fixed, winding) {
     const b = points[i];
     const a = points[(i + points.length - 1) % points.length];
     const c = points[(i + 1) % points.length];
@@ -32,21 +36,27 @@
     const u = ab.map(v => v / lenA), v = cb.map(n => n / lenC);
     const angle = Math.acos(clamp(u[0] * v[0] + u[1] * v[1], -1, 1));
     if (angle < .005 || angle > Math.PI - .005) return { start:b, end:b };
-    const target = fixed ?? (tips.includes(i) ? style.tip : angle >= 75 * Math.PI / 180 - 1e-7 ? style.regular : style.acute);
+    const cross = u[1] * v[0] - u[0] * v[1];
+    const reflex = winding && cross * winding < 0;
+    const target = fixed ?? (tips.includes(i) ? style.tip : reflex || angle >= 75 * Math.PI / 180 - 1e-7 ? style.regular : style.acute);
     const halfEdge = Math.min(lenA, lenC) / 2;
     const radius = Math.min(target, halfEdge, Math.max(0,halfEdge-.025) * Math.tan(angle / 2));
     if (radius < .001) return { start:b, end:b };
     const distance = radius / Math.tan(angle / 2);
     const start = b.map((n, axis) => n + u[axis] * distance);
     const end = b.map((n, axis) => n + v[axis] * distance);
-    return { start, end, point:b, radius, sweep: u[1] * v[0] - u[0] * v[1] > 0 ? 1 : 0 };
+    return { start, end, point:b, radius, sweep: cross > 0 ? 1 : 0 };
   }
 
   function polygon(points, closed, style, tips = [], fixed) {
     if (!points.length) return '';
     const xy = pair => pair.map(num).join(' ');
+    const winding = closed ? points.reduce((area,[x,y],i)=>{
+      const [nx,ny]=points[(i+1)%points.length];
+      return area+x*ny-y*nx;
+    },0) : 0;
     const corners = points.map((p,i) => !closed && (i === 0 || i === points.length - 1)
-      ? {start:p,end:p} : corner(points,i,style,tips,fixed));
+      ? {start:p,end:p} : corner(points,i,style,tips,fixed,winding));
     return corners.map(({start,end,point,radius,sweep}, i) => {
       const lead = `${i === 0 ? 'M' : 'L'}${xy(start)}`;
       if (!radius) return lead;
@@ -58,14 +68,23 @@
     }).join('') + (closed ? 'Z' : '');
   }
 
-  function paint(shape, thickness, nonScaling) {
-    const fill = shape.fill ? ' fill="currentColor"' : '';
-    const stroke = shape.fill ? ' stroke="none"' : `${nonScaling ? ' vector-effect="non-scaling-stroke"' : ''} stroke-width="${num(thickness)}"`;
-    return fill + stroke;
+  function appearance(shape) {
+    const tone = shape.tone;
+    const color = PALETTE_ROLES.includes(tone)
+      ? ` color="var(--hmi-status-${tone},${PALETTES.light[tone]})"` : '';
+    const opacity = Number.isFinite(shape.opacity) ? ` opacity="${num(clamp(shape.opacity,0,1))}"` : '';
+    return color + opacity;
   }
 
-  function drawShape(shape, style, thickness, nonScaling) {
-    const p = paint(shape, thickness * (shape.weight ?? 1),nonScaling);
+  function paint(shape, thickness, nonScaling, solid) {
+    const fill = shape.fill || solid ? ' fill="currentColor"' : '';
+    const stroke = shape.fill ? ' stroke="none"' : `${nonScaling ? ' vector-effect="non-scaling-stroke"' : ''} stroke-width="${num(thickness)}"`;
+    return fill + stroke + appearance(shape);
+  }
+
+  function drawShape(shape, style, thickness, nonScaling, solid) {
+    const closed = ['rect','circle','ellipse'].includes(shape.t) || shape.closed || (shape.t==='path' && /z\s*$/i.test(shape.d));
+    const p = paint(shape, thickness * (shape.weight ?? 1),nonScaling,solid && closed);
     if (shape.t === 'poly') return `<path d="${polygon(shape.p,shape.closed,style,shape.tips,shape.fixed)}"${p}/>`;
     if (shape.t === 'rect') {
       const { x,y,w,h } = shape;
@@ -77,25 +96,31 @@
     return '';
   }
 
-  function drawLayer(shape, parts, style, thickness, preserveStroke) {
-    if (shape.t !== 'part') return drawShape(shape,style,thickness,preserveStroke);
+  function drawLayer(shape, parts, style, thickness, preserveStroke, solid, options = {}) {
+    if (shape.t !== 'part') return drawShape(shape,style,thickness,preserveStroke,solid);
     const part = parts?.get(shape.id);
     if (!part) return '';
     const {x=0,y=0,rotation=0,scale=1,flip=false} = shape;
     const localStyle = {...style,regular:style.regular/scale,acute:style.acute/scale,tip:style.tip/scale};
-    const body = part.shapes.map(item=>{
+    const body = part.reference ? HmiReference.fragment(part,localStyle,options.theme) :
+      part.source ? drawImported(part,localStyle,thickness,`h${++serial}-`,parts) : part.shapes.map(item=>{
       const layer = item.fixed == null ? item : {...item,fixed:item.fixed/scale};
-      return drawShape(layer,localStyle,preserveStroke ? thickness : thickness/scale,preserveStroke);
+      return drawShape(layer,localStyle,preserveStroke ? thickness : thickness/scale,preserveStroke,solid);
     }).join('');
-    return `<g transform="translate(${num(x)} ${num(y)}) translate(24 24) rotate(${num(rotation)}) scale(${num(flip?-scale:scale)} ${num(scale)}) translate(-24 -24)">${body}</g>`;
+    return `<g transform="translate(${num(x)} ${num(y)}) translate(24 24) rotate(${num(rotation)}) scale(${num(flip?-scale:scale)} ${num(scale)}) translate(-24 -24)"${appearance(shape)}>${body}</g>`;
   }
 
-  const tags = new Set(['g','path','rect','circle','ellipse','polygon','polyline','line','defs','mask','clippath']);
-  const attributes = new Set(('id d x y x1 y1 x2 y2 cx cy r rx ry width height points transform fill stroke color fill-rule clip-rule stroke-width stroke-linecap stroke-linejoin stroke-opacity fill-opacity opacity clip-path mask mask-type maskUnits maskContentUnits clipPathUnits').split(' '));
-  const paintAttrs = new Set(['fill','stroke','color']);
+  const tags = new Set(['g','path','rect','circle','ellipse','polygon','polyline','line','defs','mask','clippath','lineargradient','radialgradient','stop']);
+  const svgTagCase = {clippath:'clipPath',lineargradient:'linearGradient',radialgradient:'radialGradient'};
+  const attributes = new Set(('id d x y x1 y1 x2 y2 cx cy r rx ry fx fy fr width height points transform fill stroke color fill-rule clip-rule stroke-width stroke-linecap stroke-linejoin stroke-opacity fill-opacity opacity clip-path mask mask-type maskUnits maskContentUnits clipPathUnits gradientUnits gradientTransform offset stop-color stop-opacity').split(' '));
+  const paintAttrs = new Set(['fill','stroke','color','stop-color']);
   const number = '[+-]?(?:[0-9]*\\.[0-9]+|[0-9]+\\.?[0-9]*)(?:[eE][+-]?[0-9]+)?';
   const numeric = new RegExp('^' + number + '(px|%)?$');
-  const simpleColor = /^(?:none|inherit|currentcolor|transparent|#[\da-f]{3,8}|[a-z]{1,25}|rgba?\([\d.,%\s]+\)|hsla?\([\d.,%\s]+\)|var\(--hmi-status-(positive|warning),\s*#[\da-f]{6}\))$/i;
+  const PALETTE_ROLES = Object.keys(PALETTES.light).filter(role=>role!=='primary');
+  const statusColor = `var\\(--hmi-status-(${PALETTE_ROLES.join('|')}),\\s*#[\\da-f]{6}\\)`;
+  const statusPaint = new RegExp(statusColor,'gi');
+  const statusValue = new RegExp(`^${statusColor}$`,'i');
+  const simpleColor = /^(?:none|inherit|currentcolor|transparent|#[\da-f]{3,8}|[a-z]{1,25}|rgba?\([\d.,%\s]+\)|hsla?\([\d.,%\s]+\))$/i;
   const sourceId = /^[a-zA-Z_][\w.-]{0,79}$/;
   const localRef = /^url\(\s*#([\w.-]+)\s*\)$/;
 
@@ -103,10 +128,11 @@
     if (value.length > 100000) return false;
     if (name === 'id') return sourceId.test(value);
     if (name === 'mask' || name === 'clip-path') return localRef.test(value);
-    if (paintAttrs.has(name)) return simpleColor.test(value);
+    if (paintAttrs.has(name)) return simpleColor.test(value) || statusValue.test(value)
+      || (['fill','stroke'].includes(name) && localRef.test(value));
     if (name === 'd') return /^[\d\s,.+\-MmLlHhVvCcSsQqTtAaZzEe]+$/.test(value);
     if (name === 'points') return /^[\d\s,.+eE-]+$/.test(value);
-    if (name === 'transform') return /^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\([\d\s,.+eE-]+\)[\s,]*)+$/.test(value);
+    if (name==='transform'||name==='gradientTransform') return /^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\([\d\s,.+eE-]+\)[\s,]*)+$/.test(value);
     if (['fill-rule','clip-rule'].includes(name)) return /^(nonzero|evenodd|inherit)$/.test(value);
     if (name === 'stroke-linecap') return /^(butt|round|square|inherit)$/.test(value);
     if (name === 'stroke-linejoin') return /^(miter|round|bevel|inherit)$/.test(value);
@@ -151,8 +177,8 @@
         if (++count > 700) throw Error('SVG 图层太多，请简化后导入。');
         const tag = child.localName.toLowerCase();
         if (!tags.has(tag) || (child.namespaceURI && child.namespaceURI !== NS)) { removed++; continue; }
-        const destChild = clean.createElementNS(NS, tag === 'clippath' ? 'clipPath' : tag);
-        const insideDefinition = hidden || ['defs','mask','clippath'].includes(tag);
+        const destChild = clean.createElementNS(NS,svgTagCase[tag] || tag);
+        const insideDefinition = hidden || ['defs','mask','clippath','lineargradient','radialgradient','stop'].includes(tag);
         if (!insideDefinition && tag !== 'g') drawCount++;
         copyAttrs(child, destChild);
         copyChildren(child, destChild, depth + 1, insideDefinition);
@@ -207,22 +233,25 @@
     return paths.every(p=>p.p.length >= 2) ? paths : null;
   }
 
-  function drawImported(icon, style, thickness, uid) {
-    const root = parseSvg(icon.source);
+  function drawImported(icon, style, thickness, uid, parts) {
+    const source = icon.knockout
+      ? icon.source.replace('<!--charge-bolt-->',`<g color="#000" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${drawLayer(icon.knockout,parts,BASE,1,false,true)}</g>`)
+      : icon.source;
+    const root = parseSvg(source);
     const [x,y,w,h] = root.getAttribute('viewBox').split(' ').map(Number);
     const scale = w === 48 && h === 48 ? 1 : 36 / Math.max(w,h);
     const normalized = icon.normalize !== false;
     const elements = [root,...root.querySelectorAll('*')];
     for (const el of elements) {
       if (el.hasAttribute('id')) el.setAttribute('id',uid + el.getAttribute('id'));
-      for (const attr of ['clip-path','mask']) {
+      for (const attr of ['clip-path','mask','fill','stroke']) {
         const ref = el.getAttribute(attr)?.match(localRef);
         if (ref) el.setAttribute(attr,`url(#${uid}${ref[1]})`);
       }
       if (!normalized || el.closest('defs,mask,clipPath')) continue;
       for (const color of ['fill','stroke']) {
         const value = el.getAttribute(color);
-        if (value && !/^(none|transparent|inherit)$/i.test(value)) el.setAttribute(color,'currentColor');
+        if (value && !localRef.test(value) && !/^(none|transparent|inherit)$/i.test(value)) el.setAttribute(color,'currentColor');
       }
       el.removeAttribute('color');
       if (el.localName === 'rect' && !['x','y','width','height'].some(a=>el.getAttribute(a)?.includes('%'))) {
@@ -265,21 +294,83 @@
   }
 
   let serial = 0;
-  function svg(icon, baseStyle, pixels = 48, parts = window.HmiCatalog?.parts) {
+  function reformReferenceBody(body, style) {
+    const corners = ['mode','regular','acute','tip'].some(key=>style[key]!==BASE[key]);
+    const stroke = style.stroke/BASE.stroke;
+    if (!corners && stroke===1) return body;
+    const root=parseSvg(`<svg xmlns="${NS}">${body}</svg>`);
+    for (const el of root.querySelectorAll('g,path,rect,circle,ellipse,line,polygon,polyline')) {
+      if (el.closest('defs,mask,clipPath')) continue;
+      if (stroke!==1 && el.hasAttribute('stroke-width')) {
+        el.setAttribute('stroke-width',num(Number(el.getAttribute('stroke-width'))*stroke));
+      }
+      if (!corners) continue;
+      if (el.localName==='path') {
+        const paths=linearPath(el.getAttribute('d'));
+        if (paths) el.setAttribute('d',paths.map(p=>polygon(p.p,p.closed,style)).join(''));
+      } else if (el.localName==='rect') {
+        const [w,h]=['width','height'].map(name=>Number(el.getAttribute(name)));
+        if (w>0 && h>0) {
+          const radius=style.mode==='sharp'?0:Math.min(style.regular,w/2,h/2);
+          el.setAttribute('rx',num(radius));
+          el.setAttribute('ry',num(radius));
+        }
+      }
+    }
+    return root.innerHTML;
+  }
+
+  function svg(icon, baseStyle, pixels = 48, parts = window.HmiCatalog?.parts, options = {}) {
+    if (icon.reference) return HmiReference.render(icon,profile(icon.style ?? baseStyle),pixels,parts,options);
     const style = icon.locked ? BASE : profile(icon.style ?? baseStyle);
     const scaled = !icon.source || icon.normalize !== false;
     const x = scaled ? style.width/100 : 1, y = scaled ? style.height/100 : 1;
+    const layoutScale = icon.layoutScale ?? 1;
+    const localStyle = layoutScale===1 ? style : {
+      ...style,regular:style.regular/layoutScale,acute:style.acute/layoutScale,tip:style.tip/layoutScale,
+    };
     const preserveStroke = Boolean(icon.source) || x !== 1 || y !== 1;
-    const thickness = ((icon.stroke || 2) + style.stroke - 2) * (preserveStroke ? pixels / 48 : 1);
+    const strokeFactor = preserveStroke ? pixels / 48 : 1/layoutScale;
+    const thickness = ((icon.stroke || 2) + style.stroke - 2) * strokeFactor;
     const uid = `h${++serial}-`;
-    const body = icon.source ? drawImported(icon,style,thickness,uid) : icon.shapes.map(s=>drawLayer(s,parts,style,thickness,preserveStroke)).join('');
+    const cutterIndex = icon.source ? -1 : icon.shapes.findLastIndex(shape=>shape.clearUnder>0);
+    const cutter = cutterIndex>0 ? icon.shapes[cutterIndex] : undefined;
+    const cutId = `${uid}clearance`;
+    const defs = cutter
+      ? `<defs><mask id="${cutId}" maskUnits="userSpaceOnUse" x="-24" y="-24" width="96" height="96"><rect x="-24" y="-24" width="96" height="96" fill="#fff" stroke="none"/><g color="#000">${drawLayer({...cutter,tone:undefined,opacity:undefined},parts,localStyle,cutter.clearUnder*strokeFactor,preserveStroke,false)}</g></mask></defs>`
+      : '';
+    let body = icon.source ? drawImported(icon,style,thickness,uid,parts) : icon.shapes.map((shape,i)=>{
+      const drawing = drawLayer(shape,parts,localStyle,thickness,preserveStroke,options.filled && icon.fillLayers?.includes(i),options);
+      const layer = options.inspect ? ` data-layer="${i}"` : '';
+      const mask = i<cutterIndex ? ` mask="url(#${cutId})"` : '';
+      return layer||mask ? `<g${layer}${mask}>${drawing}</g>` : drawing;
+    }).join('');
+    if (options.palette) body = body.replace(statusPaint,(_,name)=>options.palette[name.toLowerCase()]);
     const offset = icon.offset ? ` translate(${icon.offset.map(num).join(' ')})` : '';
-    return `<svg xmlns="${NS}" width="${pixels}" height="${pixels}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="glyph" transform="${centerScale(x,y)}${offset}">${body}</g></svg>`;
+    const fit = layoutScale===1 ? '' : ` ${centerScale(layoutScale,layoutScale)}`;
+    return `<svg xmlns="${NS}" width="${pixels}" height="${pixels}" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${defs}<g class="glyph" transform="${centerScale(x,y)}${offset}${fit}">${body}</g></svg>`;
   }
 
-  async function measure(icon, style, parts) {
-    const resolution = 192;
-    const blob = new Blob([svg(icon,style,resolution,parts)],{type:'image/svg+xml'});
+  function hullArea(points) {
+    const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    const half=rows=>{
+      const hull=[];
+      for (const p of rows) {
+        while (hull.length>=2 && cross(hull.at(-2),hull.at(-1),p)<=0) hull.pop();
+        hull.push(p);
+      }
+      return hull.slice(0,-1);
+    };
+    const hull=[...half(points),...half([...points].reverse())];
+    return Math.abs(hull.reduce((sum,[x,y],i)=>{
+      const [nx,ny]=hull[(i+1)%hull.length];
+      return sum+x*ny-y*nx;
+    },0))/2;
+  }
+
+  async function measure(icon, style, parts, options) {
+    const resolution = 384;
+    const blob = new Blob([svg(icon,style,resolution,parts,options)],{type:'image/svg+xml'});
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.src = url;
@@ -289,13 +380,20 @@
       context.drawImage(img,0,0);
       const { data } = context.getImageData(0,0,resolution,resolution);
       let left=resolution, right=-1, top=resolution, bottom=-1;
-      for (let y=0;y<resolution;y++) for (let x=0;x<resolution;x++) {
-        if (data[(y*resolution+x)*4+3] < 51) continue;
-        left=Math.min(left,x); right=Math.max(right,x); top=Math.min(top,y); bottom=Math.max(bottom,y);
+      const edges=[];
+      for (let x=0;x<resolution;x++) {
+        let upper=resolution, lower=-1;
+        for (let y=0;y<resolution;y++) {
+          if (data[(y*resolution+x)*4+3] < 70) continue;
+          upper=Math.min(upper,y); lower=y;
+        }
+        if (lower<0) continue;
+        left=Math.min(left,x);right=x;top=Math.min(top,upper);bottom=Math.max(bottom,lower);
+        edges.push([x+.5,upper+.5],[x+.5,lower+.5]);
       }
       if (right === -1) return null;
       const scale = resolution/48;
-      return { left:left/scale, top:top/scale, right:(right+1)/scale, bottom:(bottom+1)/scale };
+      return { left:left/scale, top:top/scale, right:(right+1)/scale, bottom:(bottom+1)/scale, optical:hullArea(edges)/(scale*scale*Math.PI*14**2) };
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -329,5 +427,5 @@
     end.u32(0,0x06054b50); end.u16(8,entries.length); end.u16(10,entries.length); end.u32(12,centralSize); end.u32(16,offset);
     return new Blob([...locals,...central,end.array],{type:'application/zip'});
   }
-  window.HmiGeometry = { BASE, PRESETS, limits, profile, svg, importSvg, idOK, escape, measure, zip };
+  window.HmiGeometry = { BASE, PALETTES, PRESETS, limits, profile, svg, importSvg, idOK, escape, measure, zip, reformReferenceBody };
 })();

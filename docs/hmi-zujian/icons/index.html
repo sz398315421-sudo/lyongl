@@ -13,6 +13,11 @@
   <script src="../shell.js" defer></script>
   <script src="geometry.js" defer></script>
   <script src="catalog.js" defer></script>
+  <script src="catalog-general.js" defer></script>
+  <script src="catalog-navigation.js" defer></script>
+  <script src="catalog-vehicle.js" defer></script>
+  <script src="vendor/dashline-assets.js" defer></script>
+  <script src="reference.js" defer></script>
   <script src="app.js" defer></script>
   <script src="editor.js" defer></script>
 </head>
@@ -36,6 +41,7 @@
       <label class="search"><span data-ui="search"></span><input id="query" type="search" placeholder="搜索图标" autocomplete="off" aria-label="搜索图标"><kbd aria-hidden="true">/</kbd></label>
       <nav id="categories" aria-label="图标分类"></nav>
       <div class="sidebar-tools">
+        <button type="button" data-category="parts"><span data-ui="sliders"></span>共享部件</button>
         <button type="button" data-action="backup"><span data-ui="folder"></span>项目管理</button>
         <button type="button" data-action="guide"><span data-ui="info"></span>规范说明</button>
       </div>
@@ -43,7 +49,7 @@
     <main class="mainc" id="work">
       <div class="workspace">
         <section class="library" aria-labelledby="result-title">
-          <div class="result-head">
+          <div class="result-head visually-hidden">
             <h2 id="result-title">全部图标</h2>
             <span id="result-count" aria-live="polite"></span>
           </div>
