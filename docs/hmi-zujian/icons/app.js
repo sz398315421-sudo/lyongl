@@ -138,8 +138,8 @@
     const used=new Set(allIcons().flatMap(partRefs));
     return [...partMap().values()].filter(part=>part.reference||part.custom||used.has(part.id));
   }
-  const renderIcon = (icon,pixels=48,parts=partMap(),options) => G.svg(icon,state.style,pixels,parts,{theme:state.theme,...options});
-  const exportIcon = (icon,pixels=48,parts=partMap(),filled=false) => renderIcon(icon,pixels,parts,{filled,palette:G.PALETTES[state.theme]});
+  const renderIcon = (icon,pixels=48,parts=partMap(),options) => G.svg(icon,state.style,pixels,parts,{theme:state.theme,liveTheme:true,...options});
+  const exportIcon = (icon,pixels=48,parts=partMap(),filled=false) => G.svg(icon,state.style,pixels,parts,{theme:state.theme,filled,palette:G.PALETTES[state.theme]});
   const hasFill = icon => icon.reference ? Boolean(icon.referenceFilled) : Boolean(icon.fillLayers?.length);
   const categoryLabel = id => C.categories.find(c=>c.id===id)?.label || '全部图标';
   const serialize = () => JSON.stringify({version:1,...state},null,2);
@@ -311,11 +311,13 @@
   }
 
   function theme() {
-    document.documentElement.dataset.theme = state.theme;
+    const root = document.documentElement;
+    root.dataset.theme = state.theme;
+    HmiReference.applyTheme(state.theme,root.style);
     const palette=G.PALETTES[state.theme];
     for (const [role,color] of Object.entries(palette)) {
       const name=role==='primary'?'--hmi-icon-primary':`--hmi-status-${role}`;
-      document.documentElement.style.setProperty(name,color);
+      root.style.setProperty(name,color);
     }
     $('theme').title = state.theme==='dark'?'切换到日间预览':'切换到夜间预览';
     $('theme').setAttribute('aria-label',$('theme').title);

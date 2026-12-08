@@ -44,10 +44,23 @@
       .replace(/url\(#([\w.-]+)\)/g,(_,id)=>`url(#${uid}${id})`);
   }
 
-  function colors(markup,theme) {
-    const palette=data.colors[theme] || data.colors.light;
-    return markup.replace(/style="(stroke|fill|color):var\(--([\w-]+)\)"/g,(_,attr,key)=>`${attr}="${palette[key]}"`)
-      .replace(/var\(--([\w-]+)\)/g,(match,key)=>palette[key] || match);
+  const themeColors = theme => data.colors[theme] || data.colors.light;
+  const colorVariable = key => `--hmi-dashline-${key}`;
+
+  function applyTheme(theme,style) {
+    for (const [key,color] of Object.entries(themeColors(theme))) style.setProperty(colorVariable(key),color);
+  }
+
+  function paint(key,{theme,liveTheme}) {
+    const color=themeColors(theme)[key];
+    return color && liveTheme ? `var(${colorVariable(key)},${color})` : color;
+  }
+
+  function colors(markup,options) {
+    return markup.replace(/style="(stroke|fill|color):var\(--([\w-]+)\)"/g,(match,attr,key)=>{
+      const color=paint(key,options);
+      return color ? `${attr}="${color}"` : match;
+    }).replace(/var\(--([\w-]+)\)/g,(match,key)=>paint(key,options) || match);
   }
 
   function exactPreview(icon,style,parts,options) {
@@ -66,7 +79,8 @@
       const [x,y,w,h]=item.box, [a,b,c,d]=entries[item.key].bounds;
       const sx=c && w ? w/c : d && h ? h/d : 1;
       const sy=d && h ? h/d : sx;
-      const svg=HmiGeometry.svg(replacement,style,48,parts,{theme:options.theme});
+      const {theme,liveTheme,palette}=options;
+      const svg=HmiGeometry.svg(replacement,style,48,parts,{theme,liveTheme,palette});
       const body=svg.replace(/^<svg[^>]*>|<\/svg>$/g,'');
       node.innerHTML=`<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" transform="translate(${x} ${y}) scale(${sx} ${sy}) translate(${-a} ${-b})">${body}</g>`;
     });
@@ -83,20 +97,19 @@
     }
   }
 
-  function fragment(icon,style,theme) {
+  function fragment(icon,style,options) {
     const body=HmiGeometry.reformReferenceBody(entryFor(icon).body,style);
-    return `<g fill="none" stroke="none">${uniqueIds(colors(body,theme),`dr${++serial}-`)}</g>`;
+    return `<g fill="none" stroke="none">${uniqueIds(colors(body,options),`dr${++serial}-`)}</g>`;
   }
 
   function render(icon,style,pixels,parts,options) {
-    const theme=options.theme || 'light';
-    const ink=colors(exactPreview(icon,style,parts,options),theme);
+    const ink=colors(exactPreview(icon,style,parts,options),options);
     const body=uniqueIds(HmiGeometry.reformReferenceBody(ink,style),`dr${++serial}-`);
     const transform=style.width===100 && style.height===100 ? '' :
       ` transform="translate(24 24) scale(${style.width/100} ${style.height/100}) translate(-24 -24)"`;
-    const color=options.palette ? '' : ` style="color:${data.colors[theme].icon}"`;
+    const color=options.palette ? '' : ` style="color:${paint('icon',options)}"`;
     return `<svg xmlns="${svgNamespace}" width="${pixels}" height="${pixels}" viewBox="0 0 48 48" fill="none" aria-hidden="true"${color}><g class="glyph"${transform}>${body}</g></svg>`;
   }
 
-  window.HmiReference = {render,fragment,instances,notices:data.notices,commit:data.commit,sha256:data.sha256};
+  window.HmiReference = {render,fragment,instances,applyTheme,notices:data.notices,commit:data.commit,sha256:data.sha256};
 })();

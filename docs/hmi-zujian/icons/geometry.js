@@ -102,7 +102,7 @@
     if (!part) return '';
     const {x=0,y=0,rotation=0,scale=1,flip=false} = shape;
     const localStyle = {...style,regular:style.regular/scale,acute:style.acute/scale,tip:style.tip/scale};
-    const body = part.reference ? HmiReference.fragment(part,localStyle,options.theme) :
+    const body = part.reference ? HmiReference.fragment(part,localStyle,options) :
       part.source ? drawImported(part,localStyle,thickness,`h${++serial}-`,parts) : part.shapes.map(item=>{
       const layer = item.fixed == null ? item : {...item,fixed:item.fixed/scale};
       return drawShape(layer,localStyle,preserveStroke ? thickness : thickness/scale,preserveStroke,solid);

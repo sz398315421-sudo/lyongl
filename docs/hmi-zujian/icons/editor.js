@@ -106,7 +106,7 @@
       const formStyle = style();
       const incoming = tab==='draw' ? drawnIcon() : imported && {source:imported.source,normalize:$('svg-normalize').checked,...(item?.source?{offset}:{})};
       const ink=$('editor-ink');
-      ink.innerHTML = incoming ? G.svg(incoming,formStyle,ink.clientWidth || 300,parts,{theme:getTheme()}) : '';
+      ink.innerHTML = incoming ? G.svg(incoming,formStyle,ink.clientWidth || 300,parts,{theme:getTheme(),liveTheme:true}) : '';
       if (tab!=='draw') {layer.innerHTML='';return;}
       const display = point=>point.map((value,axis)=>{
         const scale=(axis?formStyle.height:formStyle.width)/100;
