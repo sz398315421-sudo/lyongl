@@ -6,7 +6,7 @@
   <meta name="description" content="微物图鉴。点击模型，探索互动微缩场景。">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./style.css?v=matrix">
+  <link rel="stylesheet" href="./style.css?v=stacked-world">
   <title>微物图鉴 · 互动微缩场景合集</title>
 </head>
 <body>
@@ -14,7 +14,7 @@
     <header class="gallery-heading">
       <div>
         <h1 id="gallery-title">微物图鉴</h1>
-        <p>点击模型，进入场景。</p>
+        <p><span class="hover-hint">悬停让模型浮起。</span>点击进入场景。</p>
       </div>
       <p id="scene-count" hidden></p>
     </header>
@@ -76,7 +76,8 @@
         </a>
       </li>
     </ul>
+    <nav id="scene-index" aria-label="场景入口" hidden></nav>
   </main>
-  <script type="module" src="./city.js?v=matrix"></script>
+  <script type="module" src="./city.js?v=stacked-world"></script>
 </body>
 </html>
