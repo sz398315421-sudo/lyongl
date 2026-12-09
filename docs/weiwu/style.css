@@ -52,7 +52,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
 .scene-list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
   padding: 0;
@@ -71,7 +71,7 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   display: block;
   width: min(100%, 1080px, max(780px, 119vh));
   margin-inline: auto;
-  aspect-ratio: 1100 / 650;
+  aspect-ratio: var(--stage-aspect);
   pointer-events: none;
 }
 .is-stacked > li {
@@ -112,14 +112,14 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
   transition: opacity .15s;
 }
 
-.is-stacked > li:is(.is-lifted, :has(.scene:focus-visible)) { z-index: 10; }
+.is-stacked > li:is(.is-lifted, :has(.scene:focus-visible)) { z-index: 20; }
 .is-lifted .model, .is-stacked .scene:focus-visible .model {
   transform: translateY(-10%) scale(1.04);
   filter: drop-shadow(0 15px 11px #34362550);
 }
 .is-lifted .scene h2, .is-stacked .scene:focus-visible h2 { visibility: visible; opacity: 1; }
 @media (hover: hover) {
-  .is-stacked > li:hover { z-index: 10; }
+  .is-stacked > li:hover { z-index: 20; }
   .is-stacked .scene:hover .model {
     transform: translateY(-10%) scale(1.04);
     filter: drop-shadow(0 15px 11px #34362550);
