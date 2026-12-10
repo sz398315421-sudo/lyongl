@@ -23,7 +23,7 @@ const defaultGuide = {width: 1.4, length: 32, startOffset: 0, gradient: false, f
 const maxGuideStartOffset = guide => Math.min(guideStartField[3], guide.length - 1);
 const defaultLaneColor = '#48a9ff';
 const defaultLaneOpacity = 38;
-const defaultMarking = {base: null, highlight: blueRoadColor, width: 100, baseOpacity: 100, highlightOpacity: 100};
+const defaultMarking = {base: null, highlight: blueRoadColor, center: null, width: 100, baseOpacity: 100, highlightOpacity: 100, centerOpacity: 100};
 const isHex = value => typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 
 function normalizeSettings(saved, linkedView = false) {
@@ -45,9 +45,11 @@ function normalizeSettings(saved, linkedView = false) {
   const marking = {
     base: isHex(saved?.marking?.base) ? saved.marking.base : null,
     highlight: isHex(saved?.marking?.highlight) ? saved.marking.highlight : blueRoadColor,
+    center: isHex(saved?.marking?.center) ? saved.marking.center : null,
     width: Number.isFinite(saved?.marking?.width) ? Math.min(300, Math.max(25, saved.marking.width)) : defaultMarking.width,
     baseOpacity: normalizeOpacity(saved?.marking?.baseOpacity),
-    highlightOpacity: normalizeOpacity(saved?.marking?.highlightOpacity)
+    highlightOpacity: normalizeOpacity(saved?.marking?.highlightOpacity),
+    centerOpacity: normalizeOpacity(saved?.marking?.centerOpacity, normalizeOpacity(saved?.marking?.baseOpacity))
   };
   const savedGuide = saved?.guide;
   const oldDefaultStops = savedGuide?.gradientSpace !== 'screen' && savedGuide?.nearPosition === 6 && savedGuide.farPosition === 55;
@@ -221,24 +223,53 @@ export function createHudControls(onChange, onSave) {
   });
 
   const marking = settings.marking;
+  const centerRow = byId('hud-marking-center-row');
+  const centerPicker = byId('hud-marking-center-color');
+  const centerReset = byId('hud-marking-center-reset');
+  let defaultCenterColor;
+  function syncCenterColor() {
+    centerRow.hidden = !defaultCenterColor;
+    if (!defaultCenterColor) return;
+    centerPicker.value = marking.center ?? marking.base ?? defaultCenterColor;
+    syncCenterHex(centerPicker.value);
+    centerReset.disabled = !marking.center;
+  }
+  function updateCenterColor(color) {
+    marking.center = color;
+    syncCenterColor();
+    change('marking');
+  }
+  const syncCenterHex = bindHexColor(byId('hud-marking-center-hex'), updateCenterColor);
+  centerPicker.addEventListener('input', () => updateCenterColor(centerPicker.value));
+  centerReset.addEventListener('click', () => updateCenterColor(defaultMarking.center));
+
   const markingColors = ['base', 'highlight'].map(key => {
     const picker = byId(`hud-marking-${key}-color`);
-    const update = color => { marking[key] = color; picker.value = color; syncHex(color); change('marking'); };
+    const update = color => {
+      marking[key] = color;
+      picker.value = color;
+      syncHex(color);
+      if (key === 'base' && !marking.center) syncCenterColor();
+      change('marking');
+    };
     const syncHex = bindHexColor(byId(`hud-marking-${key}-hex`), update);
     picker.addEventListener('input', () => update(picker.value));
     return () => { picker.value = marking[key] ?? '#fafcff'; syncHex(picker.value); };
   });
   const markingWidth = slider(['width', '标线粗细', 25, 300, 100, '%', 5], marking, 'hud-marking', () => change('marking'));
   byId('hud-marking-values').append(markingWidth.label);
-  const markingOpacity = [['base', '普通标线'], ['highlight', '高亮标线']].map(([key, title]) => {
+  const markingOpacity = [['base', '普通标线'], ['highlight', '高亮标线'], ['center', '中线']].map(([key, title]) => {
     const control = slider(opacityField(`${key}Opacity`, `${title}不透明度`), marking, 'hud-marking', () => change('marking'));
-    byId(`hud-marking-${key}-row`).append(control.label);
+    const row = byId(`hud-marking-${key}-row`);
+    if (key === 'center') centerReset.before(control.label);
+    else row.append(control.label);
     return control;
   });
   markingColors.forEach(sync => sync());
   byId('hud-marking-reset').addEventListener('click', () => {
     Object.assign(marking, defaultMarking);
     markingColors.forEach(sync => sync());
+    syncCenterColor();
     markingWidth.sync();
     markingOpacity.forEach(control => control.sync());
     change('marking');
@@ -344,6 +375,7 @@ export function createHudControls(onChange, onSave) {
     panel.hidden = !settings.customCamera;
     cameraSliders.forEach(control => control.sync());
     markingColors.forEach(sync => sync());
+    syncCenterColor();
     markingWidth.sync();
     markingOpacity.forEach(control => control.sync());
     if (laneGroup) syncColor();
@@ -353,6 +385,11 @@ export function createHudControls(onChange, onSave) {
   },
   syncJunction(active) {
     junctionPanel.hidden = !active;
+  },
+  syncCenterMarking(color) {
+    if (defaultCenterColor === color) return;
+    defaultCenterColor = color;
+    syncCenterColor();
   },
   showSceneLayers() {
     if (!settings.beamOnly || settings.preset !== 'carpet') return;

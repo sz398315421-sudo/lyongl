@@ -116,6 +116,8 @@ export const World = {
       const layout = hudLaneLayout(world);
       controls.syncJunction(straightJunction);
       controls.syncLanes(layout);
+      const centerPaint = layout?.sameDirectionOnly ? world.mat.whitePaint : world.mat.yellowPaint;
+      controls.syncCenterMarking(layout?.road ? `#${centerPaint.color.getHexString()}` : null);
       controls.syncStart(startLayout(world.state.id, world.state.laneCount, world.hudCarpetJunction));
       controls.syncGuide(supportsGuidance);
       const playback = world.hudPlayback;
