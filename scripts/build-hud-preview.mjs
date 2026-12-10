@@ -11,7 +11,7 @@ const adas = path.join(docs, 'adas');
 const hud = path.join(docs, process.env.HMI_HUD_DIRECTORY || 'adas-hud');
 const hasEditor = await readFile(path.join(hud, 'studio.html')).then(() => true, () => false);
 const siteTitle = 'AR-HUD编辑器';
-const siteVersion = '<span class="site-version" aria-label="版本 0.38">v0.38</span>';
+const siteVersion = '<span class="site-version" aria-label="版本 0.39">v0.39</span>';
 
 function replace(source, original, replacement) {
   const found = typeof original === 'string' ? source.includes(original) : original.test(source);
@@ -299,6 +299,7 @@ world.onLayoutFrame=moving=>`);
       }
       if (args.path === path.join(adas, 'world.js')) {
         contents = `import {applyStartPose, carpetJunctionStartZ, hasStartOverride, resetStartPose, straightJunctionRoute} from '../hud/hud-start.mjs';\nimport {crossroadsRightTurn, junctionPaintWidth, roadEdgeInset, sampleRightTurnArc} from '../hud/hud-right-turn-geometry.mjs';\n${contents}`;
+        contents = `import {hudRoadEdgePaintWidth,hudRoadLaneCount} from '../hud/hud-road-layout.mjs';\n${contents}`;
         contents = replace(contents, 'createRoadGuidance,junctionApproachX,normalizeJunctionLane}', 'createRoadGuidance,junctionApproachX,laneWidth,normalizeJunctionLane}');
         contents = replace(contents, ' configureCamera(id,options){', ` hudHasStartOverride(id){return hasStartOverride(this,id);}
  configureCamera(id,options){
@@ -308,8 +309,12 @@ world.onLayoutFrame=moving=>`);
         contents = replace(contents, 'if(road)this.roadCameraCache.set(key,this.captureCamera());', 'if(road&&!this.hudSettings)this.roadCameraCache.set(key,this.captureCamera());');
         contents = replace(contents, "this.car.position.z=options.junctionPosition==='approaching'?14:-20.5;", "this.car.position.z=options.junctionPosition==='approaching'?(id==='05'?(this.hudCarpetJunction?carpetJunctionStartZ:straightJunctionRoute.startZ):14):-20.5;");
         contents = replace(contents, 'createRoadGuidance();this.scene.add(this.roadGuidance.mesh)', 'createRoadGuidance(()=>this.hudSettings?.guide);this.scene.add(this.roadGuidance.mesh)');
-        contents = replace(contents, "id==='02'||id==='04'||id==='09',id!=='03'", "options.laneCount!==3&&(id==='02'||id==='04'||id==='09'),id!=='03'");
-        contents = replace(contents, "if(edges)for(const side of [-1,1]){this.line(side*(w/2-.25),z0,z1,y);", "const blueRoad=this.hudSettings&&this.current==='02'&&Math.round(w/lane)===3;\n  if(edges)for(const side of [-1,1]){this.line(side*(w/2-.25),z0,z1,y,'white',blueRoad?.17:.13);");
+        contents = replace(contents, 'options.laneCount*3.7', 'hudRoadLaneCount(options.laneCount)*3.7');
+        contents = replace(contents, '(state?.laneCount||6)*3.7', 'hudRoadLaneCount(state?.laneCount||6)*3.7');
+        contents = replace(contents, 'target.laneCount*3.7/2', 'this.roadLayout(target).width/2');
+        contents = replace(contents, 'if(!this.layoutMotion){this.mat.lanePaint.opacity=1;this.completeLayoutTransition(transition);}',
+          'if(!this.layoutMotion){this.mat.lanePaint.opacity=1;for(const material of this.laneMaterials.values())material.opacity=1;this.completeLayoutTransition(transition);this.renderFrame();}');
+        contents = replace(contents, "if(edges)for(const side of [-1,1]){this.line(side*(w/2-.25),z0,z1,y);", "const edgeWidth=hudRoadEdgePaintWidth(this.current==='02'?this.options.laneCount:undefined);\n  if(edges)for(const side of [-1,1]){this.line(side*(w/2-.25),z0,z1,y,'white',edgeWidth);");
         contents = replace(contents, "this.line(x,z,end,y);this.root.children.at(-1).userData.laneDash", "this.line(x,z,end,y,'white',this.hudSettings&&(this.current==='05'||this.current==='02'&&this.options.laneCount===3)?.24:.13);this.root.children.at(-1).userData.laneDash");
         contents = replace(contents, '!o.userData.buildingOwned&&!o.userData.construction&&o.geometry.index', '!o.userData.buildingOwned&&!o.userData.construction&&!o.userData.hudJunctionThreeLaneEdge&&o.geometry.index');
         contents = replace(contents, 'curbs(w,z0,z1,y=0){for(const s of [-1,1])', 'curbs(w,z0,z1,y=0,sides=[-1,1]){for(const s of sides)');
@@ -351,6 +356,7 @@ world.onLayoutFrame=moving=>`);
       }
       if (args.path === path.join(adas, 'road-assist.js')) {
         contents = `import {bindHexColor} from '../hud/hud-hex.mjs';\nimport {sampleRightPassGuidance} from '../hud/hud-right-pass.mjs';\nimport {signalGuideRange} from '../hud/hud-signal-junction.mjs';\nimport {crossroadsRightTurn, rightTurnGuideWidth} from '../hud/hud-right-turn-geometry.mjs';\n${contents}`;
+        contents = `import {hudRoadLaneCount} from '../hud/hud-road-layout.mjs';\n${contents}`;
         contents = replace(contents, 'export function createRoadGuidance(){', 'export function createRoadGuidance(getEffect){');
         contents = replace(contents, "if(plan.kind==='ramp-exit')return sampleRampExit(plan,distance);", "if(plan.kind==='hud-right-pass')return sampleRightPassGuidance(plan,distance);\n  if(plan.kind==='ramp-exit')return sampleRampExit(plan,distance);");
         contents = replace(contents, "if(['05','08'].includes(state?.id))return sampleJunctionGuidance", `if(isCrossroadsRightTurn(world)){
@@ -385,7 +391,7 @@ export function sampleDrivingGuidance(world,ahead){`);
         contents = replace(contents, 'function syncColor(){custom.value=selectedColor;', 'const syncHex=bindHexColor(document.getElementById(\'hud-guide-near-hex\'),chooseColor);\n function syncColor(){syncHex(selectedColor);custom.value=selectedColor;');
         contents = replace(contents, 'custom.disabled=!ready;', "document.getElementById('hud-guide-near-hex').disabled=custom.disabled=!ready;");
         contents = replace(contents, 'return {sync(scene,ready,snapshot,world){', 'return {setGuideAppearance(enabled,color){input.checked=enabled;selectedColor=color;syncColor();},sync(scene,ready,snapshot,world){');
-        contents = replace(contents, "const scene=drivingSceneKey(world.state?.id),centered=['elevated','ramp'].includes(scene);", "const scene=drivingSceneKey(world.state?.id),blueRoad=scene==='road'&&world.state?.laneCount===3,centered=blueRoad||['elevated','ramp'].includes(scene);");
+        contents = replace(contents, "(world.state?.laneCount||(world.state?.id==='09'?2:6))/2", "hudRoadLaneCount(world.state?.laneCount||(world.state?.id==='09'?2:6))/2");
         contents = replace(contents, 'const info=roadLaneState(world),busy=', "const turnPreview=snapshot.status==='planned'&&snapshot.presetRightTurn&&world.hudPlayback?.basePose;\n  const info=roadLaneState(world,turnPreview?.carPosition),busy=");
         contents = replace(contents, 'export function roadLaneState(world){', 'export function roadLaneState(world,position=world.car.position){');
         contents = replace(contents, / const index=centers\.reduce[^\r\n]+\r?\n const distanceAvailable=[^\r\n]+\r?\n const ended=[^\r\n]+\r?\n const blocked=target=>\{\r?\n  if\(target<0[^\r\n]+\r?\n  const zone=[^\r\n]+/g, source=>source.replaceAll('world.car.position','position'));

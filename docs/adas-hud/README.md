@@ -2,7 +2,7 @@
 
 `/adas-hud/` 复用 ADAS 的场景、视角、车道数、路线、车辆、动画和导出控制。预览默认在黑底上显示车辆、道路标线和导航光带。「场景环境」显示路面及当前选中的场景元素。「沉浸预览」隐藏页面控件，按 Esc 或点击画面退出。
 
-[HUD v0.38](https://lyongl.xyz/adas-hud/) · 本地预览可运行 `python -m http.server 4180 -d docs`，然后打开 <http://127.0.0.1:4180/adas-hud/>。
+[HUD v0.39](https://lyongl.xyz/adas-hud/) · 本地预览可运行 `python -m http.server 4180 -d docs`，然后打开 <http://127.0.0.1:4180/adas-hud/>。
 
 右侧分组标题固定显示。带箭头的设置在同一面板中一次展开一项。开启「自定义相机」或「启用动态交通流」后，可以展开对应的参数项。
 

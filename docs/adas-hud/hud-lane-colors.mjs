@@ -1,13 +1,22 @@
 import {Color, DoubleSide, Mesh, ShaderMaterial} from 'three';
 import {laneWidth} from '../adas/road-assist.js';
+import {hudRoadLaneCount} from './hud-road-layout.mjs';
 
 export function hudLaneLayout(world) {
   const {id, laneCount} = world.state ?? {};
   if (id === '02' || id === '09') {
-    const count = laneCount || (id === '09' ? 2 : 6);
+    const selection = laneCount || (id === '09' ? 2 : 6);
+    const count = hudRoadLaneCount(selection);
+    const half = count / 2;
+    const lanes = Array.from({length: count}, (_, index) => {
+      const opposite = index < half;
+      // Saved three-lane projects numbered the ego-direction lanes from 0.
+      const colorIndex = selection === 3 ? (index + half) % count : index;
+      return {opposite, colorIndex, number: opposite ? half - index : index - half + 1};
+    });
     const turn = world.roadGuidePath?.rightTurn;
-    const firstX = turn && count === 3 ? 0 : -count * laneWidth / 2;
-    return {key: `${id}:${count}`, count, firstX, gap: 0, crossingZ: turn?.centerZ, crossingWidth: turn?.width};
+    return {key: `${id}:${selection}`, count, firstX: -half * laneWidth, gap: 0, road: true, lanes,
+      sameDirectionOnly: world.hudSettings?.sameDirectionOnly === true, crossingZ: turn?.centerZ, crossingWidth: turn?.width};
   }
   if (id === '05' || id === '08') {
     const threeLanes = id === '05' && world.hudSettings?.junction?.threeLanes;
@@ -77,8 +86,9 @@ export function createLaneColors(world) {
     if (!layout) return draw();
     let anyColor = false;
     for (let i = 0; i < enabled.length; i++) {
-      const key = `${layout.key}:${i}`;
-      const color = i < layout.count && selections[key];
+      const lane = layout.lanes?.[i];
+      const key = `${layout.key}:${lane?.colorIndex ?? i}`;
+      const color = i < layout.count && !(layout.sameDirectionOnly && lane?.opposite) && selections[key];
       enabled[i] = color ? (opacity[key] ?? 38) / 100 : 0;
       if (color) { colors[i].set(color); anyColor = true; }
     }

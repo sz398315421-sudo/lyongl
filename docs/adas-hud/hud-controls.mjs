@@ -76,7 +76,7 @@ function normalizeSettings(saved, linkedView = false) {
     carpetFromRest: saved?.junction?.carpetFromRest === true,
     signalFromRest: saved?.junction?.signalFromRest === true
   };
-  return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, colors, laneOpacity, marking, view, guide, starts, junction};
+  return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, sameDirectionOnly: saved?.sameDirectionOnly === true, colors, laneOpacity, marking, view, guide, starts, junction};
 }
 
 function slider([key, name, min, max, fallback, unit, step = 1, labelText = name], values, prefix, change) {
@@ -128,7 +128,9 @@ export function createHudControls(onChange, onSave) {
   const startPanel = byId('hud-start-controls');
   const startLane = byId('hud-start-lane');
   const startDistance = byId('hud-start-distance');
+  const sameDirection = byId('hud-same-direction-only');
   let laneGroup;
+  let sameDirectionOnly;
   let startLayout;
 
   const change = (key, value) => {
@@ -152,7 +154,8 @@ export function createHudControls(onChange, onSave) {
     }
   }
 
-  const controls = [['hud-ego', 'ego'], ['hud-follow', 'follow'], ['hud-camera', 'customCamera'], ['hud-beam-only', 'beamOnly']];
+  const controls = [['hud-ego', 'ego'], ['hud-follow', 'follow'], ['hud-camera', 'customCamera'], ['hud-beam-only', 'beamOnly'],
+    [sameDirection.id, 'sameDirectionOnly']];
   const junctionControls = [['hud-junction-three-lanes', 'threeLanes'], ['hud-junction-truck', 'truck']];
   for (const [id, key] of controls) {
     const input = byId(id);
@@ -333,7 +336,7 @@ export function createHudControls(onChange, onSave) {
   restore(saved, preset, guide) {
     const next = normalizeSettings(saved);
     for (const key of ['view', 'guide', 'marking']) Object.assign(settings[key], next[key]);
-    for (const key of ['ego', 'follow', 'customCamera', 'beamOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
+    for (const key of ['ego', 'follow', 'customCamera', 'beamOnly', 'sameDirectionOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
     settings.preset = preset;
     if (!saved?.guide) Object.assign(settings.guide, guide);
     for (const [id, key] of controls) byId(id).checked = settings[key];
@@ -374,7 +377,8 @@ export function createHudControls(onChange, onSave) {
     syncGuide();
     syncPreset();
   }, syncGuide(supported) { guidePanel.hidden = !supported; }, syncStart(layout) {
-    if (layout?.key === startLayout?.key && layout?.count === startLayout?.count && layout?.max === startLayout?.max) return;
+    if (layout?.key === startLayout?.key && layout?.count === startLayout?.count && layout?.max === startLayout?.max &&
+        layout?.defaultLane === startLayout?.defaultLane) return;
     startLayout = layout;
     startPanel.hidden = !layout;
     if (!layout) return;
@@ -385,13 +389,20 @@ export function createHudControls(onChange, onSave) {
     startLane.replaceChildren(...Array.from({length: layout.count ?? 0}, (_, i) => new Option(`第 ${i + 1} 车道（行驶方向）`, i)));
     syncStart();
   }, syncLanes(layout) {
-    if (laneGroup === layout?.key) return;
+    if (laneGroup === layout?.key && sameDirectionOnly === layout?.sameDirectionOnly) return;
     laneGroup = layout?.key;
+    sameDirectionOnly = layout?.sameDirectionOnly;
+    sameDirection.closest('label').hidden = !layout?.road;
     lanePanel.hidden = !layout;
     if (!layout) return;
-    const previous = Number(laneSelect.value || 0);
-    laneSelect.replaceChildren(...Array.from({length: layout.count}, (_, i) => new Option(`第 ${i + 1} 车道${i === 0 ? '（最左）' : ''}`, i)));
-    laneSelect.value = Math.min(previous, layout.count - 1);
+    const previous = laneSelect.value;
+    const options = layout.road
+      ? layout.lanes.filter(lane => !sameDirectionOnly || !lane.opposite).map(lane =>
+        new Option(`第 ${lane.number} 车道（${lane.opposite ? '对向' : '同向'}）`, lane.colorIndex))
+      : Array.from({length: layout.count}, (_, i) => new Option(`第 ${i + 1} 车道${i === 0 ? '（最左）' : ''}`, i));
+    laneSelect.replaceChildren(...options);
+    if (options.some(option => option.value === previous)) laneSelect.value = previous;
+    else if (layout.road) laneSelect.value = layout.lanes.find(lane => !lane.opposite).colorIndex;
     syncColor();
   }};
 }

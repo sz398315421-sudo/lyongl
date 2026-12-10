@@ -111,7 +111,7 @@ export const World = {
       if (traffic.visible) {
         if (!traffic.children.length) traffic.add(createBlueRoadTraffic());
         const origin = world.hudPlayback?.basePose?.carPosition ?? world.car.position;
-        traffic.position.set(straightJunction ? origin.x : 0, 0, origin.z);
+        traffic.position.set(straightJunction ? origin.x : 1.5 * laneWidth, 0, origin.z);
       }
       const layout = hudLaneLayout(world);
       controls.syncJunction(straightJunction);
