@@ -3,8 +3,8 @@ import { BookmarkSimple, DownloadSimple, UploadSimple, SquaresFour, Waveform } f
 export type StudioView = 'effects' | 'wave' | 'saved'
 
 export function StudioBrand() {
-  return <div className="brand" aria-label="像素造物 v0.35">
-    <span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><span>像素造物</span><span className="brand-version">v0.35</span>
+  return <div className="brand" aria-label="像素造物 v0.4">
+    <span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><span>像素造物</span><span className="brand-version">v0.4</span>
   </div>
 }
 
