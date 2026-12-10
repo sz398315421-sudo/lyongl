@@ -1,0 +1,541 @@
+{
+  "$description": "独立 Token 分组。导入 Figma 时把 color.day 与 color.night 映射为同一 collection 的两个 mode。维度映射至 number 变量，ms 与 cubic-bezier 通过设计文档或插件映射。所有值是研究基线。",
+  "color": {
+    "day": {
+      "canvas": {
+        "$value": "#EEF1F2",
+        "$type": "color"
+      },
+      "surface": {
+        "$value": "#FFFFFF",
+        "$type": "color"
+      },
+      "raised": {
+        "$value": "#E1E8EB",
+        "$type": "color"
+      },
+      "text": {
+        "$value": "#17272E",
+        "$type": "color"
+      },
+      "textSecondary": {
+        "$value": "#465A62",
+        "$type": "color"
+      },
+      "icon": {
+        "$value": "#203942",
+        "$type": "color"
+      },
+      "accent": {
+        "$value": "#005F61",
+        "$type": "color"
+      },
+      "onAccent": {
+        "$value": "#FFFFFF",
+        "$type": "color"
+      },
+      "warning": {
+        "$value": "#805005",
+        "$type": "color"
+      },
+      "critical": {
+        "$value": "#A32635",
+        "$type": "color"
+      },
+      "success": {
+        "$value": "#136047",
+        "$type": "color"
+      },
+      "disabled": {
+        "$value": "#68767C",
+        "$type": "color"
+      },
+      "divider": {
+        "$value": "#B7C3C9",
+        "$type": "color"
+      },
+      "focus": {
+        "$value": "#005F61",
+        "$type": "color"
+      }
+    },
+    "night": {
+      "canvas": {
+        "$value": "#101619",
+        "$type": "color"
+      },
+      "surface": {
+        "$value": "#192227",
+        "$type": "color"
+      },
+      "raised": {
+        "$value": "#26343A",
+        "$type": "color"
+      },
+      "text": {
+        "$value": "#EAF0F1",
+        "$type": "color"
+      },
+      "textSecondary": {
+        "$value": "#B1C2C8",
+        "$type": "color"
+      },
+      "icon": {
+        "$value": "#D8E4E8",
+        "$type": "color"
+      },
+      "accent": {
+        "$value": "#76D8C9",
+        "$type": "color"
+      },
+      "onAccent": {
+        "$value": "#102624",
+        "$type": "color"
+      },
+      "warning": {
+        "$value": "#FFCC75",
+        "$type": "color"
+      },
+      "critical": {
+        "$value": "#FF9299",
+        "$type": "color"
+      },
+      "success": {
+        "$value": "#78D8AC",
+        "$type": "color"
+      },
+      "disabled": {
+        "$value": "#839196",
+        "$type": "color"
+      },
+      "divider": {
+        "$value": "#405158",
+        "$type": "color"
+      },
+      "focus": {
+        "$value": "#76D8C9",
+        "$type": "color"
+      }
+    }
+  },
+  "spacing": {
+    "s4": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s8": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s12": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s16": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s20": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s24": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s32": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s40": {
+      "$value": {
+        "value": 40,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s48": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s56": {
+      "$value": {
+        "value": 56,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s64": {
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "s72": {
+      "$value": {
+        "value": 72,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    }
+  },
+  "radius": {
+    "control": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "card": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "dialog": {
+      "$value": {
+        "value": 20,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "square": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    }
+  },
+  "size": {
+    "statusbar": {
+      "$value": {
+        "value": 44,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "dock": {
+      "$value": {
+        "value": 72,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "tap": {
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "visualIcon": {
+      "$value": {
+        "value": 32,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "statusIcon": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "focusBorder": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "progress": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "row": {
+      "$value": {
+        "value": 64,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "pageMargin": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "gridGutter": {
+      "$value": {
+        "value": 16,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    },
+    "column": {
+      "$value": {
+        "value": 88,
+        "unit": "px"
+      },
+      "$type": "dimension"
+    }
+  },
+  "physical": {
+    "viewingDistanceMm": {
+      "$value": 750,
+      "$type": "number"
+    },
+    "touchMinMm": {
+      "$value": 10,
+      "$type": "number"
+    },
+    "touchFrequentMm": {
+      "$value": 11,
+      "$type": "number"
+    },
+    "touchGapMm": {
+      "$value": 2,
+      "$type": "number"
+    }
+  },
+  "typography": {
+    "numeric": {
+      "size": {
+        "$value": {
+          "value": 56,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "lineHeight": {
+        "$value": {
+          "value": 64,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "weight": {
+        "$value": 600,
+        "$type": "fontWeight"
+      },
+      "family": {
+        "$value": [
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "$type": "fontFamily"
+      }
+    },
+    "title": {
+      "size": {
+        "$value": {
+          "value": 36,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "lineHeight": {
+        "$value": {
+          "value": 46,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "weight": {
+        "$value": 600,
+        "$type": "fontWeight"
+      },
+      "family": {
+        "$value": [
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "$type": "fontFamily"
+      }
+    },
+    "task": {
+      "size": {
+        "$value": {
+          "value": 32,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "lineHeight": {
+        "$value": {
+          "value": 42,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "weight": {
+        "$value": 600,
+        "$type": "fontWeight"
+      },
+      "family": {
+        "$value": [
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "$type": "fontFamily"
+      }
+    },
+    "body": {
+      "size": {
+        "$value": {
+          "value": 28,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "lineHeight": {
+        "$value": {
+          "value": 38,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "weight": {
+        "$value": 400,
+        "$type": "fontWeight"
+      },
+      "family": {
+        "$value": [
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "$type": "fontFamily"
+      }
+    },
+    "status": {
+      "size": {
+        "$value": {
+          "value": 23,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "lineHeight": {
+        "$value": {
+          "value": 30,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "weight": {
+        "$value": 400,
+        "$type": "fontWeight"
+      },
+      "family": {
+        "$value": [
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "$type": "fontFamily"
+      }
+    },
+    "caption": {
+      "size": {
+        "$value": {
+          "value": 19,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "lineHeight": {
+        "$value": {
+          "value": 26,
+          "unit": "px"
+        },
+        "$type": "dimension"
+      },
+      "weight": {
+        "$value": 400,
+        "$type": "fontWeight"
+      },
+      "family": {
+        "$value": [
+          "Noto Sans CJK SC",
+          "sans-serif"
+        ],
+        "$type": "fontFamily"
+      }
+    }
+  },
+  "motion": {
+    "quick": {
+      "$value": {
+        "value": 100,
+        "unit": "ms"
+      },
+      "$type": "duration"
+    },
+    "page": {
+      "$value": {
+        "value": 150,
+        "unit": "ms"
+      },
+      "$type": "duration"
+    },
+    "dialogIn": {
+      "$value": {
+        "value": 140,
+        "unit": "ms"
+      },
+      "$type": "duration"
+    },
+    "feedback": {
+      "$value": {
+        "value": 80,
+        "unit": "ms"
+      },
+      "$type": "duration"
+    },
+    "easeOut": {
+      "$value": [
+        0.2,
+        0.7,
+        0.2,
+        1
+      ],
+      "$type": "cubicBezier"
+    },
+    "fpsCandidate": {
+      "$value": 30,
+      "$type": "number"
+    }
+  }
+}

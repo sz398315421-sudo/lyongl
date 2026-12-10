@@ -1,12 +1,12 @@
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
-import {arrivalColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=6';
+import {arrivalColor, arrivalThickness, createArrivalScene} from './arrival-scene.bundle.mjs?v=8';
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=2';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
-import {bindHudRange} from './hud-range.mjs?v=3';
+import {bindHudRange, bindHudRangeNumber} from './hud-range.mjs?v=4';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=5';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=7';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');
@@ -24,6 +24,7 @@ const colorInput = get('arrival-color');
 const colorHex = get('arrival-color-hex');
 const glowInput = get('arrival-glow-color');
 const glowActions = get('arrival-glow-actions');
+const steadyGlow = get('arrival-steady-glow');
 const flash = get('arrival-flash');
 const jump = get('arrival-jump');
 const svgInput = get('arrival-svg');
@@ -33,7 +34,8 @@ const svgColor = get('arrival-svg-color');
 const svgReset = get('arrival-svg-reset');
 const sideButtons = [...document.querySelectorAll('[data-arrival-side]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaults = {color: arrivalColor, glowColor: null, size: 100, rotation: 0, side: 'right', showRoad: false, flash: true, jump: true, originalColor: false};
+const defaults = {color: arrivalColor, glowColor: null, size: 100, rotationX: 0, rotationY: 0, rotation: 0,
+  thickness: arrivalThickness, side: 'right', showRoad: false, steadyGlow: false, flash: true, jump: true, originalColor: false};
 const view = {...carpetView};
 const appearance = {...defaults};
 const key = 'arrival-icon-v2';
@@ -54,7 +56,7 @@ const savedAppearance = saved?.appearance;
 if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.color)) appearance.color = savedAppearance.color;
 if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.glowColor)) appearance.glowColor = savedAppearance.glowColor;
 if (savedAppearance?.side === 'left') appearance.side = 'left';
-for (const setting of ['showRoad', 'flash', 'jump', 'originalColor']) {
+for (const setting of ['showRoad', 'steadyGlow', 'flash', 'jump', 'originalColor']) {
   if (typeof savedAppearance?.[setting] === 'boolean') appearance[setting] = savedAppearance[setting];
 }
 
@@ -77,6 +79,7 @@ const stageButtons = arrivalStages.map(stage => {
   return button;
 });
 timeline.max = arrivalDuration;
+const syncTimeNumber = bindHudRangeNumber(timeline, {output: timeDisplay, scale: .001, unit: '', keepOutput: true});
 
 function draw() {
   const frame = sampleArrival(elapsed, reducedMotion.matches, appearance);
@@ -92,8 +95,9 @@ function draw() {
 function sync() {
   draw();
   timeline.value = elapsed;
-  timeDisplay.value = `${(elapsed / 1000).toFixed(2)} / ${(arrivalDuration / 1000).toFixed(2)} 秒`;
-  timeline.setAttribute('aria-valuetext', timeDisplay.value);
+  timeDisplay.value = `/ ${(arrivalDuration / 1000).toFixed(2)} 秒`;
+  timeline.setAttribute('aria-valuetext', `${(elapsed / 1000).toFixed(2)} ${timeDisplay.value}`);
+  syncTimeNumber();
   const label = request ? '暂停' : elapsed >= arrivalDuration ? '重播' : elapsed > 0 ? '继续播放' : '播放';
   if (play.textContent !== label) play.textContent = label;
 }
@@ -170,7 +174,9 @@ function syncAppearance() {
   syncGlowHex(glowColor);
   glowActions.hidden = appearance.glowColor === null;
   road.checked = appearance.showRoad;
+  steadyGlow.checked = appearance.steadyGlow;
   flash.checked = appearance.flash;
+  flash.disabled = appearance.steadyGlow;
   jump.checked = appearance.jump;
   svgColor.checked = appearance.originalColor;
   colorInput.disabled = colorHex.disabled = Boolean(uploadedSvg && appearance.originalColor);
@@ -201,30 +207,19 @@ function updateAppearance() {
   save();
 }
 
-const rotation = get('arrival-rotation');
-const rotationAngle = get('arrival-rotation-angle');
-const iconFields = ['size', 'rotation'].map(setting => bindHudRange(get(`arrival-${setting}`), {
-  saved: savedAppearance?.[setting],
-  fallback: defaults[setting],
-  signed: setting === 'rotation',
-  update: value => {
-    appearance[setting] = value;
-    if (setting === 'rotation') rotationAngle.value = value;
-  },
-  change: () => { draw(); save(); }
-}));
-rotationAngle.addEventListener('change', () => {
-  const angle = rotationAngle.valueAsNumber;
-  if (!Number.isFinite(angle)) {
-    rotationAngle.value = appearance.rotation;
-    return;
-  }
-  rotation.value = String(angle);
-  rotation.dispatchEvent(new Event('input'));
-});
-rotationAngle.addEventListener('keydown', event => {
-  if (event.key === 'Enter') rotationAngle.blur();
-});
+function bindIconField(input, setting, number) {
+  return bindHudRange(input, {
+    saved: savedAppearance?.[setting], fallback: defaults[setting], signed: Boolean(number), number,
+    update: value => { appearance[setting] = value; },
+    change: () => { draw(); save(); }
+  });
+}
+
+const iconFields = [
+  ...['size', 'thickness'].map(setting => bindIconField(get(`arrival-${setting}`), setting)),
+  ...[...document.querySelectorAll('[data-arrival-rotation]')].map(input =>
+    bindIconField(input, input.dataset.arrivalRotation, get(`${input.id}-angle`)))
+];
 colorInput.addEventListener('input', () => {
   appearance.color = colorInput.value;
   updateAppearance();
@@ -243,7 +238,7 @@ road.addEventListener('change', () => {
   updateAppearance();
   updateRoad();
 });
-for (const [input, setting] of [[flash, 'flash'], [jump, 'jump'], [svgColor, 'originalColor']]) {
+for (const [input, setting] of [[steadyGlow, 'steadyGlow'], [flash, 'flash'], [jump, 'jump'], [svgColor, 'originalColor']]) {
   input.addEventListener('change', () => {
     appearance[setting] = input.checked;
     updateAppearance();

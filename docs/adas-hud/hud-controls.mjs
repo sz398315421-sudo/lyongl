@@ -1,6 +1,7 @@
 import {hudModuleKey, readHudModuleSettings} from './hud-storage.mjs';
 import {bindHexColor, normalizeOpacity} from './hud-hex.mjs';
 import {blueRoadColor, waveguideView} from './hud-blue-road.mjs';
+import {bindHudRangeNumber} from './hud-range.mjs';
 
 const cameraFields = [
   ['yaw', '水平角', -180, 180, 0, '°'],
@@ -22,7 +23,7 @@ const defaultGuide = {width: 1.4, length: 32, startOffset: 0, gradient: false, f
 const maxGuideStartOffset = guide => Math.min(guideStartField[3], guide.length - 1);
 const defaultLaneColor = '#48a9ff';
 const defaultLaneOpacity = 38;
-const defaultMarking = {base: null, highlight: blueRoadColor, width: 100, baseOpacity: 100, highlightOpacity: 100};
+const defaultMarking = {base: null, highlight: blueRoadColor, center: null, width: 100, baseOpacity: 100, highlightOpacity: 100, centerOpacity: 100};
 const isHex = value => typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 
 function normalizeSettings(saved, linkedView = false) {
@@ -44,9 +45,11 @@ function normalizeSettings(saved, linkedView = false) {
   const marking = {
     base: isHex(saved?.marking?.base) ? saved.marking.base : null,
     highlight: isHex(saved?.marking?.highlight) ? saved.marking.highlight : blueRoadColor,
+    center: isHex(saved?.marking?.center) ? saved.marking.center : null,
     width: Number.isFinite(saved?.marking?.width) ? Math.min(300, Math.max(25, saved.marking.width)) : defaultMarking.width,
     baseOpacity: normalizeOpacity(saved?.marking?.baseOpacity),
-    highlightOpacity: normalizeOpacity(saved?.marking?.highlightOpacity)
+    highlightOpacity: normalizeOpacity(saved?.marking?.highlightOpacity),
+    centerOpacity: normalizeOpacity(saved?.marking?.centerOpacity, normalizeOpacity(saved?.marking?.baseOpacity))
   };
   const savedGuide = saved?.guide;
   const oldDefaultStops = savedGuide?.gradientSpace !== 'screen' && savedGuide?.nearPosition === 6 && savedGuide.farPosition === 55;
@@ -75,14 +78,13 @@ function normalizeSettings(saved, linkedView = false) {
     carpetFromRest: saved?.junction?.carpetFromRest === true,
     signalFromRest: saved?.junction?.signalFromRest === true
   };
-  return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, colors, laneOpacity, marking, view, guide, starts, junction};
+  return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, sameDirectionOnly: saved?.sameDirectionOnly === true, colors, laneOpacity, marking, view, guide, starts, junction};
 }
 
-function slider([key, name, min, max, , unit, step = 1, labelText = name], values, prefix, change) {
+function slider([key, name, min, max, fallback, unit, step = 1, labelText = name], values, prefix, change) {
   const label = document.createElement('label');
   const title = document.createElement('span');
   const input = document.createElement('input');
-  const value = document.createElement('output');
   label.className = 'traffic-field';
   title.textContent = labelText;
   input.type = 'range';
@@ -91,19 +93,19 @@ function slider([key, name, min, max, , unit, step = 1, labelText = name], value
   input.min = min;
   input.max = max;
   input.step = step;
-  value.htmlFor = input.id;
+  label.append(title, input);
+  const syncNumber = bindHudRangeNumber(input, {fallback, unit});
   const sync = () => {
     input.value = values[key];
     input.style.setProperty('--range-fill', `${(input.valueAsNumber - min) / (Number(input.max) - min) * 100}%`);
-    value.value = `${values[key]}${unit}`;
-    input.setAttribute('aria-valuetext', value.value);
+    input.setAttribute('aria-valuetext', `${values[key]}${unit}`);
+    syncNumber();
   };
   input.addEventListener('input', () => {
     values[key] = input.valueAsNumber;
     sync();
     change();
   });
-  label.append(title, value, input);
   sync();
   return {label, input, sync};
 }
@@ -128,7 +130,9 @@ export function createHudControls(onChange, onSave) {
   const startPanel = byId('hud-start-controls');
   const startLane = byId('hud-start-lane');
   const startDistance = byId('hud-start-distance');
+  const sameDirection = byId('hud-same-direction-only');
   let laneGroup;
+  let sameDirectionOnly;
   let startLayout;
 
   const change = (key, value) => {
@@ -152,7 +156,8 @@ export function createHudControls(onChange, onSave) {
     }
   }
 
-  const controls = [['hud-ego', 'ego'], ['hud-follow', 'follow'], ['hud-camera', 'customCamera'], ['hud-beam-only', 'beamOnly']];
+  const controls = [['hud-ego', 'ego'], ['hud-follow', 'follow'], ['hud-camera', 'customCamera'], ['hud-beam-only', 'beamOnly'],
+    [sameDirection.id, 'sameDirectionOnly']];
   const junctionControls = [['hud-junction-three-lanes', 'threeLanes'], ['hud-junction-truck', 'truck']];
   for (const [id, key] of controls) {
     const input = byId(id);
@@ -186,7 +191,7 @@ export function createHudControls(onChange, onSave) {
 
   const selectedLane = () => `${laneGroup}:${laneSelect.value}`;
   const laneValues = {opacity: defaultLaneOpacity};
-  const laneOpacity = slider(opacityField('opacity', '车道填色不透明度'), laneValues, 'hud-lane', () => {
+  const laneOpacity = slider(['opacity', '车道填色不透明度', 0, 100, defaultLaneOpacity, '%', 1, '不透明度'], laneValues, 'hud-lane', () => {
     const key = selectedLane();
     settings.colors[key] ??= defaultLaneColor;
     settings.laneOpacity[key] = laneValues.opacity;
@@ -218,24 +223,53 @@ export function createHudControls(onChange, onSave) {
   });
 
   const marking = settings.marking;
+  const centerRow = byId('hud-marking-center-row');
+  const centerPicker = byId('hud-marking-center-color');
+  const centerReset = byId('hud-marking-center-reset');
+  let defaultCenterColor;
+  function syncCenterColor() {
+    centerRow.hidden = !defaultCenterColor;
+    if (!defaultCenterColor) return;
+    centerPicker.value = marking.center ?? marking.base ?? defaultCenterColor;
+    syncCenterHex(centerPicker.value);
+    centerReset.disabled = !marking.center;
+  }
+  function updateCenterColor(color) {
+    marking.center = color;
+    syncCenterColor();
+    change('marking');
+  }
+  const syncCenterHex = bindHexColor(byId('hud-marking-center-hex'), updateCenterColor);
+  centerPicker.addEventListener('input', () => updateCenterColor(centerPicker.value));
+  centerReset.addEventListener('click', () => updateCenterColor(defaultMarking.center));
+
   const markingColors = ['base', 'highlight'].map(key => {
     const picker = byId(`hud-marking-${key}-color`);
-    const update = color => { marking[key] = color; picker.value = color; syncHex(color); change('marking'); };
+    const update = color => {
+      marking[key] = color;
+      picker.value = color;
+      syncHex(color);
+      if (key === 'base' && !marking.center) syncCenterColor();
+      change('marking');
+    };
     const syncHex = bindHexColor(byId(`hud-marking-${key}-hex`), update);
     picker.addEventListener('input', () => update(picker.value));
     return () => { picker.value = marking[key] ?? '#fafcff'; syncHex(picker.value); };
   });
   const markingWidth = slider(['width', '标线粗细', 25, 300, 100, '%', 5], marking, 'hud-marking', () => change('marking'));
   byId('hud-marking-values').append(markingWidth.label);
-  const markingOpacity = [['base', '普通标线'], ['highlight', '高亮标线']].map(([key, title]) => {
+  const markingOpacity = [['base', '普通标线'], ['highlight', '高亮标线'], ['center', '中线']].map(([key, title]) => {
     const control = slider(opacityField(`${key}Opacity`, `${title}不透明度`), marking, 'hud-marking', () => change('marking'));
-    byId(`hud-marking-${key}-row`).append(control.label);
+    const row = byId(`hud-marking-${key}-row`);
+    if (key === 'center') centerReset.before(control.label);
+    else row.append(control.label);
     return control;
   });
   markingColors.forEach(sync => sync());
   byId('hud-marking-reset').addEventListener('click', () => {
     Object.assign(marking, defaultMarking);
     markingColors.forEach(sync => sync());
+    syncCenterColor();
     markingWidth.sync();
     markingOpacity.forEach(control => control.sync());
     change('marking');
@@ -333,7 +367,7 @@ export function createHudControls(onChange, onSave) {
   restore(saved, preset, guide) {
     const next = normalizeSettings(saved);
     for (const key of ['view', 'guide', 'marking']) Object.assign(settings[key], next[key]);
-    for (const key of ['ego', 'follow', 'customCamera', 'beamOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
+    for (const key of ['ego', 'follow', 'customCamera', 'beamOnly', 'sameDirectionOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
     settings.preset = preset;
     if (!saved?.guide) Object.assign(settings.guide, guide);
     for (const [id, key] of controls) byId(id).checked = settings[key];
@@ -341,6 +375,7 @@ export function createHudControls(onChange, onSave) {
     panel.hidden = !settings.customCamera;
     cameraSliders.forEach(control => control.sync());
     markingColors.forEach(sync => sync());
+    syncCenterColor();
     markingWidth.sync();
     markingOpacity.forEach(control => control.sync());
     if (laneGroup) syncColor();
@@ -350,6 +385,11 @@ export function createHudControls(onChange, onSave) {
   },
   syncJunction(active) {
     junctionPanel.hidden = !active;
+  },
+  syncCenterMarking(color) {
+    if (defaultCenterColor === color) return;
+    defaultCenterColor = color;
+    syncCenterColor();
   },
   showSceneLayers() {
     if (!settings.beamOnly || settings.preset !== 'carpet') return;
@@ -374,7 +414,8 @@ export function createHudControls(onChange, onSave) {
     syncGuide();
     syncPreset();
   }, syncGuide(supported) { guidePanel.hidden = !supported; }, syncStart(layout) {
-    if (layout?.key === startLayout?.key && layout?.count === startLayout?.count && layout?.max === startLayout?.max) return;
+    if (layout?.key === startLayout?.key && layout?.count === startLayout?.count && layout?.max === startLayout?.max &&
+        layout?.defaultLane === startLayout?.defaultLane) return;
     startLayout = layout;
     startPanel.hidden = !layout;
     if (!layout) return;
@@ -385,13 +426,20 @@ export function createHudControls(onChange, onSave) {
     startLane.replaceChildren(...Array.from({length: layout.count ?? 0}, (_, i) => new Option(`第 ${i + 1} 车道（行驶方向）`, i)));
     syncStart();
   }, syncLanes(layout) {
-    if (laneGroup === layout?.key) return;
+    if (laneGroup === layout?.key && sameDirectionOnly === layout?.sameDirectionOnly) return;
     laneGroup = layout?.key;
+    sameDirectionOnly = layout?.sameDirectionOnly;
+    sameDirection.closest('label').hidden = !layout?.road;
     lanePanel.hidden = !layout;
     if (!layout) return;
-    const previous = Number(laneSelect.value || 0);
-    laneSelect.replaceChildren(...Array.from({length: layout.count}, (_, i) => new Option(`第 ${i + 1} 车道${i === 0 ? '（最左）' : ''}`, i)));
-    laneSelect.value = Math.min(previous, layout.count - 1);
+    const previous = laneSelect.value;
+    const options = layout.road
+      ? layout.lanes.filter(lane => !sameDirectionOnly || !lane.opposite).map(lane =>
+        new Option(`第 ${lane.number} 车道（${lane.opposite ? '对向' : '同向'}）`, lane.colorIndex))
+      : Array.from({length: layout.count}, (_, i) => new Option(`第 ${i + 1} 车道${i === 0 ? '（最左）' : ''}`, i));
+    laneSelect.replaceChildren(...options);
+    if (options.some(option => option.value === previous)) laneSelect.value = previous;
+    else if (layout.road) laneSelect.value = layout.lanes.find(lane => !lane.opposite).colorIndex;
     syncColor();
   }};
 }

@@ -1,0 +1,95 @@
+.cockpit-page {
+  --cockpit-accent: #174b69;
+  --cockpit-wash: #f1f6f8;
+}
+
+.cockpit-skip {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 50;
+  padding: 8px 12px;
+  background: #fff;
+  transform: translateY(-150%);
+}
+
+.cockpit-skip:focus { transform: none; }
+.cockpit-intro h1, .cockpit-section h2 { text-wrap: balance; }
+.cockpit-intro > p, .cockpit-section > p { max-width: 76ch; text-wrap: pretty; }
+
+.cockpit-figure {
+  margin: 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.cockpit-hero { margin-top: 24px; }
+.cockpit-figure a, .cockpit-figure img { display: block; }
+.cockpit-figure a:focus-visible { outline-offset: -3px; }
+.cockpit-figure img { width: 100%; height: auto; background: #181818; }
+.cockpit-figure figcaption { margin: 0; padding: 8px 12px; color: var(--muted); font-size: .75rem; line-height: 1.5; }
+.cockpit-intro p.cockpit-scope { max-width: none; font-size: .875rem; padding: 12px 16px; background: var(--cockpit-wash); border-radius: 8px; }
+.cockpit-scope strong, .cockpit-note strong { color: var(--cockpit-accent); margin-right: 8px; }
+
+.cockpit-layer-pair, .cockpit-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cockpit-layer-pair { margin: 16px 0; }
+.cockpit-layer-pair > div, .cockpit-zones > div {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.cockpit-layer-pair dt { font-size: 1.125rem; font-weight: 600; line-height: 1.55; }
+.cockpit-layer-pair dt span { display: block; color: var(--cockpit-accent); font-size: .875rem; }
+.cockpit-layer-pair dd { margin: 8px 0 0; }
+.cockpit-zones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cockpit-zones > div { background: var(--cockpit-wash); }
+.cockpit-zones h3, .cockpit-split h3 { margin: 0; font-size: 1rem; line-height: 1.5; }
+.cockpit-zones p { margin: 4px 0 0; color: var(--muted); font-size: .875rem; }
+.cockpit-note { color: var(--muted); }
+.cockpit-related { display: flex; flex-wrap: wrap; column-gap: 24px; row-gap: 4px; font-size: .875rem; }
+
+.cockpit-split { align-items: start; margin: 16px 0 24px; }
+.cockpit-split .cockpit-figure { margin: 0; }
+.cockpit-split ul { margin: 8px 0; padding-inline-start: 24px; }
+.cockpit-list li + li { margin-top: 8px; }
+.cockpit-crop-study { align-items: center; }
+.cockpit-details { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; }
+.cockpit-details summary { cursor: pointer; color: var(--cockpit-accent); font-weight: 600; }
+.cockpit-details p { margin-bottom: 0; }
+.cockpit-choice { margin: 8px 0; }
+.cockpit-choice dt { font-weight: 600; }
+.cockpit-choice dd { margin: 0 0 8px; }
+.cockpit-sources { padding-inline-start: 24px; margin: 12px 0; }
+.cockpit-sources li + li { margin-top: 8px; }
+
+.cockpit-lab { padding: 16px; background: var(--cockpit-wash); border: 1px solid var(--line); border-radius: 8px; }
+.cockpit-lab-hint { margin: 4px 0 12px; color: var(--muted); font-size: .75rem; }
+.cockpit-lab-status { margin: 0 0 12px; }
+.cockpit-lab button { min-height: 44px; padding: 8px 12px; line-height: 1.5; }
+.cockpit-lab .cockpit-primary { background: #174b69; color: #fff; border-color: #174b69; font-weight: 600; }
+.cockpit-lab .cockpit-primary:hover:enabled { background: #103953; }
+.cockpit-lab .cockpit-primary:disabled { background: #e2ebf0; color: #516674; border-color: #becdd6; cursor: default; }
+.cockpit-lab fieldset { min-width: 0; margin: 0 0 12px; border: 1px solid #becdd6; border-radius: 6px; padding: 4px 12px; }
+.cockpit-lab legend { padding: 0 4px; font-size: .75rem; }
+.cockpit-lab label { display: flex; gap: 8px; align-items: center; min-height: 32px; color: var(--ink); cursor: pointer; }
+.cockpit-lab input { width: auto; margin: 0; accent-color: var(--cockpit-accent); }
+#poi-close { margin-top: 8px; }
+#poi-summary { margin: 8px 0 12px; font-weight: 600; }
+.cockpit-table th, .cockpit-table td { min-width: 0; white-space: normal; }
+.cockpit-table tbody th { background: #fafbfc; }
+
+@media (max-width: 1100px) {
+  .cockpit-zones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 860px) and (min-width: 761px), (max-width: 560px) {
+  .cockpit-layer-pair, .cockpit-split { grid-template-columns: 1fr; }
+}
+
+@media print {
+  .cockpit-lab, .cockpit-skip { display: none !important; }
+  .cockpit-figure, .cockpit-details, .cockpit-layer-pair { break-inside: avoid; }
+  .cockpit-details > p { display: block !important; }
+}

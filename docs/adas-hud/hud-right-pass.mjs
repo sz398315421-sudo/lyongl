@@ -1,6 +1,7 @@
 import {laneWidth, sampleLanePath} from '../adas/road-assist.js';
 import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from './hud-junction-motion.mjs';
 import {crossroadsRightTurn, rightTurnRadius, sampleRightTurnArc} from './hud-right-turn-geometry.mjs';
+import {hudRoadLaneCount} from './hud-road-layout.mjs';
 
 const laneChangeDuration = 9200;
 const carpetStraightExtension = 1000;
@@ -49,7 +50,7 @@ export function createPresetLaneChange(base, lanes, direction) {
 }
 
 export function createPresetRightTurn(world, base) {
-  const laneCount = world.state.laneCount === 3 ? 6 : world.state.laneCount;
+  const laneCount = hudRoadLaneCount(world.state.laneCount);
   const width = laneCount * laneWidth;
   const turnZ = base.carPosition.z - approachDistance;
   const laneX = (width - laneWidth) / 2;

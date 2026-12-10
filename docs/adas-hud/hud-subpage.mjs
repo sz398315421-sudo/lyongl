@@ -1,6 +1,6 @@
 import {setScreenFormat, sizeLabel} from '../adas/screen-format.js';
 import {hudPreferences, readHudLastSettings, saveHudLastSettings} from './hud-storage.mjs';
-import {createHudProjectControls} from './hud-project-controls.mjs';
+import {createHudProjectControls} from './hud-project-controls.mjs?v=2';
 
 export function initHudSubpageHeader(projectOptions) {
   const themeButton = document.getElementById('theme-toggle');
@@ -48,7 +48,8 @@ export function initHudSubpageHeader(projectOptions) {
   };
   const placeNavigation = () => {
     showMenu(false);
-    (mobile.matches ? mobileNav : menu.parentElement).append(nav, projectControls);
+    (mobile.matches ? mobileNav : menu.parentElement).append(nav);
+    (mobile.matches ? mobileNav.parentElement : menu.parentElement).append(projectControls);
   };
   picker.addEventListener('click', () => showMenu(menu.inert));
   document.addEventListener('keydown', event => {

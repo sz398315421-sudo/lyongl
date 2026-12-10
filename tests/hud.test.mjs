@@ -8,6 +8,7 @@ import {roadProjection,projectRoadPoint,driverCamera} from '../docs/adas-hud/pro
 import {arrowVolume} from '../docs/adas-hud/arrow-volume.mjs';
 import {hudIcon,iconNames} from '../docs/adas-hud/icons.mjs';
 import {arrivalDuration, arrivalStages, sampleArrival} from '../docs/adas-hud/arrival-motion.mjs';
+import {svgSideWalls} from '../docs/adas-hud/arrival-svg-depth.mjs';
 import {collectHudProject, hudProjectPage, parseHudProject, restoreHudProject} from '../docs/adas-hud/hud-project.mjs';
 import {planSignalJunction, sampleSignalCycle, sampleSignalJunction, signalGuideRange} from '../docs/adas-hud/hud-signal-junction.mjs';
 import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from '../docs/adas-hud/hud-junction-motion.mjs';
@@ -269,6 +270,21 @@ test('the global project importer can restore older arrival presets along with o
   assert.deepEqual(settings['arrival-icon-svg-v1'], preset.svg);
   assert.equal(settings['arrival-icon-v2'].aspect, preset.aspect);
   assert.equal(settings['lane-line-width-v1'], '125');
+});
+
+test('SVG thickness adds walls only at the silhouette and inside transparent holes', () => {
+  const width = 5, height = 5;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (x === 0 || x === width - 1 || y === 0 || y === height - 1) data.set([0,255,0,255], (y * width + x) * 4);
+  }
+  const {positions, colors} = svgSideWalls({data,width,height}, 2, 1);
+  const vertices = Array.from({length:positions.length / 3},(_,i)=>positions.slice(i*3,i*3+3));
+  assert.ok(vertices.some(([x,y])=>Math.abs(x)>.95&&Math.abs(y)<.2));
+  assert.ok(vertices.some(([x,y])=>Math.abs(x)>.5&&Math.abs(x)<.72&&Math.abs(y)<.2));
+  assert.ok(vertices.every(([x,y,z])=>Math.abs(x)<=1&&Math.abs(y)<=.5&&Math.abs(z)===.5));
+  assert.equal(colors.length, positions.length);
+  assert.ok(colors.every((value,index)=>value===Number(index % 3===1)));
 });
 
 test('arrival marker animates from the start until arrival, then holds the confirmed position', () => {

@@ -4,7 +4,7 @@ import {exportSize} from '../adas/screen-format.js';
 import {recordCanvasVideo} from '../adas/video-export.js';
 import {createSequenceFields, renderPngSequence} from './hud-png-sequence.mjs';
 import {supportsHudWebm, transparentVideoFormat} from './hud-video.mjs';
-import {createArArrowScene} from './ar-arrow-scene.bundle.mjs?v=17';
+import {createArArrowScene} from './ar-arrow-scene.bundle.mjs?v=18';
 
 const animationFormats = ['video', 'transparent-video', 'png-sequence'];
 
@@ -40,7 +40,7 @@ export function initArArrowExport(button, capture) {
   });
 
   async function exportScene(format) {
-    const {clip, model, referenceMotion, elapsed, width, height, offsets, view, flashEnabled} = snapshot;
+    const {clip, model, referenceMotion, elapsed, width, height, offsets, view, flashEnabled, glowEnabled} = snapshot;
     const animation = animationFormats.includes(format);
     const transparent = format !== 'image' && format !== 'video';
     const controller = new AbortController();
@@ -54,7 +54,7 @@ export function initArArrowExport(button, capture) {
       canvas.height = height;
       const context = canvas.getContext('2d', {alpha: transparent});
       const glCanvas = document.createElement('canvas');
-      renderer = createArArrowScene(glCanvas, model, clip, {transparent, offsets, view, referenceMotion, flashEnabled});
+      renderer = createArArrowScene(glCanvas, model, clip, {transparent, offsets, view, referenceMotion, flashEnabled, glowEnabled});
       renderer.resize(width, height);
       const renderFrame = time => {
         renderer.draw(time);

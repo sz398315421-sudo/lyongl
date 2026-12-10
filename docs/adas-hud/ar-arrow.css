@@ -23,7 +23,7 @@
   font-size: var(--type-caption, 12px);
 }
 .ar-timeline output { font-variant-numeric: tabular-nums; }
-.ar-timeline input { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #2198ff; }
+.ar-timeline input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #2198ff; }
 .ar-stage-choices { flex-wrap: wrap; }
 .workspace .ar-stage-choices button {
   flex: 1 1 calc(50% - 4px);

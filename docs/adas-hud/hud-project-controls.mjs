@@ -1,6 +1,6 @@
 import {downloadFile} from '../adas/export-files.js';
 import {loadArrivalSvg} from './arrival-svg.mjs?v=2';
-import {collectHudProject, hudProjectPage, hudProjectPages, maxHudProjectBytes, parseHudProject, restoreHudProject} from './hud-project.mjs';
+import {collectHudProject, hudProjectPage, hudProjectPages, maxHudProjectBytes, parseHudProject, restoreHudProject} from './hud-project.mjs?v=2';
 import {clearHudPreviewSnapshot, hudPreferences} from './hud-storage.mjs';
 
 const importedNotice = 'hud:project-imported';

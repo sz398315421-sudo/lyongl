@@ -2,6 +2,7 @@ import {Matrix4, Vector2, Vector3, Vector4, MathUtils} from 'three';
 import {laneWidth, roadLaneState} from '../adas/road-assist.js';
 import {createHudDisplayUniforms, hudDisplayColorShader, setHudDisplayColor} from './hud-display-color.mjs';
 import {crossroadsRightTurn, roadEdgeInset} from './hud-right-turn-geometry.mjs';
+import {hudRoadEdgePaintWidth} from './hud-road-layout.mjs';
 
 export function createBlueRoadMarkings(world) {
   const enabled = {value: 0};
@@ -18,7 +19,13 @@ export function createBlueRoadMarkings(world) {
     hudMarkingsCrossing: {value: new Vector2()},
     hudMarkingsTurn: {value: new Vector4()},
     hudJunctionPaint: {value: new Vector3(1, 0, 0)},
-    hudJunctionFade: {value: 0},
+    hudCenterLineFade: {value: 0},
+    hudCenterLineColor: {value: new Vector3()},
+    hudCenterLineOpacity: {value: -1},
+    hudCenterLineOverride: {value: 0},
+    hudRoadEdgeColor: {value: world.mat.whitePaint.color},
+    hudRoadEdgeWidth: {value: hudRoadEdgePaintWidth()},
+    hudSameDirectionOnly: {value: 0},
     ...createHudDisplayUniforms(world)
   };
   const shaderCompilers = new WeakSet();
@@ -30,7 +37,6 @@ export function createBlueRoadMarkings(world) {
     const cacheKey = material.customProgramCacheKey();
     const yellow = material === world.mat.yellowPaint;
     const crosswalk = material === world.mat.crosswalk;
-    const canHighlight = !yellow;
     material.onBeforeCompile = shader => {
       compile.call(material, shader);
       Object.assign(shader.uniforms, uniforms);
@@ -40,8 +46,15 @@ export function createBlueRoadMarkings(world) {
       shader.fragmentShader = `
         uniform vec2 hudMarkingsCrossing;
         uniform vec3 hudJunctionPaint;
+        uniform float hudSameDirectionOnly;
         varying vec2 vHudMarkingsPoint;
         float hudJunctionAlpha(vec2 point) {
+          if (hudSameDirectionOnly > .5) {
+            float halfWidth = hudMarkingsCrossing.y;
+            float crossZ = point.y - hudMarkingsCrossing.x;
+            bool onCrossRoad = abs(point.x) >= halfWidth && abs(crossZ) < halfWidth;
+            if (onCrossRoad ? crossZ < 0. : point.x < 0.) return 0.;
+          }
           if (hudJunctionPaint.z > .5 && point.x < 0. &&
               abs(point.y - hudMarkingsCrossing.x) > hudMarkingsCrossing.y) return 0.;
           return point.y < hudJunctionPaint.y ? hudJunctionPaint.x : 1.;
@@ -54,9 +67,13 @@ export function createBlueRoadMarkings(world) {
         return;
       }
       shader.fragmentShader = `
-        uniform float hudMarkingsEnabled, hudMarkingsLaneBlend, hudJunctionFade;
+        uniform float hudMarkingsEnabled, hudMarkingsLaneBlend, hudCenterLineFade;
         uniform vec3 hudMarkingsColor;
         uniform vec3 hudMarkingsBase;
+        uniform vec3 hudCenterLineColor;
+        uniform float hudCenterLineOverride, hudCenterLineOpacity;
+        uniform vec3 hudRoadEdgeColor;
+        uniform float hudRoadEdgeWidth;
         uniform float hudMarkingsBaseOverride, hudMarkingsWidth;
         uniform vec2 hudMarkingsOpacity;
         uniform vec2 hudMarkingsLanes;
@@ -67,8 +84,13 @@ export function createBlueRoadMarkings(world) {
         }
       ` + shader.fragmentShader.replace('vec2 paintA=', `
         vec2 sizes = vPaintSize;
-        if (sizes.x < sizes.y) sizes.x *= hudMarkingsWidth;
-        else sizes.y *= hudMarkingsWidth;
+        float widthScale = hudMarkingsWidth;
+        ${yellow ? `if (hudSameDirectionOnly > .5) {
+          widthScale *= hudRoadEdgeWidth / min(sizes.x, sizes.y);
+          diffuseColor.rgb = hudRoadEdgeColor;
+        }` : ''}
+        if (sizes.x < sizes.y) sizes.x *= widthScale;
+        else sizes.y *= widthScale;
         vec2 paintA=`).replaceAll('vPaintSize*.5', 'sizes*.5').replace('#include <alphatest_fragment>', `
         vec2 roadPoint = vHudMarkingsPoint;
         float halfWidth = hudMarkingsCrossing.y;
@@ -91,18 +113,22 @@ export function createBlueRoadMarkings(world) {
         } else if (halfWidth > 0.0) {
           approach *= step(halfWidth, abs(roadPoint.y - crossingZ));
         }
-        float hudTint = ${canHighlight ? 'hudMarkingsEnabled * approach' : '0.0'};
-        diffuseColor.a *= mix(hudMarkingsOpacity.x, hudMarkingsOpacity.y, hudTint);
+        float hudTint = hudMarkingsEnabled * approach${yellow ? ' * hudSameDirectionOnly * (1. - hudCenterLineOverride)' : ''};
+        float markingOpacity = mix(hudMarkingsOpacity.x, hudMarkingsOpacity.y, hudTint);
+        ${yellow ? 'if (hudCenterLineOpacity >= 0.) markingOpacity = hudCenterLineOpacity;' : ''}
+        diffuseColor.a *= markingOpacity;
         diffuseColor.a *= hudJunctionAlpha(roadPoint);
         ${yellow ? 'if (hudJunctionPaint.z > .5 && abs(roadPoint.x) < .30) diffuseColor.a = 0.;' : ''}
         #ifdef USE_FOG
           float hudRoadFade = smoothstep(10.5, 17.0, vFogDepth) * (1.0 - smoothstep(36.0, 90.0, vFogDepth));
-          diffuseColor.a *= mix(1.0, hudRoadFade, hudMarkingsEnabled${yellow ? ' * hudJunctionFade' : ''});
+          diffuseColor.a *= mix(1.0, hudRoadFade, hudMarkingsEnabled${yellow ? ' * hudCenterLineFade' : ''});
         #endif
         #include <alphatest_fragment>
       `).replace('#include <premultiplied_alpha_fragment>', `
         if (gl_FragColor.a >= .001) {
-          if (hudMarkingsBaseOverride > .5) {
+          ${yellow ? `if (hudCenterLineOverride > .5) {
+            gl_FragColor.rgb = hudDisplayColor(hudCenterLineColor, gl_FragColor.a);
+          } else ` : ''}if (hudMarkingsBaseOverride > .5) {
             vec3 displayColor = mix(hudMarkingsBase, hudMarkingsColor, hudTint);
             gl_FragColor.rgb = hudDisplayColor(displayColor, gl_FragColor.a);
           } else if (hudTint > 0.) {
@@ -122,6 +148,10 @@ export function createBlueRoadMarkings(world) {
     uniforms.hudDisplayExposure.value = world.renderer.toneMappingExposure;
     uniforms.hudMarkingsBaseOverride.value = style.base ? 1 : 0;
     if (style.base) setHudDisplayColor(uniforms.hudMarkingsBase.value, style.base);
+    const centerColor = layout?.road && style.center;
+    uniforms.hudCenterLineOpacity.value = layout?.road ? style.centerOpacity / 100 : -1;
+    uniforms.hudCenterLineOverride.value = centerColor ? 1 : 0;
+    if (centerColor) setHudDisplayColor(uniforms.hudCenterLineColor.value, centerColor);
     setHudDisplayColor(uniforms.hudMarkingsColor.value, style.highlight);
     uniforms.hudMarkingsOpacity.value.set(style.baseOpacity / 100, style.highlightOpacity / 100);
     const {centers, index} = roadLaneState(world);
@@ -135,7 +165,9 @@ export function createBlueRoadMarkings(world) {
     const turn = world.roadGuidePath?.rightTurn ?? (junction && world.state.junctionLane === 'right'
       ? crossroadsRightTurn(junction.centerZ, junction.width, laneWidth) : null);
     const reveal = junction ? 1 - MathUtils.smoothstep(world.car.position.z - junction.nearCrosswalk, 38, 78) : 1;
-    uniforms.hudJunctionFade.value = junction || turn ? 1 : 0;
+    uniforms.hudRoadEdgeWidth.value = hudRoadEdgePaintWidth(turn ? undefined : world.state.laneCount);
+    uniforms.hudCenterLineFade.value = layout?.road || junction || turn ? 1 : 0;
+    uniforms.hudSameDirectionOnly.value = layout?.sameDirectionOnly ? 1 : 0;
     uniforms.hudJunctionPaint.value.set(reveal, junction?.markingEnd ?? 0, junction && world.hudSettings?.junction?.threeLanes ? 1 : 0);
     uniforms.hudMarkingsLanes.value.set(center, neighbor);
     uniforms.hudMarkingsLaneBlend.value = neighbor === center ? 0 : blend;

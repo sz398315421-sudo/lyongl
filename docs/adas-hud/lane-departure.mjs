@@ -1,7 +1,8 @@
 import {bindHexColor} from './hud-hex.mjs';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=4';
-import {initLaneCamera} from './lane-camera.mjs';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=7';
+import {initLaneCamera} from './lane-camera.mjs?v=2';
+import {bindHudRangeNumber} from './hud-range.mjs?v=4';
 import {initLaneExport} from './lane-export.mjs?v=3';
 import {easeLaneMotion, renderLanes} from './lane-render.mjs?v=3';
 
@@ -55,7 +56,6 @@ function saveDemo() {
 }
 for (const field of durationFields) field.addEventListener('change', saveDemo);
 const lineWidthInput = get('lane-width');
-const lineWidthValue = get('lane-width-value');
 const widthStorageKey = 'lane-line-width-v1';
 const minLineWidth = Number(lineWidthInput.min);
 const maxLineWidth = Number(lineWidthInput.max);
@@ -63,11 +63,12 @@ try {
   const saved = Number(hudPreferences.getItem(widthStorageKey));
   if (saved >= minLineWidth && saved <= maxLineWidth) lineWidthInput.value = saved;
 } catch {}
+const syncWidthNumber = bindHudRangeNumber(lineWidthInput);
 function syncLineWidth() {
   const width = lineWidthInput.valueAsNumber;
-  lineWidthValue.value = `${width}%`;
-  lineWidthInput.setAttribute('aria-valuetext', lineWidthValue.value);
+  lineWidthInput.setAttribute('aria-valuetext', `${width}%`);
   lineWidthInput.style.setProperty('--range-fill', `${(width - minLineWidth) / (maxLineWidth - minLineWidth) * 100}%`);
+  syncWidthNumber();
 }
 syncLineWidth();
 lineWidthInput.addEventListener('input', () => {

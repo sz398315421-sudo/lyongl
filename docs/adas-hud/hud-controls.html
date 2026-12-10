@@ -17,6 +17,10 @@
     </fieldset>
     <div class="switches hud-switches">
       <label class="toggle" hidden>
+        <span class="setting-title">仅显示同向车道</span>
+        <input id="hud-same-direction-only" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+      </label>
+      <label class="toggle" hidden>
         <span class="setting-title">仅显示光毯</span>
         <input id="hud-beam-only" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
       </label>
@@ -123,6 +127,16 @@
             <input id="hud-marking-highlight-hex" class="hud-hex" type="text" maxlength="7" spellcheck="false">
           </div>
         </div>
+      </div>
+      <div id="hud-marking-center-row" class="hud-color-setting" role="group" aria-labelledby="hud-marking-center-label" hidden>
+        <div class="hud-color-field">
+          <label id="hud-marking-center-label" for="hud-marking-center-hex">中线颜色</label>
+          <div class="hud-color-inputs">
+            <input id="hud-marking-center-color" class="guidance-custom-color" type="color" aria-label="选择中线颜色">
+            <input id="hud-marking-center-hex" class="hud-hex" type="text" maxlength="7" spellcheck="false">
+          </div>
+        </div>
+        <button type="button" id="hud-marking-center-reset" disabled>恢复默认颜色</button>
       </div>
       <button type="button" id="hud-marking-reset">恢复默认标线</button>
     </details>

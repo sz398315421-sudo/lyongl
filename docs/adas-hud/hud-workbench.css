@@ -187,7 +187,7 @@
 }
 
 #hud-vehicle-dock { flex: none; order: 1; }
-.hud-project-controls { display: grid; gap: 6px; margin: 6px 0 10px; }
+.hud-project-controls { display: grid; flex: none; gap: 6px; margin: 8px 0 0; }
 .hud-project-controls h2 { margin: 0; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
 .hud-project-actions { display: flex; gap: 6px; }
 .hud-project-actions button {
@@ -234,12 +234,12 @@
 }
 
 @media (min-width: 761px) {
-  .hud-workspace #main-content > aside:has(#hud-vehicle-dock:not([hidden])) {
+  .hud-workspace #main-content > aside:has(> :is(#hud-vehicle-dock:not([hidden]), .hud-project-controls)) {
     align-self: stretch;
     min-height: 0;
     overflow: hidden;
   }
-  .hud-workspace #main-content > aside:has(#hud-vehicle-dock:not([hidden])) > #scenes {
+  .hud-workspace #main-content > aside:has(> :is(#hud-vehicle-dock:not([hidden]), .hud-project-controls)) > #scenes {
     flex: 1 1 0;
     align-content: start;
     min-height: 0;
@@ -418,7 +418,21 @@
   }
   .hud-workspace > header .appearance-control { gap: 8px; }
   .hud-workspace > header .studio-tool-link { font-size: 11px; }
-  #mobile-scene-menu #hud-vehicle-dock { padding: 12px; border-top: 1px solid var(--hud-edge); }
+  .hud-workspace #mobile-scene-menu.is-open .mobile-menu-content:has(.hud-project-controls) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .hud-workspace #mobile-scene-menu #mobile-scene-nav {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  #mobile-scene-menu :is(#hud-vehicle-dock, .mobile-menu-content > .hud-project-controls) {
+    margin: 0;
+    padding: 12px;
+    border-top: 1px solid var(--hud-edge);
+  }
   .hud-studio .preset-sidebar {
     padding: 8px;
     background: var(--hud-panel);
@@ -443,4 +457,41 @@
     grid-column: 2;
     grid-row: 1 / span 2;
   }
+}
+.hud-range-value {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hud-range-value > .hud-range-number {
+  box-sizing: border-box;
+  width: 6ch;
+  min-height: 24px;
+  margin: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--control-surface);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  appearance: textfield;
+  cursor: text;
+}
+
+.hud-range-value > .hud-range-number::-webkit-inner-spin-button,
+.hud-range-value > .hud-range-number::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.hud-range-value > .hud-range-number:focus-visible {
+  outline: 2px solid #2198ff;
+  outline-offset: 1px;
 }

@@ -1,0 +1,1820 @@
+[
+  {
+    "id": "F001",
+    "file": "001_sunDemo-p18-9.jpg",
+    "caption": "原厂演示箱，仪表与 IVI 分开布置",
+    "type": "原厂演示照片",
+    "cases": [
+      "S02"
+    ],
+    "size": [
+      773,
+      918
+    ],
+    "url": "https://w3.sunplus.com/ir/Results-EarningsConference/Sunplus2Q21Results-EarningsConferenceReporEN.pdf#page=18",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2021-09-01",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F002",
+    "file": "002_uSpec-p2-2.jpg",
+    "caption": "原生音源图与手机投屏应用示意",
+    "type": "原厂方案示图",
+    "cases": [
+      "S03"
+    ],
+    "size": [
+      480,
+      380
+    ],
+    "url": "https://storage.googleapis.com/www.taiwantradeshow.com.tw/product/202203/T-01752086.pdf#page=2",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022-03-22",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F003",
+    "file": "003_pSpec-p2-1.jpg",
+    "caption": "多屏及手机连接应用图",
+    "type": "原厂方案示图",
+    "cases": [
+      "S04"
+    ],
+    "size": [
+      1079,
+      528
+    ],
+    "url": "https://storage.googleapis.com/www.taiwantradeshow.com.tw/product/202204/T-11838027.pdf#page=2",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2021-12-01",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F004",
+    "file": "004_generic8268-p4-1.jpg",
+    "caption": "封面与元数据并列，一组通用媒体控制",
+    "type": "后装方案手册图",
+    "cases": [
+      "N01"
+    ],
+    "size": [
+      354,
+      198
+    ],
+    "url": "https://m.media-amazon.com/images/I/A1vflPyZ1gL.pdf#page=4",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "PDF 元数据 2021 年附近，原文无日期",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F005",
+    "file": "005_generic8268-p4-2.jpg",
+    "caption": "FM 大号数字＋分组预设",
+    "type": "后装方案手册图",
+    "cases": [
+      "N01"
+    ],
+    "size": [
+      492,
+      275
+    ],
+    "url": "https://m.media-amazon.com/images/I/A1vflPyZ1gL.pdf#page=4",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "PDF 元数据 2021 年附近，原文无日期",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F006",
+    "file": "006_generic8268-p4-5.jpg",
+    "caption": "有限频段与固定滑区",
+    "type": "后装方案手册图",
+    "cases": [
+      "N01"
+    ],
+    "size": [
+      359,
+      202
+    ],
+    "url": "https://m.media-amazon.com/images/I/A1vflPyZ1gL.pdf#page=4",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "PDF 元数据 2021 年附近，原文无日期",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F007",
+    "file": "007_generic8268-p5-0.jpg",
+    "caption": "拨号键及通话主动作相分离",
+    "type": "后装方案手册图",
+    "cases": [
+      "N01"
+    ],
+    "size": [
+      348,
+      196
+    ],
+    "url": "https://m.media-amazon.com/images/I/A1vflPyZ1gL.pdf#page=5",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "PDF 元数据 2021 年附近，原文无日期",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F008",
+    "file": "008_vwTear.jpg",
+    "caption": "MIB II 单元拆解视频封面，平台归属来自 TI",
+    "type": "拆机视频封面",
+    "cases": [
+      "N02"
+    ],
+    "size": [
+      480,
+      360
+    ],
+    "url": "https://www.youtube.com/watch?v=-abo_JpF_30",
+    "asset_url": "https://i.ytimg.com/vi/-abo_JpF_30/hqdefault.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2016-02",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F009",
+    "file": "009_genericU-p7-2.jpg",
+    "caption": "大时钟与高频应用入口；小分页点需增强可达性",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=7",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F010",
+    "file": "010_genericU-p8-3.jpg",
+    "caption": "大频率与 preset 网格；选中用文字与焦点并表",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=8",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F011",
+    "file": "011_genericU-p9-1.jpg",
+    "caption": "联系人列表；设计同步态与隐私权限",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=9",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F012",
+    "file": "012_genericU-p9-2.jpg",
+    "caption": "拨号键；行驶门控",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=9",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F013",
+    "file": "013_genericU-p10-2.jpg",
+    "caption": "蓝牙媒体占位和消费控制",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=10",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F014",
+    "file": "014_genericU-p10-4.jpg",
+    "caption": "音量调节浮层，仅更新轨道",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=10",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F015",
+    "file": "015_genericU-p11-0.jpg",
+    "caption": "USB 封面+列表+控制同屏",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=11",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F016",
+    "file": "016_genericU-p13-2.jpg",
+    "caption": "EQ 的多频段滑动，行驶先提供预设",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=13",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F017",
+    "file": "017_genericU-p14-2.jpg",
+    "caption": "系统/设备分组，稳定顺序",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=14",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F018",
+    "file": "018_genericU-p15-1.jpg",
+    "caption": "原生手机管理：连接类型分开",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=15",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F019",
+    "file": "019_genericU-p16-0.jpg",
+    "caption": "主题预览，进入后再解码",
+    "type": "Dasaita 手册图",
+    "cases": [
+      "V01"
+    ],
+    "size": [
+      1024,
+      600
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=16",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "截图 2022；发布日未标",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F020",
+    "file": "020_kenwood-i59.jpg",
+    "caption": "主机正面与首页层级",
+    "type": "厂商产品图",
+    "cases": [
+      "V02"
+    ],
+    "size": [
+      756,
+      417
+    ],
+    "url": "https://www2.jvckenwood.com/sg/car/visual_navigation/dmx5020s/",
+    "asset_url": "https://www2.jvckenwood.com/asia/car/visual_navigation/dmx5020s/images/image_productstd.png",
+    "accessed": "2026-12-08",
+    "source_date": "页面未标日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F021",
+    "file": "021_kenwood-i76.jpg",
+    "caption": "车形焦点配可读的设置列表",
+    "type": "厂商产品图",
+    "cases": [
+      "V02"
+    ],
+    "size": [
+      800,
+      480
+    ],
+    "url": "https://www2.jvckenwood.com/sg/car/visual_navigation/dmx5020s/",
+    "asset_url": "https://www2.jvckenwood.com/asia/car/images/hilights/dbox06d_01.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "页面未标日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F022",
+    "file": "022_kenwood-i81.jpg",
+    "caption": "倒车覆盖线，保留有效视区",
+    "type": "厂商产品图",
+    "cases": [
+      "V02"
+    ],
+    "size": [
+      980,
+      390
+    ],
+    "url": "https://www2.jvckenwood.com/sg/car/visual_navigation/dmx5020s/",
+    "asset_url": "https://www2.jvckenwood.com/asia/car/images/hilights/2019/Rear_View_Camera_Input_with_Parking_Guide_Lines2.png",
+    "accessed": "2026-12-08",
+    "source_date": "页面未标日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F023",
+    "file": "023_sony6-i4.jpg",
+    "caption": "厂商布局图，主快捷和音源域",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V03"
+    ],
+    "size": [
+      235,
+      181
+    ],
+    "url": "https://helpguide.sony.net/ev/xav-ax60/v1/en/contents/TP1000669362.html",
+    "asset_url": "https://helpguide.sony.net/ev/xav-ax60/v1/en/contents/image/P0020_REDA-LLLH.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线指南未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F024",
+    "file": "024_sony6-i5.jpg",
+    "caption": "厂商次屏管理低频入口",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V03"
+    ],
+    "size": [
+      226,
+      175
+    ],
+    "url": "https://helpguide.sony.net/ev/xav-ax60/v1/en/contents/TP1000669362.html",
+    "asset_url": "https://helpguide.sony.net/ev/xav-ax60/v1/en/contents/image/P0030_REDA-LLLH.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线指南未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F025",
+    "file": "025_sony6-i3.jpg",
+    "caption": "播放页功能区线框",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V03"
+    ],
+    "size": [
+      226,
+      176
+    ],
+    "url": "https://helpguide.sony.net/ev/xav-ax60/v1/en/contents/TP1000669362.html",
+    "asset_url": "https://helpguide.sony.net/ev/xav-ax60/v1/en/contents/image/P0010_REDA-H.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线指南未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F026",
+    "file": "026_sony8-i4.jpg",
+    "caption": "官方功能区图",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V04"
+    ],
+    "size": [
+      226,
+      176
+    ],
+    "url": "https://helpguide.sony.net/ev/xav-ax80/v1/en/contents/TP0002432842.html",
+    "asset_url": "https://helpguide.sony.net/ev/xav-ax80/v1/en/contents/image/P0020_SONA3.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线指南未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F027",
+    "file": "027_sony8pdf-p23-1.jpg",
+    "caption": "说明书电台布局，频段和预设独立",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V04"
+    ],
+    "size": [
+      219,
+      177
+    ],
+    "url": "https://helpguide.sony.net/ev/xav-ax80/v1/en/print.pdf#page=23",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "在线指南未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F028",
+    "file": "028_toyotaAudio-p146-0.jpg",
+    "caption": "地图右，目的地与行动左",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V05"
+    ],
+    "size": [
+      772,
+      469
+    ],
+    "url": "https://assets.sia.toyota.com/publications/en/omnav-s/OM12Q44U/pdf/OM12Q44U.pdf#page=146",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022 版权 / MY2023",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F029",
+    "file": "029_toyotaAudio-p25-3.jpg",
+    "caption": "联系人主从双栏",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V05"
+    ],
+    "size": [
+      772,
+      469
+    ],
+    "url": "https://assets.sia.toyota.com/publications/en/omnav-s/OM12Q44U/pdf/OM12Q44U.pdf#page=25",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022 版权 / MY2023",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F030",
+    "file": "030_toyotaAudio-p25-6.jpg",
+    "caption": "设置保留左栏当前分组",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V05"
+    ],
+    "size": [
+      772,
+      469
+    ],
+    "url": "https://assets.sia.toyota.com/publications/en/omnav-s/OM12Q44U/pdf/OM12Q44U.pdf#page=25",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022 版权 / MY2023",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F031",
+    "file": "031_toyotaAudio-p26-0.jpg",
+    "caption": "全宽键盘，行驶需禁用",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V05"
+    ],
+    "size": [
+      772,
+      469
+    ],
+    "url": "https://assets.sia.toyota.com/publications/en/omnav-s/OM12Q44U/pdf/OM12Q44U.pdf#page=26",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022 版权 / MY2023",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F032",
+    "file": "032_toyota22-p181-7.jpg",
+    "caption": "同系 MY2024 播放手册，列表与播放卡分开",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V05"
+    ],
+    "size": [
+      772,
+      469
+    ],
+    "url": "https://assets.sia.toyota.com/publications/en/omnav-s/OM12S23U/pdf/OM12S23U.pdf#page=181",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022 版权 / MY2023",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F033",
+    "file": "033_toyotaAudio-p24-0.jpg",
+    "caption": "原生 FM 预设与曲目信息同屏",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V05"
+    ],
+    "size": [
+      772,
+      469
+    ],
+    "url": "https://assets.sia.toyota.com/publications/en/omnav-s/OM12Q44U/pdf/OM12Q44U.pdf#page=24",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022 版权 / MY2023",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F034",
+    "file": "034_lexusNews-i32.jpg",
+    "caption": "中控浅色，实体旋钮仍用于高频操作",
+    "type": "Lexus 新闻稿照片",
+    "cases": [
+      "V06"
+    ],
+    "size": [
+      1000,
+      600
+    ],
+    "url": "https://pressroom.lexus.com/the-all-new-2022-lexus-nx-designed-engineered-with-the-future-of-luxury-in-mind/",
+    "asset_url": "https://lexus-cms-media.s3.us-east-2.amazonaws.com/wp-content/uploads/2021/06/2022_Lexus_NX_350h_0580-1000x600.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2021-10-07（MY2022）",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F035",
+    "file": "035_lexusNews-i40.jpg",
+    "caption": "展示导航主区域与边缘区分",
+    "type": "Lexus 新闻稿照片",
+    "cases": [
+      "V06"
+    ],
+    "size": [
+      1000,
+      600
+    ],
+    "url": "https://pressroom.lexus.com/the-all-new-2022-lexus-nx-designed-engineered-with-the-future-of-luxury-in-mind/",
+    "asset_url": "https://lexus-cms-media.s3.us-east-2.amazonaws.com/wp-content/uploads/2021/06/2022_Lexus_NX_350h_8039_C-1000x600.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2021-10-07（MY2022）",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F036",
+    "file": "036_lexus-i14.jpg",
+    "caption": "导航页左轨与车控常驻",
+    "type": "Lexus 新闻稿照片",
+    "cases": [
+      "V06"
+    ],
+    "size": [
+      1024,
+      683
+    ],
+    "url": "https://pressroom.lexus.com/the-all-new-lexus-interface-multimedia-system-is-here-and-it-is-a-game-changer/",
+    "asset_url": "https://lexus-cms-media.s3.us-east-2.amazonaws.com/wp-content/uploads/2021/10/Lexus_Interface_01-1024x683.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2021-10-07（MY2022）",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F037",
+    "file": "037_lexus-i16.jpg",
+    "caption": "媒体内容与空调分层",
+    "type": "Lexus 新闻稿照片",
+    "cases": [
+      "V06"
+    ],
+    "size": [
+      1024,
+      576
+    ],
+    "url": "https://pressroom.lexus.com/the-all-new-lexus-interface-multimedia-system-is-here-and-it-is-a-game-changer/",
+    "asset_url": "https://lexus-cms-media.s3.us-east-2.amazonaws.com/wp-content/uploads/2021/06/INTERFACE-APPLE-MUSIC-1024x576.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2021-10-07（MY2022）",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F038",
+    "file": "038_honda-i3.jpg",
+    "caption": "车内位置和首页按钮",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V07"
+    ],
+    "size": [
+      700,
+      314
+    ],
+    "url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/details/131240047-378565.html",
+    "asset_url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/img/3A014ENU-002.png",
+    "accessed": "2026-12-08",
+    "source_date": "MY2024，在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F039",
+    "file": "039_honda-i8.jpg",
+    "caption": "横向分页解释，手势做补充",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V07"
+    ],
+    "size": [
+      700,
+      218
+    ],
+    "url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/details/131240047-378565.html",
+    "asset_url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/img/3A014ENU-005.png",
+    "accessed": "2026-12-08",
+    "source_date": "MY2024，在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F040",
+    "file": "040_honda-i9.jpg",
+    "caption": "All Apps 列表，源位次可配置",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V07"
+    ],
+    "size": [
+      533,
+      397
+    ],
+    "url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/details/131240047-378565.html",
+    "asset_url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/img/3A014ENU-006.png",
+    "accessed": "2026-12-08",
+    "source_date": "MY2024，在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F041",
+    "file": "041_honda-i14.jpg",
+    "caption": "状态提示区与底栏边界",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V07"
+    ],
+    "size": [
+      533,
+      794
+    ],
+    "url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/details/131240047-378565.html",
+    "asset_url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/img/3A014ENU-010.png",
+    "accessed": "2026-12-08",
+    "source_date": "MY2024，在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F042",
+    "file": "042_hondaSettings-i4.jpg",
+    "caption": "车辆功能设置示意",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V07"
+    ],
+    "size": [
+      700,
+      339
+    ],
+    "url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/details/131240047-382903.html",
+    "asset_url": "https://techinfo.honda.com/rjanisis/pubs/OM/AH/A3A02424IOM/enu/img/3A014ENU-047.png",
+    "accessed": "2026-12-08",
+    "source_date": "MY2024，在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F043",
+    "file": "043_mazdaUSB-i5.jpg",
+    "caption": "五个一级域，以高亮定位",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V08"
+    ],
+    "size": [
+      529,
+      198
+    ],
+    "url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/34020900.html",
+    "asset_url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/img/35010301-fm00001-001.png",
+    "accessed": "2026-12-08",
+    "source_date": "2020 手册",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F044",
+    "file": "044_mazdaUSB-i6.jpg",
+    "caption": "音源列表可独立虚拟化",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V08"
+    ],
+    "size": [
+      530,
+      202
+    ],
+    "url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/34020900.html",
+    "asset_url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/img/35010901-usba0dj-001.png",
+    "accessed": "2026-12-08",
+    "source_date": "2020 手册",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F045",
+    "file": "045_mazdaUSB-i8.jpg",
+    "caption": "封面缺失时维持稳定占位",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V08"
+    ],
+    "size": [
+      530,
+      202
+    ],
+    "url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/34020900.html",
+    "asset_url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/img/35010901-usba004-001.png",
+    "accessed": "2026-12-08",
+    "source_date": "2020 手册",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F046",
+    "file": "046_mazdaUSB-i12.jpg",
+    "caption": "按播放列表/艺人/专辑分类",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V08"
+    ],
+    "size": [
+      531,
+      200
+    ],
+    "url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/34020900.html",
+    "asset_url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/img/35010901-usba010-001.png",
+    "accessed": "2026-12-08",
+    "source_date": "2020 手册",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F047",
+    "file": "047_mazdaCP-i5.jpg",
+    "caption": "原生投屏授权提示",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V08"
+    ],
+    "size": [
+      528,
+      198
+    ],
+    "url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/39010100.html",
+    "asset_url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/img/39010101-carpl02-001.png",
+    "accessed": "2026-12-08",
+    "source_date": "2020 手册",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F048",
+    "file": "048_hyu5-i0.jpg",
+    "caption": "开机驾驶提示和确认",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V09"
+    ],
+    "size": [
+      629,
+      236
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/images/003_LX2_22MY_EUR_AUS_EN.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F049",
+    "file": "049_hyu5-i2.jpg",
+    "caption": "暗色首页时钟和空间分区",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V09"
+    ],
+    "size": [
+      630,
+      236
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/images/004_H23Y1Q_AUS_EN.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F050",
+    "file": "050_hyu5-i5.jpg",
+    "caption": "应用图标护栏与状态栏",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V09"
+    ],
+    "size": [
+      1258,
+      561
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/images/007_H23Y1Q_AUS_EN.eps.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F051",
+    "file": "051_hyu5-i17.jpg",
+    "caption": "浅色页相同焦点，地图仅参考",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V09"
+    ],
+    "size": [
+      1264,
+      559
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/images/012_H23Y1Q_AUS_EN.eps.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F052",
+    "file": "052_hyu5-i21.jpg",
+    "caption": "浅色应用页网格位置复用",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V09"
+    ],
+    "size": [
+      629,
+      236
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/images/015_H23Y1Q_AUS_EN.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F053",
+    "file": "053_hyu5-i14.jpg",
+    "caption": "空白状态提供原因、时间侧卡",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V09"
+    ],
+    "size": [
+      629,
+      236
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/STD_GEN5W/AVNT/AUS/English/images/001_H24Y2Q_AXEV_EUR_AUS_EN.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F054",
+    "file": "054_hyuCCHome-i3.jpg",
+    "caption": "导航与音乐两块并设",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V10"
+    ],
+    "size": [
+      945,
+      354
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/ccNC/AVNT/MID/English/Systemoverview_home.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/ccNC/AVNT/MID/English/contents/images/D-systemoverview_home_main.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F055",
+    "file": "055_hyuCCQuick-i3.jpg",
+    "caption": "顶部下拉快控入口手势",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V10"
+    ],
+    "size": [
+      898,
+      411
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/ccNC/AVNT/MID/English/Systemoverview_quickcontrol.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/ccNC/AVNT/MID/English/contents/images/E-gf_motion_quickcontrol.gif",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F056",
+    "file": "056_hyuLiteHome-i10.jpg",
+    "caption": "轻量版本的按任务排卡",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V11"
+    ],
+    "size": [
+      968,
+      378
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/ccNC_Lite/AV/USA/English/Systemoverview_home.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/ccNC_Lite/AV/USA/English/contents/images/d-systemoverview_home_main.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F057",
+    "file": "057_hyuLiteQuick-i10.jpg",
+    "caption": "手势可配传统显性入口",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V11"
+    ],
+    "size": [
+      898,
+      365
+    ],
+    "url": "https://ownersmanual.hyundai.com/ivi/ccNC_Lite/AV/USA/English/Systemoverview_quickcontrol.html",
+    "asset_url": "https://ownersmanual.hyundai.com/ivi/ccNC_Lite/AV/USA/English/contents/images/e-gf_motion_quickcontrol.png",
+    "accessed": "2026-12-08",
+    "source_date": "在线页未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F058",
+    "file": "058_kia5-i4.jpg",
+    "caption": "首屏时钟和当前导航背景的分工",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V12"
+    ],
+    "size": [
+      1264,
+      586
+    ],
+    "url": "https://webmanual.kia.com/STD_GEN5W/AVNT/EU/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.kia.com/ivi/STD_GEN5W/AVNT/EU/English/images/002_KJOB16_EUR_EN.eps.png",
+    "accessed": "2026-12-08",
+    "source_date": "2022 车型；在线手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F059",
+    "file": "059_kia5-i15.jpg",
+    "caption": "EV 车形与状态标签的小区域叠加",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V12"
+    ],
+    "size": [
+      1264,
+      565
+    ],
+    "url": "https://webmanual.kia.com/STD_GEN5W/AVNT/EU/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.kia.com/ivi/STD_GEN5W/AVNT/EU/English/images/004_KJOB16_EUR_EN.eps.png",
+    "accessed": "2026-12-08",
+    "source_date": "2022 车型；在线手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F060",
+    "file": "060_kia5-i16.jpg",
+    "caption": "带 EV 入口的 Launcher",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V12"
+    ],
+    "size": [
+      1264,
+      575
+    ],
+    "url": "https://webmanual.kia.com/STD_GEN5W/AVNT/EU/English/basicoperation.html",
+    "asset_url": "https://ownersmanual.kia.com/ivi/STD_GEN5W/AVNT/EU/English/images/005_KJOB16_EUR_EN.eps.png",
+    "accessed": "2026-12-08",
+    "source_date": "2022 车型；在线手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F061",
+    "file": "061_kiaCC-i3.jpg",
+    "caption": "地图、音乐和电话入口位置比较",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V13"
+    ],
+    "size": [
+      945,
+      354
+    ],
+    "url": "https://webmanual.kia.com/ccNC/AVNT/KOR/Korean/Systemoverview_home.html",
+    "asset_url": "https://ownersmanual.kia.com/ivi/ccNC/AVNT/KOR/Korean/contents/images/D-systemoverview_home_main.png",
+    "accessed": "2026-12-08",
+    "source_date": "2024 车型；在线手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F062",
+    "file": "062_fordAll-p1-1.jpg",
+    "caption": "底导航锚点明确，设置按对象归档",
+    "type": "Ford 原厂指南",
+    "cases": [
+      "V14"
+    ],
+    "size": [
+      660,
+      489
+    ],
+    "url": "https://api.mss.ford.com/dbi-kb/api/knowledge/v1/search/get-drupal-file/sites/default/files/2024-08/89acfd63-55b3-4cec-9fa8-10390525066e.pdf#page=1",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2024-08 托管",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F063",
+    "file": "063_fordAll-p1-6.jpg",
+    "caption": "主地图加侧卡，底部任务切换",
+    "type": "Ford 原厂指南",
+    "cases": [
+      "V15"
+    ],
+    "size": [
+      504,
+      371
+    ],
+    "url": "https://api.mss.ford.com/dbi-kb/api/knowledge/v1/search/get-drupal-file/sites/default/files/2024-08/89acfd63-55b3-4cec-9fa8-10390525066e.pdf#page=1",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2024-08 托管",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F064",
+    "file": "064_fordAll-p2-0.jpg",
+    "caption": "四角布局和长期可见的空调/音频区域",
+    "type": "Ford 原厂指南",
+    "cases": [
+      "V16"
+    ],
+    "size": [
+      508,
+      376
+    ],
+    "url": "https://api.mss.ford.com/dbi-kb/api/knowledge/v1/search/get-drupal-file/sites/default/files/2024-08/89acfd63-55b3-4cec-9fa8-10390525066e.pdf#page=2",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2024-08 托管",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F065",
+    "file": "065_fordAll-p1-5.jpg",
+    "caption": "宽屏以地图为主，底部控制稳定",
+    "type": "Ford 原厂指南",
+    "cases": [
+      "V17"
+    ],
+    "size": [
+      697,
+      382
+    ],
+    "url": "https://api.mss.ford.com/dbi-kb/api/knowledge/v1/search/get-drupal-file/sites/default/files/2024-08/89acfd63-55b3-4cec-9fa8-10390525066e.pdf#page=1",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2024-08 托管",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F066",
+    "file": "066_bmw7autocar-i7.jpg",
+    "caption": "仪表与中央屏独立，物理控制保持可达",
+    "type": "实车照片",
+    "cases": [
+      "V18"
+    ],
+    "size": [
+      728,
+      482
+    ],
+    "url": "https://www.autocarindia.com/car-reviews/2019-bmw-3-series-review-test-drive-410769",
+    "asset_url": "https://cdn-s3.autocarindia.com/legacy/cdni/ExtraImages/20181212102551_6-bmw-3-series-320d-2018-fd-dashboard.jpg?w=728&q=75&fm=auto",
+    "accessed": "2026-12-08",
+    "source_date": "2018 发布，MY2019",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F067",
+    "file": "067_bmwIx-p55-2.jpg",
+    "caption": "手册并列地图与媒体卡",
+    "type": "手册插图，托管镜像",
+    "cases": [
+      "V19"
+    ],
+    "size": [
+      448,
+      241
+    ],
+    "url": "https://www.sneeuwkettingen4u.nl/sitezilla/uploads/2022/11/BMW-iX-instructiehandleiding-EN.pdf#page=55",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2021-03",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F068",
+    "file": "068_bmwIx-p59-6.jpg",
+    "caption": "实体旋钮与触屏焦点互补",
+    "type": "手册插图，托管镜像",
+    "cases": [
+      "V19"
+    ],
+    "size": [
+      448,
+      241
+    ],
+    "url": "https://www.sneeuwkettingen4u.nl/sitezilla/uploads/2022/11/BMW-iX-instructiehandleiding-EN.pdf#page=59",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2021-03",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F069",
+    "file": "069_benzVideo.jpg",
+    "caption": "首代 MBUX 发布视频封面，量产界面另见用户手册",
+    "type": "原厂演示视频封面",
+    "cases": [
+      "V20"
+    ],
+    "size": [
+      480,
+      360
+    ],
+    "url": "https://www.youtube.com/watch?v=Hy71N2OSGZA",
+    "asset_url": "https://i.ytimg.com/vi/Hy71N2OSGZA/hqdefault.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "MY2020 在线手册",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F070",
+    "file": "070_cClass-i0.jpg",
+    "caption": "实测封面与竖屏应用入口",
+    "type": "媒体实测封面",
+    "cases": [
+      "V21"
+    ],
+    "size": [
+      1200,
+      795
+    ],
+    "url": "https://www.autocarindia.com/auto-features/2022-mercedes-benz-c-class-tech-review-424448",
+    "asset_url": "https://cdn-s3.autocarindia.com/legacy/cdni/ExtraImages/20220513053412_C_Class%20tech.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2022 年车型",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F071",
+    "file": "071_volvoReview-i39.jpg",
+    "caption": "车辆状态与导航并存",
+    "type": "实车照片",
+    "cases": [
+      "V23"
+    ],
+    "size": [
+      1237,
+      696
+    ],
+    "url": "https://www.chasingcars.com.au/reviews/small-suvs/volvo-ex30-2024-review-2/",
+    "asset_url": "https://auto-and-general-services-pty-ltd.bynder.com/asset/8cf9773d-07f1-4915-931f-db42ced52d6a/2024-05-volvo-ex30-dm-2024-4-jpg",
+    "accessed": "2026-12-08",
+    "source_date": "MY2024 / 23w36",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F072",
+    "file": "072_volvoReview-i46.jpg",
+    "caption": "实车车况集中在屏上部",
+    "type": "实车照片",
+    "cases": [
+      "V23"
+    ],
+    "size": [
+      1237,
+      696
+    ],
+    "url": "https://www.chasingcars.com.au/reviews/small-suvs/volvo-ex30-2024-review-2/",
+    "asset_url": "https://auto-and-general-services-pty-ltd.bynder.com/asset/eb25d634-28eb-4dfd-9224-e553fe2e3f2d/2024-05-volvo-ex30-dm-2024-14-jpg",
+    "accessed": "2026-12-08",
+    "source_date": "MY2024 / 23w36",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F073",
+    "file": "073_teslaReview-i4.jpg",
+    "caption": "地图、车辆状态与底栏，澳洲右舵实车",
+    "type": "实车照片",
+    "cases": [
+      "V24"
+    ],
+    "size": [
+      1200,
+      675
+    ],
+    "url": "https://www.racv.com.au/royalauto/car-reviews/tesla/tesla-model-3-rwd-2024-review.html",
+    "asset_url": "https://www.racv.com.au/royalauto/car-reviews/tesla/tesla-model-3-rwd-2024-review/_jcr_content/root/container/articlepagecontent/content/image_1727670476624.coreimg.jpeg/1703135665125/tesla-model-3-rwd-07-1200x675.jpeg",
+    "accessed": "2026-12-08",
+    "source_date": "在线手册持续更新",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F074",
+    "file": "074_bydCockpit-i15.jpg",
+    "caption": "DiLink 日夜官方示例，固件与车型按原文",
+    "type": "BYD DiLink 原厂示例",
+    "cases": [
+      "V25"
+    ],
+    "size": [
+      905,
+      507
+    ],
+    "url": "https://www.byd.com/au/support/dilink.html",
+    "asset_url": "https://www.byd.com/material/byd-site/au/support/dlink/7a65b980-0240-499b-91a3-dc2a3282e554.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2024 车型，欧洲手册 2024-08",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F075",
+    "file": "075_bydCockpit-i16.jpg",
+    "caption": "DiLink 方向及车控分层，图示车型另核",
+    "type": "BYD DiLink 原厂示例",
+    "cases": [
+      "V25"
+    ],
+    "size": [
+      905,
+      507
+    ],
+    "url": "https://www.byd.com/au/support/dilink.html",
+    "asset_url": "https://www.byd.com/material/byd-site/au/support/dlink/11dae18c-435a-4408-8b13-ff8abbb13e1d.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2024 车型，欧洲手册 2024-08",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F076",
+    "file": "076_geelyReview-i37.jpg",
+    "caption": "实车图标网格及标签",
+    "type": "实车照片",
+    "cases": [
+      "V26"
+    ],
+    "size": [
+      1024,
+      768
+    ],
+    "url": "https://www.discoverauto.com.au/reviews/2026-geely-ex5-review/",
+    "asset_url": "https://www.discoverauto.com.au/wp-content/uploads/2025/03/20251029_124922-1024x768.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2026 演示",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F077",
+    "file": "077_geelyReview-i44.jpg",
+    "caption": "实车状态区与车形",
+    "type": "实车照片",
+    "cases": [
+      "V26"
+    ],
+    "size": [
+      1024,
+      768
+    ],
+    "url": "https://www.discoverauto.com.au/reviews/2026-geely-ex5-review/",
+    "asset_url": "https://www.discoverauto.com.au/wp-content/uploads/2025/03/20251029_125036-1024x768.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2026 演示",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F078",
+    "file": "078_geelyReview-i46.jpg",
+    "caption": "实车快控",
+    "type": "实车照片",
+    "cases": [
+      "V26"
+    ],
+    "size": [
+      1024,
+      768
+    ],
+    "url": "https://www.discoverauto.com.au/reviews/2026-geely-ex5-review/",
+    "asset_url": "https://www.discoverauto.com.au/wp-content/uploads/2025/03/20251029_124914-1024x768.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2026 演示",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F079",
+    "file": "079_geelyReview-i48.jpg",
+    "caption": "静态壁纸在空白区形成色块层级",
+    "type": "实车照片",
+    "cases": [
+      "V26"
+    ],
+    "size": [
+      1024,
+      768
+    ],
+    "url": "https://www.discoverauto.com.au/reviews/2026-geely-ex5-review/",
+    "asset_url": "https://www.discoverauto.com.au/wp-content/uploads/2025/03/20251029_124855-1024x768.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2026 演示",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F080",
+    "file": "080_jolion-p206-7.jpg",
+    "caption": "固定应用序，标签和可达性测试",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V27"
+    ],
+    "size": [
+      674,
+      253
+    ],
+    "url": "https://dev.gwmauto.co.id/media/fzwnbg1b/owners-manual-haval-jolion-hev.pdf#page=206",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "印尼车型约 2024，手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F081",
+    "file": "081_jolion-p70-9.jpg",
+    "caption": "温度与系统状态固定位置",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V27"
+    ],
+    "size": [
+      674,
+      252
+    ],
+    "url": "https://dev.gwmauto.co.id/media/fzwnbg1b/owners-manual-haval-jolion-hev.pdf#page=70",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "印尼车型约 2024，手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F082",
+    "file": "082_jolion-p123-5.jpg",
+    "caption": "环视俯视加相机输出",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V27"
+    ],
+    "size": [
+      323,
+      121
+    ],
+    "url": "https://dev.gwmauto.co.id/media/fzwnbg1b/owners-manual-haval-jolion-hev.pdf#page=123",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "印尼车型约 2024，手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F083",
+    "file": "083_jolion-p209-5.jpg",
+    "caption": "音效模式以列表组织",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V27"
+    ],
+    "size": [
+      674,
+      253
+    ],
+    "url": "https://dev.gwmauto.co.id/media/fzwnbg1b/owners-manual-haval-jolion-hev.pdf#page=209",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "印尼车型约 2024，手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F084",
+    "file": "084_jolion-p210-4.jpg",
+    "caption": "亮度、日夜和主题归于显示设置",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V27"
+    ],
+    "size": [
+      674,
+      253
+    ],
+    "url": "https://dev.gwmauto.co.id/media/fzwnbg1b/owners-manual-haval-jolion-hev.pdf#page=210",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "印尼车型约 2024，手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F085",
+    "file": "085_jolion-p211-10.jpg",
+    "caption": "车辆配置车图与实控保持分层",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V27"
+    ],
+    "size": [
+      674,
+      255
+    ],
+    "url": "https://dev.gwmauto.co.id/media/fzwnbg1b/owners-manual-haval-jolion-hev.pdf#page=211",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "印尼车型约 2024，手册未标日",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F086",
+    "file": "086_cheryReview-i29.jpg",
+    "caption": "澳版实车原生应用布局",
+    "type": "实车照片",
+    "cases": [
+      "V29"
+    ],
+    "size": [
+      830,
+      527
+    ],
+    "url": "https://babydrive.com.au/reviews/suvs/2024-chery-tiggo-7-pro-review/",
+    "asset_url": "https://babydrive.com.au/wp-content/uploads/2024/04/2024_CHERY_TIGGO_7_PRO_SUV_63.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2024 媒体实测",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F087",
+    "file": "087_cheryReview-i31.jpg",
+    "caption": "实车车控页，车形可用预制资源",
+    "type": "实车照片",
+    "cases": [
+      "V29"
+    ],
+    "size": [
+      809,
+      508
+    ],
+    "url": "https://babydrive.com.au/reviews/suvs/2024-chery-tiggo-7-pro-review/",
+    "asset_url": "https://babydrive.com.au/wp-content/uploads/2024/04/2024_CHERY_TIGGO_7_PRO_SUV_62.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2024 媒体实测",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F088",
+    "file": "088_cheryReview-i32.jpg",
+    "caption": "实车音效配置",
+    "type": "实车照片",
+    "cases": [
+      "V29"
+    ],
+    "size": [
+      877,
+      542
+    ],
+    "url": "https://babydrive.com.au/reviews/suvs/2024-chery-tiggo-7-pro-review/",
+    "asset_url": "https://babydrive.com.au/wp-content/uploads/2024/04/2024_CHERY_TIGGO_7_PRO_SUV_64.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2024 媒体实测",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F089",
+    "file": "089_cheryReview-i50.jpg",
+    "caption": "实车倒车分割画面",
+    "type": "实车照片",
+    "cases": [
+      "V29"
+    ],
+    "size": [
+      1024,
+      768
+    ],
+    "url": "https://babydrive.com.au/reviews/suvs/2024-chery-tiggo-7-pro-review/",
+    "asset_url": "https://babydrive.com.au/wp-content/uploads/2024/04/2024_CHERY_TIGGO_7_PRO_SUV_20-1024x768.jpg",
+    "accessed": "2026-12-08",
+    "source_date": "2024 媒体实测",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F090",
+    "file": "090_carlifeGAC2-p144-0.jpg",
+    "caption": "首页与主从区",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V30"
+    ],
+    "size": [
+      1416,
+      1100
+    ],
+    "url": "https://gacmotor.com/static/upload/document/manual/%E5%BD%B1%E9%85%B7%E6%B7%B7%E5%8A%A8%E7%89%88%EF%BC%88A9E%EF%BC%89_%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6_20221223.pdf#page=144",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022-12-23 文件日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F091",
+    "file": "091_carlifeGAC2-p145-0.jpg",
+    "caption": "快捷中心分组",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V30"
+    ],
+    "size": [
+      1142,
+      906
+    ],
+    "url": "https://gacmotor.com/static/upload/document/manual/%E5%BD%B1%E9%85%B7%E6%B7%B7%E5%8A%A8%E7%89%88%EF%BC%88A9E%EF%BC%89_%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6_20221223.pdf#page=145",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022-12-23 文件日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F092",
+    "file": "092_carlifeGAC2-p146-0.jpg",
+    "caption": "车控热点与座舱配置",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V30"
+    ],
+    "size": [
+      1386,
+      1100
+    ],
+    "url": "https://gacmotor.com/static/upload/document/manual/%E5%BD%B1%E9%85%B7%E6%B7%B7%E5%8A%A8%E7%89%88%EF%BC%88A9E%EF%BC%89_%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6_20221223.pdf#page=146",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022-12-23 文件日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F093",
+    "file": "093_carlifeGAC2-p147-1.jpg",
+    "caption": "原生互联入口并列",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V30"
+    ],
+    "size": [
+      1386,
+      1100
+    ],
+    "url": "https://gacmotor.com/static/upload/document/manual/%E5%BD%B1%E9%85%B7%E6%B7%B7%E5%8A%A8%E7%89%88%EF%BC%88A9E%EF%BC%89_%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6_20221223.pdf#page=147",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022-12-23 文件日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F094",
+    "file": "094_carlifeGAC2-p147-0.jpg",
+    "caption": "等待连接提示",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V30"
+    ],
+    "size": [
+      1145,
+      907
+    ],
+    "url": "https://gacmotor.com/static/upload/document/manual/%E5%BD%B1%E9%85%B7%E6%B7%B7%E5%8A%A8%E7%89%88%EF%BC%88A9E%EF%BC%89_%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6_20221223.pdf#page=147",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022-12-23 文件日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F095",
+    "file": "095_carlifeGAC2-p149-0.jpg",
+    "caption": "安装指引，提供单一路径",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V30"
+    ],
+    "size": [
+      1142,
+      906
+    ],
+    "url": "https://gacmotor.com/static/upload/document/manual/%E5%BD%B1%E9%85%B7%E6%B7%B7%E5%8A%A8%E7%89%88%EF%BC%88A9E%EF%BC%89_%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6_20221223.pdf#page=149",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2022-12-23 文件日期",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F096",
+    "file": "096_carlifeGAC-p56-0.jpg",
+    "caption": "手册整页含 CarLife 操作、连接引导与屏幕样图",
+    "type": "厂商手册界面图",
+    "cases": [
+      "V31"
+    ],
+    "size": [
+      615,
+      1100
+    ],
+    "url": "https://media.ghac.cn/s/ve-1-manual/file/2021%E6%AC%BEVE-1%E6%93%8D%E4%BD%9C%E6%89%8B%E5%86%8C.pdf#page=56",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2021 款",
+    "evidence": "A 原厂"
+  },
+  {
+    "id": "F097",
+    "file": "097_mazdaCP-i10.jpg",
+    "caption": "CarPlay 投屏，车厂退出图标不等同原生主页",
+    "type": "第三方投屏界面",
+    "cases": [
+      "P01"
+    ],
+    "size": [
+      605,
+      198
+    ],
+    "url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/39010100.html",
+    "asset_url": "https://www.mazdausa.com/static/manuals/2020/mazdaconnect/contents/img/39010101-carpl04-001.png",
+    "accessed": "2026-12-08",
+    "source_date": "2020 手册",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F098",
+    "file": "098_genericU-p12-1.jpg",
+    "caption": "后装手册投屏 Launcher，与主机设置分开",
+    "type": "第三方投屏界面",
+    "cases": [
+      "P01"
+    ],
+    "size": [
+      1231,
+      720
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=12",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "2020 手册",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F099",
+    "file": "099_kenwood-i71.jpg",
+    "caption": "Android Auto 导航投射",
+    "type": "第三方投屏界面",
+    "cases": [
+      "P02"
+    ],
+    "size": [
+      780,
+      468
+    ],
+    "url": "https://www2.jvckenwood.com/sg/car/visual_navigation/dmx5020s/",
+    "asset_url": "https://www2.jvckenwood.com/asia/car/images/hilights/2019/dbox07b_02.png",
+    "accessed": "2026-12-08",
+    "source_date": "页面未标日",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F100",
+    "file": "100_genericU-p12-0.jpg",
+    "caption": "Android Auto 应用 Launcher",
+    "type": "第三方投屏界面",
+    "cases": [
+      "P02"
+    ],
+    "size": [
+      1234,
+      720
+    ],
+    "url": "https://m.media-amazon.com/images/I/D11gbCFDReL.pdf#page=12",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "页面未标日",
+    "evidence": "B 公开手册、媒体或方案"
+  },
+  {
+    "id": "F101",
+    "file": "101_carlifeGAC2-p151-0.jpg",
+    "caption": "连接流程中的原生确认，投屏版本另校",
+    "type": "厂商手册界面图",
+    "cases": [
+      "P03"
+    ],
+    "size": [
+      1142,
+      906
+    ],
+    "url": "https://gacmotor.com/static/upload/document/manual/%E5%BD%B1%E9%85%B7%E6%B7%B7%E5%8A%A8%E7%89%88%EF%BC%88A9E%EF%BC%89_%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6_20221223.pdf#page=151",
+    "asset_url": null,
+    "accessed": "2026-12-08",
+    "source_date": "页面未标日",
+    "evidence": "A 原厂"
+  }
+]

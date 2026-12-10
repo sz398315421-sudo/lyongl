@@ -1,4 +1,5 @@
 import {hudPreferences} from './hud-storage.mjs';
+import {bindHudRangeNumber} from './hud-range.mjs?v=4';
 
 const fields = [
   ['yaw', '水平角', -180, 180, 0, '°'],
@@ -77,10 +78,9 @@ export function initLaneCamera(panel, key, onChange) {
     onChange();
   };
   const reset = panel.querySelector('button');
-  const syncFields = fields.map(([name, title, min, max, , unitLabel]) => {
+  const syncFields = fields.map(([name, title, min, max, fallback, unit]) => {
     const row = document.createElement('label');
     const label = document.createElement('span');
-    const value = document.createElement('output');
     const input = document.createElement('input');
     row.className = 'traffic-field';
     label.textContent = title;
@@ -89,19 +89,19 @@ export function initLaneCamera(panel, key, onChange) {
     input.min = min;
     input.max = max;
     input.setAttribute('aria-label', title);
-    value.htmlFor = input.id;
+    row.append(label, input);
+    const syncNumber = bindHudRangeNumber(input, {fallback, unit});
     const sync = () => {
       input.value = settings[name];
-      value.value = `${settings[name]}${unitLabel}`;
-      input.setAttribute('aria-valuetext', value.value);
+      input.setAttribute('aria-valuetext', `${settings[name]}${unit}`);
       input.style.setProperty('--range-fill', `${(settings[name] - min) / (max - min) * 100}%`);
+      syncNumber();
     };
     input.addEventListener('input', () => {
       settings[name] = input.valueAsNumber;
       sync();
       update();
     });
-    row.append(label, value, input);
     reset.parentElement.before(row);
     sync();
     return sync;

@@ -111,11 +111,13 @@ export const World = {
       if (traffic.visible) {
         if (!traffic.children.length) traffic.add(createBlueRoadTraffic());
         const origin = world.hudPlayback?.basePose?.carPosition ?? world.car.position;
-        traffic.position.set(straightJunction ? origin.x : 0, 0, origin.z);
+        traffic.position.set(straightJunction ? origin.x : 1.5 * laneWidth, 0, origin.z);
       }
       const layout = hudLaneLayout(world);
       controls.syncJunction(straightJunction);
       controls.syncLanes(layout);
+      const centerPaint = layout?.sameDirectionOnly ? world.mat.whitePaint : world.mat.yellowPaint;
+      controls.syncCenterMarking(layout?.road ? `#${centerPaint.color.getHexString()}` : null);
       controls.syncStart(startLayout(world.state.id, world.state.laneCount, world.hudCarpetJunction));
       controls.syncGuide(supportsGuidance);
       const playback = world.hudPlayback;

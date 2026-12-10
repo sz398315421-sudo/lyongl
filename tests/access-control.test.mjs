@@ -21,7 +21,7 @@ function fixture(route, {stored = false, legacyStored = false, storageBlocked = 
   let ready = false;
   const session = new Map();
   if (stored) session.set(sessionKey, 'granted');
-  if (legacyStored) session.set('yongle:portfolio-access:v1', 'granted');
+  if (legacyStored) for (const version of ['v1', 'v2']) session.set(`yongle:portfolio-access:${version}`, 'granted');
   const location = new URL(route, 'https://lyongl.xyz');
   const document = {documentElement:root,
     getElementById:id => ready ? node(id) : null,

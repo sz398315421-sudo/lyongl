@@ -1,12 +1,13 @@
 import {laneWidth} from '../adas/road-assist.js';
+import {hudRoadLaneCount} from './hud-road-layout.mjs';
 
 export const straightJunctionRoute = {startZ: 65, endZ: -75, durationMs: 14000};
 export const carpetJunctionStartZ = 8;
 
 export function startLayout(id, laneCount, carpetJunction = false) {
   if (id === '02' || id === '09') {
-    if (laneCount === 3) return {key: 'road', count: 3, first: -laneWidth, defaultLane: 1, min: -45, max: 130};
-    return {key: 'road', count: (laneCount || (id === '09' ? 2 : 6)) / 2, first: .5 * laneWidth, defaultLane: 0, min: -45, max: 130};
+    const count = hudRoadLaneCount(laneCount || (id === '09' ? 2 : 6)) / 2;
+    return {key: 'road', count, first: .5 * laneWidth, defaultLane: laneCount === 3 ? 1 : 0, min: -45, max: 130};
   }
   if (['03', '06', '07'].includes(id)) {
     return {key: id === '03' ? 'elevated' : 'ramp', count: 3, first: -laneWidth, defaultLane: 1, min: -45, max: id === '03' ? 130 : 55};
@@ -23,7 +24,10 @@ export function hasStartOverride(world, id) {
 
 export function resetStartPose(world, id, laneCount) {
   if (['05', '08'].includes(id)) return;
-  world.car.position.x = ['02', '09', '13'].includes(id) && laneCount !== 3 ? .5 * laneWidth : 0;
+  const layout = startLayout(id, laneCount);
+  world.car.position.x = layout?.key === 'road'
+    ? layout.first + layout.defaultLane * laneWidth
+    : id === '13' ? .5 * laneWidth : 0;
   world.car.position.z = 0;
 }
 
