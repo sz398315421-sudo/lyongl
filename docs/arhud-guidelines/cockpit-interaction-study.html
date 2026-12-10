@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="拆解 PHUD 与 AR-HUD 的信息分工、副驾注视与手势，以及仪表和中控的跨屏设计。">
+  <title>座舱交互研究｜AR-HUD 设计指南</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cockpit-interaction-study.css">
+  <script src="cockpit-interaction-study.js" defer></script>
+<link rel="stylesheet" href="guide-shell.css?v=20261124-1"></head>
+<body class="guide-shell cockpit-page" data-page="cockpit">
+  <a class="cockpit-skip" href="#overview">跳到专题正文</a>
+  <header class="site-header"><a class="brand" href="index.html">AR-HUD <span>设计指南</span></a><nav class="site-nav" aria-label="网站主导航"><a href="index.html">设计指南</a><a href="vehicle-layout-study.html">布局研究</a><a href="vehicle-function-study.html">功能与模式</a><a href="adas-view-study.html">ADAS 视角</a><a href="cockpit-interaction-study.html" aria-current="page">座舱交互</a></nav><button class="header-print" id="print" type="button">打印／PDF</button></header><aside class="sidebar" aria-label="座舱交互页内目录"><div class="edition">本页目录 <span>座舱交互</span></div><nav aria-label="页内目录"><div class="nav-group"><h2>显示分工</h2><a href="#overview">研究概览</a><a href="#display-layers">PHUD 与 AR-HUD</a></div><div class="nav-group"><h2>交互案例</h2><a href="#passenger-flow">副驾注视与手势</a><a href="#cross-screen">仪表与中控协作</a><a href="#feedback">设置生效范围</a></div><div class="nav-group"><h2>资料</h2><a href="#sources">参考展板</a></div></nav><div class="side-foot">AR-HUD 设计指南<br><a href="README.md">网站使用说明 ↗</a></div></aside>
+  <main><div class="guide-content">
+    <section class="study-title cockpit-intro" id="overview">
+      <p class="vehicle-meta">设计指南 / 座舱交互</p>
+      <h1>前方视野中的座舱交互</h1>
+      <p>沿风挡下缘布置信息，沿道路给出指引，再把副驾服务与跨屏设置交给合适的交互入口。</p>
+      <figure class="cockpit-figure cockpit-hero">
+        <a href="assets/cockpit-study/board-01.webp" aria-label="查看 PHUD 与 AR-HUD 概念展板整页">
+          <img src="assets/cockpit-study/windshield.webp" width="1080" height="481" alt="概念座舱中，横向信息带沿风挡下缘展开，真实道路位于上方">
+        </a>
+        <figcaption>用户提供的概念展板 01 局部 · PHUD × AR-HUD 座舱概览</figcaption>
+      </figure>
+      <p class="cockpit-scope"><strong>资料口径</strong> 来自 7 张用户提供的设计展板。下文用它们拆解信息架构和操作流程，车型能力可查阅站内的<a href="vehicle-function-study.html#matrix">量产样本矩阵</a>。</p>
+    </section>
+
+    <section class="study-section cockpit-section" id="display-layers">
+      <h2>PHUD 与 AR-HUD 怎么分工</h2>
+      <dl class="cockpit-layer-pair">
+        <div><dt>PHUD <span>风挡下缘信息带</span></dt><dd>把车速、挡位、续航和下一步转向放在易于回看的固定区域。助手和生活服务沿横向延展，靠近对应乘员。</dd></div>
+        <div><dt>AR-HUD <span>道路空间提示</span></dt><dd>把与当下道路位置有关的转向提示放到场景中。展板还用沿途兴趣点（POI）探索副驾服务入口。</dd></div>
+      </dl>
+      <figure class="cockpit-figure">
+        <a href="assets/cockpit-study/board-02.webp" aria-label="查看全景信息带展板整页"><img src="assets/cockpit-study/information-band.webp" width="972" height="302" alt="公路视角下的全景信息带设计图，从车况与导航到助手、消息、天气和音乐" loading="lazy"></a>
+        <figcaption>展板 02 局部 · 原图标注展示从驾驶信息到生活服务的横向排布</figcaption>
+      </figure>
+      <div class="cockpit-zones">
+        <div><h3>车辆状态</h3><p>挡位、车速、续航</p></div>
+        <div><h3>导航</h3><p>转向、地图、预计用时</p></div>
+        <div><h3>智能助手</h3><p>日程及服务入口</p></div>
+        <div><h3>生活娱乐</h3><p>时间、天气、音乐和歌词</p></div>
+      </div>
+      <p class="cockpit-note">方案把车速与转向放在靠近主驾的区域。开机动效可用来交代信息带如何展开。助手查询日程时，展板设定行车中只播报时间和事项，未同步时反馈「暂时查不到日程」。</p>
+      <p class="cockpit-related"><a href="vehicle-layout-study.html#case-yu7">对照小米 YU7 风挡信息带</a><a href="vehicle-layout-study.html#case-ix3">对照宝马信息带与独立 3D HUD</a></p>
+    </section>
+
+    <section class="study-section cockpit-section" id="passenger-flow">
+      <h2>副驾交互如何避免误确认</h2>
+      <p>注视用于定位路边地点，下拉展开菜单，光标移动时可以改选。捏合才进入确认页，并保留商品、杯型和温度供核对。</p>
+      <div class="cockpit-split">
+        <figure class="cockpit-figure">
+          <a href="assets/cockpit-study/board-03.webp" aria-label="查看副驾注视与手势展板整页"><img src="assets/cockpit-study/poi-focus.webp" width="533" height="320" alt="副驾概念视野中，四项饮品排列在路景前，当前焦点用白色边框标记" loading="lazy"></a>
+          <figcaption>展板 05 局部 · 白色描边标明当前光标焦点</figcaption>
+        </figure>
+        <div class="cockpit-lab" id="poi-lab" hidden>
+          <h3>试走一次副驾点单</h3>
+          <p class="cockpit-lab-hint">用网页按钮代替注视、下拉和捏合。</p>
+          <p class="cockpit-lab-status" role="status" id="poi-status">路边发现咖啡店，先打开菜单。</p>
+          <button type="button" class="cockpit-primary" id="poi-open">模拟下拉，展开菜单</button>
+          <div id="poi-browse" hidden>
+            <fieldset>
+              <legend>移动焦点，选择一杯饮品</legend>
+              <label><input type="radio" name="drink" value="焦糖玛奇朵 · 大杯 · 热饮">焦糖玛奇朵</label>
+              <label><input type="radio" name="drink" value="冰美式 · 大杯 · 冷饮">冰美式</label>
+              <label><input type="radio" name="drink" value="拿铁 · 大杯 · 热饮">拿铁</label>
+            </fieldset>
+            <button type="button" class="cockpit-primary" id="poi-review" disabled>模拟捏合，核对所选</button>
+          </div>
+          <div id="poi-confirm" hidden>
+            <p id="poi-summary" tabindex="-1"></p>
+            <button type="button" class="cockpit-primary" id="poi-finish">确认模拟订单</button>
+            <button type="button" id="poi-back">返回改选</button>
+          </div>
+          <button type="button" id="poi-close" hidden>退出菜单</button>
+        </div>
+      </div>
+      <div class="table-wrap cockpit-table">
+        <table>
+          <thead><tr><th scope="col">意图</th><th scope="col">AR POI 沿途点单</th><th scope="col">PHUD 音乐选择</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">进入</th><td>注视地点，下拉打开菜单</td><td>五指张开，启动隔空光标</td></tr>
+            <tr><th scope="row">选择与确认</th><td>移动光标改选，捏合进入确认页</td><td>移动手掌定位，握拳确认曲目</td></tr>
+            <tr><th scope="row">退出</th><td>挥手收起菜单，回到道路视野</td><td>选择返回按钮，回到上一级</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cockpit-note"><strong>待验证</strong> 让副驾先改选饮品再退出，观察是否会把当前焦点误当成已下单。两类任务使用不同手势，还应观察乘员能否记住各自的确认和退出方式。</p>
+      <p class="cockpit-related"><a href="vehicle-function-study.html#scenes">对照量产样本的触发场景</a></p>
+    </section>
+
+    <section class="study-section cockpit-section" id="cross-screen">
+      <h2>仪表和中控怎样协作</h2>
+      <div class="cockpit-split">
+        <figure class="cockpit-figure">
+          <a href="assets/cockpit-study/board-06.webp" aria-label="查看车机显示展板整页"><img src="assets/cockpit-study/vehicle-display.webp" width="414" height="260" alt="中控三张卡片分别显示环境感知、路线和媒体，底部为常驻 Dock" loading="lazy"></a>
+          <figcaption>图 6 局部 · 感知、导航与媒体分别占据一张卡片</figcaption>
+        </figure>
+        <div>
+          <h3>稳住读数与常用入口</h3>
+          <ul class="cockpit-list">
+            <li>仪表将行驶车速放在中央，路线与能耗分列两侧。</li>
+            <li>中控首页把回家、公司、收藏和搜索放在一起。导航与空调切换时，顶部状态栏与底部 Dock 延续原位。</li>
+            <li>双区温控在同一视区完成读数、调节和状态确认。车辆设置按分类、设置项、车身图示分列。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cockpit-split cockpit-crop-study">
+        <figure class="cockpit-figure">
+          <a href="assets/cockpit-study/board-07.webp" aria-label="查看日落山川展板整页"><img src="assets/cockpit-study/shared-horizon.webp" width="612" height="232" alt="同一张全景母图按实际相对位置框出较低的仪表取景和较高的中控取景" loading="lazy"></a>
+          <figcaption>图 7 局部 · 展板示例为仪表 1920 × 720、中控 2560 × 1440</figcaption>
+        </figure>
+        <div>
+          <h3>同一母图，按装车位置取景</h3>
+          <p>先在母图中保留屏幕间隔和高度差，再分别裁切。仪表取左侧较安静的山体，中控取右侧车辆与落日，共用山脊走向与光线。</p>
+          <p>更换主题时复用取景窗与安全留白。合屏复核山脊接续、车身完整度、车速和导航读数的对比度。</p>
+        </div>
+      </div>
+      <details class="cockpit-details">
+        <summary>展开案例中的视觉层级与换主题流程</summary>
+        <p>展板用石墨黑 <code>#18191A</code> 承接暗部，香槟金 <code>#D9C5A8</code> 呼应材质和余晖，交互蓝 <code>#2378ED</code> 标识选中。字重示例为 HYQiHei 65S 标题、55S 正文、40S 数值。</p>
+        <p>图 7 的后续流程构想用 Agent 定义视平线、光向和两个取景窗，经 ComfyUI 生成同机位母图，再按固定坐标裁切、装回界面复核。这些色值、字重和分辨率均为案例设定。</p>
+      </details>
+      <p class="cockpit-related"><a href="vehicle-layout-study.html#screen-ratios">对照量产座舱的屏幕比例</a></p>
+    </section>
+
+    <section class="study-section cockpit-section" id="feedback">
+      <h2>确认时说明设置的生效范围</h2>
+      <div class="cockpit-split">
+        <figure class="cockpit-figure">
+          <a href="assets/cockpit-study/board-05.webp" aria-label="查看体验原则与充电设置展板整页"><img src="assets/cockpit-study/charge-scope.webp" width="423" height="333" alt="充电上限示例，上部用同一条刻度显示当前电量和目标 85%，下部提供仅本次和保存为默认" loading="lazy"></a>
+          <figcaption>图 5 局部 · 85% 是示例目标值</figcaption>
+        </figure>
+        <div>
+          <p>把当前电量和目标上限放在同一条刻度上。用户确定目标后，在确认环节清楚说明选择会影响哪一次充电。</p>
+          <dl class="cockpit-choice"><dt>仅本次</dt><dd>当前充电使用这个上限，保留既有默认值。</dd><dt>保存为默认</dt><dd>采用新上限，并在后续充电沿用。</dd></dl>
+          <p class="cockpit-note"><strong>待验证</strong> 请用户在确认前说出两项选择分别影响哪次充电，再核对下一次进站时的设置。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="study-section cockpit-section" id="sources">
+      <h2>参考展板</h2>
+      <p>全部图像来自本次聊天的用户附件，原作者和原帖未随图提供。章节插图是局部裁切，以下链接打开保留完整画面和水印的 WebP 副本。PHUD 系列附件包含原展板 01、02、05。</p>
+      <ol class="cockpit-sources">
+        <li><a href="assets/cockpit-study/board-01.webp">PHUD × AR-HUD · 座舱概览</a></li>
+        <li><a href="assets/cockpit-study/board-02.webp">全景信息带 · 分区、开机动效、语音日程</a></li>
+        <li><a href="assets/cockpit-study/board-03.webp">副驾注视与手势 · 浏览、聚焦、确认</a></li>
+        <li><a href="assets/cockpit-study/board-04.webp">智能座舱 HMI · 色彩、字体、图标与页面总览</a></li>
+        <li><a href="assets/cockpit-study/board-05.webp">体验原则 · 常去地点、温控反馈与充电上限</a></li>
+        <li><a href="assets/cockpit-study/board-06.webp">车机展示 · 三联卡片、仪表、空调及设置</a></li>
+        <li><a href="assets/cockpit-study/board-07.webp">日落山川 · 双屏取景与合屏复核</a></li>
+      </ol>
+    </section>
+  </div></main>
+<script src="guide-shell.js"></script></body>
+</html>
