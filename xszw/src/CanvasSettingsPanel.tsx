@@ -2,9 +2,12 @@ import { useRef, useState } from 'react'
 import { ArrowsLeftRight, LinkSimple, LinkBreak, Check, ArrowCounterClockwise } from '@phosphor-icons/react'
 import { CANVAS_PRESETS, MIN_CANVAS_SIDE, MAX_CANVAS_SIDE, validCanvasSize, type CanvasSettings, type CanvasSize } from './canvas-settings'
 
-export default function CanvasSettingsPanel({ value, size, onApply }: {
+import { numberResetHint } from './StudioControls'
+
+export default function CanvasSettingsPanel({ value, size, defaultSize, onApply }: {
   value: CanvasSettings | null
   size: CanvasSize
+  defaultSize: CanvasSize
   onApply: (settings: CanvasSettings | null) => void
 }) {
   const [width, setWidth] = useState(String(size.width))
@@ -23,6 +26,10 @@ export default function CanvasSettingsPanel({ value, size, onApply }: {
       else setWidth(String(Math.round(n*ratio.current)))
     }
   }
+  function resetSide(side: 'width' | 'height') {
+    const sideDefault = Math.max(MIN_CANVAS_SIDE, Math.min(MAX_CANVAS_SIDE, defaultSize[side]))
+    changeSide(side, String(sideDefault))
+  }
   function chooseSize(w: number, h: number) { setWidth(String(w)); setHeight(String(h)); ratio.current = w/h; setError('') }
   function apply(e: React.FormEvent) {
     e.preventDefault()
@@ -32,9 +39,9 @@ export default function CanvasSettingsPanel({ value, size, onApply }: {
   }
   return <form className="canvas-size-form" noValidate onSubmit={apply}>
     <div className="size-fields">
-      <label>宽度<span><input aria-label="画布宽度" type="number" inputMode="numeric" min={MIN_CANVAS_SIDE} max={MAX_CANVAS_SIDE} step="1" value={width} onChange={e=>changeSide('width',e.target.value)} aria-invalid={!!error} aria-describedby={error?'canvas-size-error':undefined}/><small>像素</small></span></label>
+      <label>宽度<span><input aria-label="画布宽度" type="number" inputMode="numeric" min={MIN_CANVAS_SIDE} max={MAX_CANVAS_SIDE} step="1" value={width} title={numberResetHint} onDoubleClick={()=>resetSide('width')} onChange={e=>changeSide('width',e.target.value)} aria-invalid={!!error} aria-describedby={error?'canvas-size-error':undefined}/><small>像素</small></span></label>
       <button type="button" className={`size-ratio-lock ${locked?'active':''}`} aria-label={locked?'解锁画布比例':'锁定画布比例'} aria-pressed={locked} onClick={()=>{if(!locked && Number(width)>0 && Number(height)>0)ratio.current=Number(width)/Number(height);setLocked(v=>!v)}}>{locked?<LinkSimple size={20}/>:<LinkBreak size={20}/>}</button>
-      <label>高度<span><input aria-label="画布高度" type="number" inputMode="numeric" min={MIN_CANVAS_SIDE} max={MAX_CANVAS_SIDE} step="1" value={height} onChange={e=>changeSide('height',e.target.value)} aria-invalid={!!error} aria-describedby={error?'canvas-size-error':undefined}/><small>像素</small></span></label>
+      <label>高度<span><input aria-label="画布高度" type="number" inputMode="numeric" min={MIN_CANVAS_SIDE} max={MAX_CANVAS_SIDE} step="1" value={height} title={numberResetHint} onDoubleClick={()=>resetSide('height')} onChange={e=>changeSide('height',e.target.value)} aria-invalid={!!error} aria-describedby={error?'canvas-size-error':undefined}/><small>像素</small></span></label>
     </div>
     <div className="size-form-tools"><button type="button" onClick={()=>chooseSize(Number(height),Number(width))}><ArrowsLeftRight size={16}/>横竖切换</button></div>
     {error&&<p id="canvas-size-error" role="alert" className="size-error">{error}</p>}

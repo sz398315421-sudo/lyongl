@@ -1,6 +1,7 @@
-import { BookmarkSimple, DownloadSimple, UploadSimple, SquaresFour, Waveform } from '@phosphor-icons/react'
+import { BookmarkSimple, DownloadSimple, UploadSimple, SquaresFour, Waveform, Stack } from '@phosphor-icons/react'
+import { GridNineIcon as GridNine } from '@phosphor-icons/react/GridNine'
 
-export type StudioView = 'effects' | 'wave' | 'saved'
+export type StudioView = 'effects' | 'wave' | 'texture' | 'material' | 'saved'
 
 export function StudioBrand() {
   return <div className="brand" aria-label="像素造物 v0.4">
@@ -14,6 +15,8 @@ export function StudioRail({ active, hasSaved, onSelect }: {
   const tools = [
     { id: 'effects', name: '图像', description: '图像效果', Icon: SquaresFour },
     { id: 'wave', name: '音波', description: '程序音波', Icon: Waveform },
+    { id: 'texture', name: '纹理', description: '程序化纹理', Icon: GridNine },
+    { id: 'material', name: '材质', description: '材质工作台', Icon: Stack },
     { id: 'saved', name: '收藏', description: '我的收藏', Icon: BookmarkSimple },
   ] as const
   return <nav className="rail" aria-label="工作台导航"><div className="rail-top">

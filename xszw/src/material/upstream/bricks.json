@@ -1,0 +1,394 @@
+{
+  "format_version": 1,
+  "settings": {
+    "resolution": 2048,
+    "seed": 0,
+    "normal_format": "OpenGl",
+    "height_scale": 0.14
+  },
+  "nodes": {
+    "0": {
+      "kind": "tile_generator",
+      "params": {
+        "bevel": {
+          "type": "Float",
+          "value": 0.1
+        },
+        "columns": {
+          "type": "Int",
+          "value": 4
+        },
+        "gap": {
+          "type": "Float",
+          "value": 0.01
+        },
+        "luminance_jitter": {
+          "type": "Float",
+          "value": 0.2
+        },
+        "offset": {
+          "type": "Float",
+          "value": 0.5
+        },
+        "rows": {
+          "type": "Int",
+          "value": 6
+        },
+        "seed": {
+          "type": "Seed",
+          "value": 1
+        },
+        "size_jitter": {
+          "type": "Float",
+          "value": 0.05
+        }
+      },
+      "position": [
+        -352.53195,
+        450.61115
+      ]
+    },
+    "1": {
+      "kind": "uniform_color",
+      "params": {
+        "color": {
+          "type": "Color",
+          "value": [
+            0.42,
+            0.4,
+            0.38,
+            1.0
+          ]
+        }
+      },
+      "position": [
+        -0.0,
+        624.0
+      ]
+    },
+    "2": {
+      "kind": "uniform_color",
+      "params": {
+        "color": {
+          "type": "Color",
+          "value": [
+            0.55,
+            0.28,
+            0.2,
+            1.0
+          ]
+        }
+      },
+      "position": [
+        -0.0,
+        864.0
+      ]
+    },
+    "3": {
+      "kind": "blend",
+      "params": {
+        "mode": {
+          "type": "Enum",
+          "value": "Copy"
+        }
+      },
+      "position": [
+        264.0,
+        624.0
+      ]
+    },
+    "4": {
+      "kind": "clouds",
+      "params": {
+        "scale": {
+          "type": "Int",
+          "value": 6
+        },
+        "seed": {
+          "type": "Seed",
+          "value": 7
+        },
+        "softness": {
+          "type": "Float",
+          "value": 0.6
+        }
+      },
+      "position": [
+        264.0,
+        912.0
+      ]
+    },
+    "5": {
+      "kind": "blend",
+      "params": {
+        "mode": {
+          "type": "Enum",
+          "value": "Multiply"
+        },
+        "opacity": {
+          "type": "Float",
+          "value": 0.3
+        }
+      },
+      "position": [
+        504.0,
+        744.0
+      ]
+    },
+    "6": {
+      "kind": "height_to_normal",
+      "params": {
+        "intensity": {
+          "type": "Float",
+          "value": 2.0
+        }
+      },
+      "position": [
+        504.0,
+        504.0
+      ]
+    },
+    "9": {
+      "kind": "output_base_color",
+      "params": {},
+      "position": [
+        987.03864,
+        744.862
+      ]
+    },
+    "10": {
+      "kind": "output_normal",
+      "params": {},
+      "position": [
+        750.0,
+        500.0
+      ]
+    },
+    "11": {
+      "kind": "output_height",
+      "params": {},
+      "position": [
+        750.0,
+        0.0
+      ]
+    },
+    "12": {
+      "kind": "output_roughness",
+      "params": {},
+      "position": [
+        990.9433,
+        1029.8972
+      ]
+    },
+    "14": {
+      "kind": "output_ambient_occlusion",
+      "params": {},
+      "position": [
+        750.0,
+        250.0
+      ]
+    },
+    "15": {
+      "kind": "blend",
+      "params": {
+        "mode": {
+          "type": "Enum",
+          "value": "Multiply"
+        },
+        "opacity": {
+          "type": "Float",
+          "value": 0.4
+        }
+      },
+      "position": [
+        264.0,
+        216.0
+      ]
+    },
+    "16": {
+      "kind": "bevel",
+      "params": {
+        "convexity": {
+          "type": "Float",
+          "value": 1.0
+        },
+        "distance": {
+          "type": "Float",
+          "value": 0.155
+        },
+        "tiling_mode": {
+          "type": "Enum",
+          "value": "Both (Seamless)"
+        }
+      },
+      "position": [
+        0.0,
+        216.0
+      ]
+    },
+    "17": {
+      "kind": "height_to_ao",
+      "params": {
+        "intensity": {
+          "type": "Float",
+          "value": 1.45
+        },
+        "radius": {
+          "type": "Float",
+          "value": 0.007
+        },
+        "tiling_mode": {
+          "type": "Enum",
+          "value": "Both (Seamless)"
+        }
+      },
+      "position": [
+        505.89352,
+        254.40236
+      ]
+    },
+    "20": {
+      "kind": "invert",
+      "params": {},
+      "position": [
+        504.11575,
+        1039.7471
+      ]
+    },
+    "21": {
+      "kind": "material_preset",
+      "params": {
+        "amount": {
+          "type": "Float",
+          "value": 0.5
+        },
+        "preset": {
+          "type": "Enum",
+          "value": "Brick"
+        }
+      },
+      "position": [
+        749.6177,
+        747.9353
+      ]
+    }
+  },
+  "connections": [
+    {
+      "from_node": 1,
+      "from_port": "output",
+      "to_node": 3,
+      "to_port": "base"
+    },
+    {
+      "from_node": 2,
+      "from_port": "output",
+      "to_node": 3,
+      "to_port": "blend"
+    },
+    {
+      "from_node": 0,
+      "from_port": "output",
+      "to_node": 3,
+      "to_port": "mask"
+    },
+    {
+      "from_node": 3,
+      "from_port": "output",
+      "to_node": 5,
+      "to_port": "base"
+    },
+    {
+      "from_node": 4,
+      "from_port": "output",
+      "to_node": 5,
+      "to_port": "blend"
+    },
+    {
+      "from_node": 0,
+      "from_port": "output",
+      "to_node": 5,
+      "to_port": "mask"
+    },
+    {
+      "from_node": 6,
+      "from_port": "output",
+      "to_node": 10,
+      "to_port": "input"
+    },
+    {
+      "from_node": 4,
+      "from_port": "output",
+      "to_node": 15,
+      "to_port": "blend"
+    },
+    {
+      "from_node": 15,
+      "from_port": "output",
+      "to_node": 11,
+      "to_port": "input"
+    },
+    {
+      "from_node": 15,
+      "from_port": "output",
+      "to_node": 6,
+      "to_port": "input"
+    },
+    {
+      "from_node": 0,
+      "from_port": "output",
+      "to_node": 16,
+      "to_port": "input"
+    },
+    {
+      "from_node": 16,
+      "from_port": "output",
+      "to_node": 15,
+      "to_port": "base"
+    },
+    {
+      "from_node": 17,
+      "from_port": "output",
+      "to_node": 14,
+      "to_port": "input"
+    },
+    {
+      "from_node": 5,
+      "from_port": "output",
+      "to_node": 21,
+      "to_port": "base_color"
+    },
+    {
+      "from_node": 21,
+      "from_port": "base_color",
+      "to_node": 9,
+      "to_port": "input"
+    },
+    {
+      "from_node": 15,
+      "from_port": "output",
+      "to_node": 20,
+      "to_port": "input"
+    },
+    {
+      "from_node": 21,
+      "from_port": "roughness",
+      "to_node": 12,
+      "to_port": "input"
+    },
+    {
+      "from_node": 20,
+      "from_port": "output",
+      "to_node": 21,
+      "to_port": "roughness"
+    },
+    {
+      "from_node": 15,
+      "from_port": "output",
+      "to_node": 17,
+      "to_port": "input"
+    }
+  ],
+  "comments": {},
+  "frames": {}
+}

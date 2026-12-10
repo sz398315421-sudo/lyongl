@@ -22,6 +22,7 @@ import { Editor } from './Editor'
 import { Inspector } from './Inspector'
 import { Library } from './Library'
 import { sizes } from './model'
+import { projectDefaults } from './presets'
 import type { Project } from './model'
 import { disposeMusic } from './music'
 import { readProject } from './project'
@@ -59,14 +60,14 @@ function ExportDialog({project,onClose,onDone}:{project:Project;onClose:()=>void
       <fieldset disabled={busy}>
         <div><label className="field-label">导出格式</label><div className="format-grid">{formats.map(format=><button type="button" key={format} aria-pressed={settings.format===format} className={settings.format===format?'selected':''} onClick={()=>{change('format',format);if(format==='MP4')change('transparent',false);if(format==='PNG Sequence')change('transparent',true);setError('')}}><strong>{format==='PNG Sequence'?'PNG 序列':format}</strong>{settings.format===format&&<Check size={15}/>}</button>)}</div></div>
         {settings.format!=='JSON'&&<>
-          <label>导出尺寸 <div className="size-inputs"><NumberBox label="导出宽度" value={settings.width} min={64} max={8192} onChange={v=>change('width',Math.round(v))}/><span>×</span>
-            <NumberBox label="导出高度" value={settings.height} min={64} max={8192} onChange={v=>change('height',Math.round(v))}/></div></label>
+          <label>导出尺寸 <div className="size-inputs"><NumberBox label="导出宽度" value={settings.width} defaultValue={project.width} min={64} max={8192} onChange={v=>change('width',Math.round(v))}/><span>×</span>
+            <NumberBox label="导出高度" value={settings.height} defaultValue={project.height} min={64} max={8192} onChange={v=>change('height',Math.round(v))}/></div></label>
           <label>分辨率倍率 <Select value={`${settings.multiplier}×`} items={['1×','2×','4×']} label="分辨率倍率" onChange={v=>change('multiplier',parseInt(v))}/></label>
           <label>透明背景 <input aria-label="导出透明背景" type="checkbox" checked={settings.transparent} disabled={settings.format==='MP4'} onChange={e=>change('transparent',e.target.checked)}/></label>
         </>}
         {motion&&<>
-          <label>动画时长 <NumberBox value={settings.duration} min={.1} max={120} step={.1} label="导出时长" unit="秒" onChange={v=>change('duration',v)}/></label>
-          <label>动画帧率 <NumberBox value={settings.fps} min={1} max={120} label="导出帧率" unit="帧/秒" onChange={v=>change('fps',Math.round(v))}/></label>
+          <label>动画时长 <NumberBox value={settings.duration} defaultValue={project.duration} min={.1} max={120} step={.1} label="导出时长" unit="秒" onChange={v=>change('duration',v)}/></label>
+          <label>动画帧率 <NumberBox value={settings.fps} defaultValue={project.fps} min={1} max={120} label="导出帧率" unit="帧/秒" onChange={v=>change('fps',Math.round(v))}/></label>
         </>}
       </fieldset>
       {settings.format==='SVG'&&project.layers.some(layer=>layer.visible&&layer.params.field)&&<p className="export-note">SVG 中的光场图层使用带透明通道的嵌入式图像，普通音波继续保留路径。</p>}
@@ -115,8 +116,8 @@ function CanvasBar(){
           {width} × {height}{p.width===width&&p.height===height&&<Check size={13}/>}
         </button>)}
         <div className="custom-size"><label>自定义画布</label><div className="size-inputs">
-          <NumberBox label="画布宽度" value={p.width} min={64} max={8192} onChange={v=>s.update(project=>({...project,width:Math.round(v)}))}/>
-          <span>×</span><NumberBox label="画布高度" value={p.height} min={64} max={8192} onChange={v=>s.update(project=>({...project,height:Math.round(v)}))}/>
+          <NumberBox label="画布宽度" value={p.width} defaultValue={projectDefaults.width} min={64} max={8192} onChange={v=>s.update(project=>({...project,width:Math.round(v)}))}/>
+          <span>×</span><NumberBox label="画布高度" value={p.height} defaultValue={projectDefaults.height} min={64} max={8192} onChange={v=>s.update(project=>({...project,height:Math.round(v)}))}/>
         </div></div></div>}
       </Popover>
       <Popover trigger={(open,toggle)=><button className="top-control background-trigger" aria-expanded={open} onClick={toggle}><CircleHalf size={16}/><span>背景</span><CaretDown size={11}/></button>}>
@@ -177,7 +178,7 @@ export default function WaveStudio({onSelect,initialSaved=false,collection,onRes
     <Header onExport={()=>setExporting(true)} onSave={collect} onMessage={notify}/>
     <div className="wave-body">
       <StudioRail active={showSaved?'saved':'wave'} hasSaved={collection.items.length>0} onSelect={next=>{
-        if(next==='effects'){onSelect(next);return}
+        if(next!=='wave'&&next!=='saved'){onSelect(next);return}
         setShowSaved(next==='saved');setMobilePanel('library')
       }}/>
       <main className="workbench" data-panel={mobilePanel??undefined}>

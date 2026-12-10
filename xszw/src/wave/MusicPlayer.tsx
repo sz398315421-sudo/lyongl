@@ -6,7 +6,8 @@ import { SquareIcon as Square } from '@phosphor-icons/react/Square'
 import { TrashIcon as Trash } from '@phosphor-icons/react/Trash'
 import { UploadSimpleIcon as UploadSimple } from '@phosphor-icons/react/UploadSimple'
 import { useRef } from 'react'
-import { clearMusic, loadMusic, seekMusic, setMusicSettings, setMusicVolume, stopMusic, toggleMusic, toggleMusicLoop, useMusic } from './music'
+import { numberResetHint } from '../StudioControls'
+import { clearMusic, defaultMusicVolume, loadMusic, seekMusic, setMusicSettings, setMusicVolume, stopMusic, toggleMusic, toggleMusicLoop, useMusic } from './music'
 import { defaultMusicSettings, musicBands, musicModes } from './music-response'
 import { IconButton, Select } from './ui'
 
@@ -68,11 +69,11 @@ export function MusicPlayer() {
       <button type="button" className="secondary music-reset" onClick={()=>setMusicSettings({...defaultMusicSettings})}>恢复默认</button>
     </div>
     <div className="music-mix">
-      {responseControls.map(([key,label,max])=><label key={key}>
+      {responseControls.map(([key,label,max])=><label key={key} title={numberResetHint} onDoubleClick={()=>setMusicSettings({[key]:defaultMusicSettings[key]})}>
         <span>{label}</span><input type="range" aria-label={label} aria-valuetext={`${music[key]}%`} min={0} max={max} step={1}
           value={music[key]} onChange={e=>setMusicSettings({[key]:+e.target.value})}/><output>{music[key]}%</output>
       </label>)}
-      <label><span>音量</span><input type="range" aria-label="音乐音量" aria-valuetext={`${Math.round(volume*100)}%`} min={0} max={1} step=".01"
+      <label title={numberResetHint} onDoubleClick={()=>setMusicVolume(defaultMusicVolume)}><span>音量</span><input type="range" aria-label="音乐音量" aria-valuetext={`${Math.round(volume*100)}%`} min={0} max={1} step=".01"
         value={volume} onChange={e=>setMusicVolume(+e.target.value)}/><output>{Math.round(volume*100)}%</output></label>
     </div>
     <p className="music-response-hint">{modeHelp[mode]}{!name&&' 上传音乐后点击播放，即可预览律动。'}</p>

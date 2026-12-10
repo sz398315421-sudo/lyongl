@@ -1,0 +1,4020 @@
+{
+  "perlin_noise": {
+    "label": "Perlin Noise",
+    "family": "Generators/Noise",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "scale": {
+        "name": "Scale",
+        "type": "Int",
+        "value": 4
+      },
+      "octaves": {
+        "name": "Octaves",
+        "type": "Int",
+        "value": 4
+      },
+      "persistence": {
+        "name": "Persistence",
+        "type": "Float",
+        "value": 0.5
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "anisotropic_noise": {
+    "label": "Anisotropic Noise",
+    "family": "Generators/Noise",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "scale_x": {
+        "name": "Scale X",
+        "type": "Int",
+        "value": 4
+      },
+      "scale_y": {
+        "name": "Scale Y",
+        "type": "Int",
+        "value": 16
+      },
+      "octaves": {
+        "name": "Octaves",
+        "type": "Int",
+        "value": 4
+      },
+      "persistence": {
+        "name": "Persistence",
+        "type": "Float",
+        "value": 0.5
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "sharpness": {
+        "name": "Sharpness",
+        "type": "Float",
+        "value": 1
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "gabor_noise": {
+    "label": "Gabor Noise",
+    "family": "Generators/Noise",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "value",
+        "name": "Value",
+        "type": "Gray"
+      },
+      {
+        "id": "phasor",
+        "name": "Phasor",
+        "type": "Gray"
+      },
+      {
+        "id": "phase",
+        "name": "Phase",
+        "type": "Gray"
+      },
+      {
+        "id": "intensity",
+        "name": "Intensity",
+        "type": "Gray"
+      },
+      {
+        "id": "raw",
+        "name": "Raw",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "cells": {
+        "name": "Cells",
+        "type": "Int",
+        "value": 16
+      },
+      "frequency": {
+        "name": "Frequency",
+        "type": "Float",
+        "value": 48
+      },
+      "angle": {
+        "name": "Angle",
+        "type": "Float",
+        "value": 0
+      },
+      "spread": {
+        "name": "Spread",
+        "type": "Float",
+        "value": 0
+      },
+      "impulses": {
+        "name": "Impulses",
+        "type": "Int",
+        "value": 4
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 1
+      }
+    }
+  },
+  "levels": {
+    "label": "Levels",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "in_low": {
+        "name": "In Low",
+        "type": "Float",
+        "value": 0
+      },
+      "in_high": {
+        "name": "In High",
+        "type": "Float",
+        "value": 1
+      },
+      "gamma": {
+        "name": "Gamma",
+        "type": "Float",
+        "value": 1
+      },
+      "out_low": {
+        "name": "Out Low",
+        "type": "Float",
+        "value": 0
+      },
+      "out_high": {
+        "name": "Out High",
+        "type": "Float",
+        "value": 1
+      }
+    }
+  },
+  "blend": {
+    "label": "Blend",
+    "family": "Filters/Blending & Masking",
+    "inputs": [
+      {
+        "id": "base",
+        "name": "Base",
+        "type": "Color"
+      },
+      {
+        "id": "blend",
+        "name": "Blend",
+        "type": "Color"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "mode": {
+        "name": "Mode",
+        "type": "Enum",
+        "value": "Copy",
+        "options": [
+          "Copy",
+          "Add",
+          "Subtract",
+          "Multiply",
+          "Screen",
+          "Overlay",
+          "Max",
+          "Min",
+          "Difference"
+        ]
+      },
+      "opacity": {
+        "name": "Opacity",
+        "type": "Float",
+        "value": 1
+      }
+    }
+  },
+  "voronoi": {
+    "label": "Voronoi",
+    "family": "Generators/Noise",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "scale": {
+        "name": "Scale",
+        "type": "Int",
+        "value": 4
+      },
+      "jitter": {
+        "name": "Jitter",
+        "type": "Float",
+        "value": 1
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "mode": {
+        "name": "Mode",
+        "type": "Enum",
+        "value": "F1",
+        "options": [
+          "F1",
+          "F2",
+          "F2-F1",
+          "Edges"
+        ]
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "fractal_sum": {
+    "label": "Fractal Sum",
+    "family": "Generators/Noise",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "base": {
+        "name": "Base Noise",
+        "type": "Enum",
+        "value": "Perlin",
+        "options": [
+          "Perlin",
+          "Voronoi"
+        ]
+      },
+      "scale": {
+        "name": "Scale",
+        "type": "Int",
+        "value": 4
+      },
+      "octaves": {
+        "name": "Octaves",
+        "type": "Int",
+        "value": 4
+      },
+      "lacunarity": {
+        "name": "Lacunarity",
+        "type": "Float",
+        "value": 2
+      },
+      "gain": {
+        "name": "Gain",
+        "type": "Float",
+        "value": 0.5
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "tile_generator": {
+    "label": "Pattern Generator",
+    "family": "Generators/Patterns",
+    "inputs": [
+      {
+        "id": "shape",
+        "name": "Shape",
+        "type": "Gray"
+      },
+      {
+        "id": "distribution_map",
+        "name": "Distribution Map",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "layout": {
+        "name": "Layout",
+        "type": "Enum",
+        "value": "Grid",
+        "options": [
+          "Grid",
+          "Herringbone"
+        ]
+      },
+      "plank_length": {
+        "name": "Plank Length",
+        "type": "Float",
+        "value": 2
+      },
+      "plank_width": {
+        "name": "Plank Width",
+        "type": "Float",
+        "value": 1
+      },
+      "rows": {
+        "name": "Rows",
+        "type": "Int",
+        "value": 6
+      },
+      "columns": {
+        "name": "Columns",
+        "type": "Int",
+        "value": 4
+      },
+      "offset": {
+        "name": "Offset",
+        "type": "Float",
+        "value": 0
+      },
+      "gap": {
+        "name": "Gap",
+        "type": "Float",
+        "value": 0.04
+      },
+      "overlap_blend_mode": {
+        "name": "Overlap Blend",
+        "type": "Enum",
+        "value": "Max",
+        "options": [
+          "Add",
+          "Max",
+          "Add Sub"
+        ]
+      },
+      "overlap_opacity": {
+        "name": "Overlap Opacity",
+        "type": "Float",
+        "value": 1
+      },
+      "bevel": {
+        "name": "Edge Darkening",
+        "type": "Float",
+        "value": 0
+      },
+      "shape_size": {
+        "name": "Shape Size",
+        "type": "Float",
+        "value": 0.1
+      },
+      "size_jitter": {
+        "name": "Size Jitter",
+        "type": "Float",
+        "value": 0
+      },
+      "rotation_jitter": {
+        "name": "Rotation Jitter",
+        "type": "Float",
+        "value": 0
+      },
+      "luminance_jitter": {
+        "name": "Luminance Jitter",
+        "type": "Float",
+        "value": 0
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "luminance_seed": {
+        "name": "Luminance Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      },
+      "position_jitter": {
+        "name": "Position Jitter",
+        "type": "Float",
+        "value": 0
+      },
+      "position_seed": {
+        "name": "Position Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "mirror_jitter": {
+        "name": "Mirror Jitter",
+        "type": "Float",
+        "value": 0
+      },
+      "mirror_seed": {
+        "name": "Mirror Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "distribution_amount": {
+        "name": "Distribution Amount",
+        "type": "Float",
+        "value": 1
+      },
+      "distribution_seed": {
+        "name": "Distribution Seed",
+        "type": "Seed",
+        "value": 0
+      }
+    }
+  },
+  "fabric_generator": {
+    "label": "Fabric Generator",
+    "family": "Generators/Patterns",
+    "inputs": [
+      {
+        "id": "fiber",
+        "name": "Thread",
+        "type": "Gray"
+      },
+      {
+        "id": "fiber_ply_id",
+        "name": "Thread Ply ID",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      },
+      {
+        "id": "ply_id",
+        "name": "Ply ID",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "weave_type": {
+        "name": "Weave Type",
+        "type": "Enum",
+        "value": "Plain Weave",
+        "options": [
+          "Plain Weave",
+          "Twill",
+          "Herringbone",
+          "Rib Knit",
+          "Stockinette"
+        ]
+      },
+      "rows": {
+        "name": "Rows",
+        "type": "Int",
+        "value": 24
+      },
+      "columns": {
+        "name": "Columns",
+        "type": "Int",
+        "value": 24
+      },
+      "thread_width": {
+        "name": "Thread Width",
+        "type": "Float",
+        "value": 0.85
+      },
+      "thread_group_size": {
+        "name": "Thread Group Size",
+        "type": "Int",
+        "value": 1
+      },
+      "twill_count": {
+        "name": "Twill Count",
+        "type": "Int",
+        "value": 4
+      },
+      "rib_width": {
+        "name": "Rib Width",
+        "type": "Int",
+        "value": 1
+      },
+      "size_jitter": {
+        "name": "Size Jitter",
+        "type": "Float",
+        "value": 0.06
+      },
+      "luminance_jitter": {
+        "name": "Luminance Jitter",
+        "type": "Float",
+        "value": 0.1
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      }
+    }
+  },
+  "thread_shape": {
+    "label": "Thread",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "Gray"
+      },
+      {
+        "id": "ply_id",
+        "name": "Ply ID",
+        "type": "Gray"
+      },
+      {
+        "id": "fiber",
+        "name": "Fiber",
+        "type": "Gray"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "threads": {
+        "name": "Threads",
+        "type": "Int",
+        "value": 4
+      },
+      "thickness": {
+        "name": "Thickness",
+        "type": "Float",
+        "value": 0.8
+      },
+      "plies": {
+        "name": "Plies",
+        "type": "Int",
+        "value": 2
+      },
+      "ply_direction": {
+        "name": "Ply Twist",
+        "type": "Enum",
+        "value": "S",
+        "options": [
+          "S",
+          "Z"
+        ]
+      },
+      "twist_angle": {
+        "name": "Twist Angle",
+        "type": "Float",
+        "value": 30
+      },
+      "fiber_mode": {
+        "name": "Fiber Twist",
+        "type": "Enum",
+        "value": "Balanced",
+        "options": [
+          "Balanced",
+          "Crepe",
+          "None"
+        ]
+      },
+      "fibers_per_ply": {
+        "name": "Fibers per Ply",
+        "type": "Int",
+        "value": 7
+      },
+      "fiber_depth": {
+        "name": "Fiber Depth",
+        "type": "Float",
+        "value": 0.12
+      },
+      "cable_groups": {
+        "name": "Cable Groups",
+        "type": "Int",
+        "value": 0
+      },
+      "cable_angle": {
+        "name": "Cable Angle",
+        "type": "Float",
+        "value": 25
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 1
+      }
+    }
+  },
+  "scattered_streaks": {
+    "label": "Streaks",
+    "family": "Generators/Noise",
+    "inputs": [
+      {
+        "id": "angle_map",
+        "name": "Angle Map",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "Gray"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      },
+      {
+        "id": "streak_id",
+        "name": "Streak ID",
+        "type": "Gray"
+      },
+      {
+        "id": "along",
+        "name": "Along",
+        "type": "Gray"
+      },
+      {
+        "id": "direction",
+        "name": "Direction",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "cells": {
+        "name": "Cells",
+        "type": "Int",
+        "value": 24
+      },
+      "per_cell": {
+        "name": "Per Cell",
+        "type": "Int",
+        "value": 2
+      },
+      "length": {
+        "name": "Length",
+        "type": "Float",
+        "value": 0.1
+      },
+      "length_random": {
+        "name": "Length Random",
+        "type": "Float",
+        "value": 0.5
+      },
+      "width": {
+        "name": "Width",
+        "type": "Float",
+        "value": 0.004
+      },
+      "width_random": {
+        "name": "Width Random",
+        "type": "Float",
+        "value": 0.3
+      },
+      "angle": {
+        "name": "Angle",
+        "type": "Float",
+        "value": 0
+      },
+      "angle_spread": {
+        "name": "Angle Spread",
+        "type": "Float",
+        "value": 0.05
+      },
+      "bend": {
+        "name": "Bend",
+        "type": "Float",
+        "value": 0.03
+      },
+      "taper": {
+        "name": "Taper",
+        "type": "Float",
+        "value": 0.35
+      },
+      "profile": {
+        "name": "Profile",
+        "type": "Enum",
+        "value": "round",
+        "options": [
+          "round",
+          "soft",
+          "flat"
+        ]
+      },
+      "brightness_random": {
+        "name": "Brightness Random",
+        "type": "Float",
+        "value": 0.5
+      },
+      "blend": {
+        "name": "Blend",
+        "type": "Enum",
+        "value": "max",
+        "options": [
+          "max",
+          "add"
+        ]
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 1
+      }
+    }
+  },
+  "path": {
+    "label": "Path",
+    "family": "Generators/Path",
+    "inputs": [
+      {
+        "id": "reference",
+        "name": "Reference",
+        "type": "Path"
+      },
+      {
+        "id": "stamp",
+        "name": "Stamp",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "preview_mask",
+        "name": "Preview Mask",
+        "type": "Gray"
+      },
+      {
+        "id": "path",
+        "name": "Path",
+        "type": "Path"
+      }
+    ],
+    "fields": {
+      "path": {
+        "name": "Path",
+        "type": "Path",
+        "value": {
+          "subpaths": [],
+          "wrap": true
+        }
+      },
+      "show_curve": {
+        "name": "Show Curve",
+        "type": "Bool",
+        "value": true
+      },
+      "stamp_spacing": {
+        "name": "Stamp Spacing",
+        "type": "Float",
+        "value": 0.1
+      },
+      "stamp_size": {
+        "name": "Stamp Size",
+        "type": "Float",
+        "value": 0.08
+      },
+      "stamp_rotation": {
+        "name": "Stamp Rotation",
+        "type": "Float",
+        "value": 0
+      },
+      "stamp_align_to_curve": {
+        "name": "Align to Curve",
+        "type": "Bool",
+        "value": true
+      }
+    }
+  },
+  "image_trace": {
+    "label": "Image Trace",
+    "family": "Generators/Path",
+    "inputs": [
+      {
+        "id": "image",
+        "name": "Image",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "preview_mask",
+        "name": "Preview Mask",
+        "type": "Gray"
+      },
+      {
+        "id": "path",
+        "name": "Path",
+        "type": "Path"
+      }
+    ],
+    "fields": {
+      "path": {
+        "name": "Path",
+        "type": "Path",
+        "value": {
+          "paths": [],
+          "wrap": true
+        }
+      },
+      "threshold": {
+        "name": "Threshold",
+        "type": "Float",
+        "value": 0.5
+      },
+      "invert": {
+        "name": "Invert",
+        "type": "Bool",
+        "value": false
+      },
+      "turn_policy": {
+        "name": "Turn Policy",
+        "type": "Enum",
+        "value": "Minority",
+        "options": [
+          "Minority",
+          "Majority",
+          "Black",
+          "White",
+          "Left",
+          "Right"
+        ]
+      },
+      "despeckle": {
+        "name": "Despeckle",
+        "type": "Int",
+        "value": 2
+      },
+      "alpha_max": {
+        "name": "Alpha Max",
+        "type": "Float",
+        "value": 1
+      },
+      "optimize": {
+        "name": "Optimize",
+        "type": "Bool",
+        "value": true
+      },
+      "opt_tolerance": {
+        "name": "Tolerance",
+        "type": "Float",
+        "value": 0.2
+      }
+    }
+  },
+  "path_simplify": {
+    "label": "Path Simplify",
+    "family": "Generators/Path",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Path",
+        "type": "Path"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "preview_mask",
+        "name": "Preview Mask",
+        "type": "Gray"
+      },
+      {
+        "id": "path",
+        "name": "Path",
+        "type": "Path"
+      }
+    ],
+    "fields": {
+      "path": {
+        "name": "Path",
+        "type": "Path",
+        "value": {
+          "paths": [],
+          "wrap": true
+        }
+      },
+      "tolerance": {
+        "name": "Tolerance",
+        "type": "Float",
+        "value": 0.002
+      }
+    }
+  },
+  "path_to_mask": {
+    "label": "Path to Mask",
+    "family": "Generators/Path",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Path",
+        "type": "Path"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Mask",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "mode": {
+        "name": "Mode",
+        "type": "Enum",
+        "value": "Fill",
+        "options": [
+          "Fill",
+          "Outline"
+        ]
+      },
+      "outline_width": {
+        "name": "Outline Width",
+        "type": "Float",
+        "value": 0.01
+      }
+    }
+  },
+  "path_to_sdf": {
+    "label": "Path to SDF",
+    "family": "Generators/Path",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Path",
+        "type": "Path"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Sdf",
+        "type": "Sdf"
+      }
+    ],
+    "fields": {
+      "mode": {
+        "name": "Mode",
+        "type": "Enum",
+        "value": "Fill",
+        "options": [
+          "Fill",
+          "Stroke"
+        ]
+      },
+      "width": {
+        "name": "Width",
+        "type": "Float",
+        "value": 0.012
+      }
+    }
+  },
+  "fasteners": {
+    "label": "Fasteners",
+    "family": "Generators/Path",
+    "inputs": [
+      {
+        "id": "path",
+        "name": "Path",
+        "type": "Path"
+      },
+      {
+        "id": "base",
+        "name": "Base",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "Gray"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      },
+      {
+        "id": "fastener_id",
+        "name": "Fastener ID",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "kind": {
+        "name": "Kind",
+        "type": "Enum",
+        "value": "Rivet Dome",
+        "options": [
+          "Rivet Dome",
+          "Rivet Flush",
+          "Hex Bolt",
+          "Screw Slot",
+          "Screw Cross",
+          "Socket Cap"
+        ]
+      },
+      "spacing": {
+        "name": "Spacing",
+        "type": "Float",
+        "value": 0.05
+      },
+      "head_radius": {
+        "name": "Head Radius",
+        "type": "Float",
+        "value": 0.006
+      },
+      "head_height": {
+        "name": "Head Height",
+        "type": "Float",
+        "value": 0.6
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 1
+      },
+      "missing": {
+        "name": "Missing",
+        "type": "Float",
+        "value": 0
+      },
+      "rotate": {
+        "name": "Rotate",
+        "type": "Bool",
+        "value": true
+      }
+    }
+  },
+  "knit": {
+    "label": "Knit",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "Gray"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      },
+      {
+        "id": "ply_id",
+        "name": "Ply ID",
+        "type": "Gray"
+      },
+      {
+        "id": "stitch_id",
+        "name": "Stitch ID",
+        "type": "Gray"
+      },
+      {
+        "id": "stitch_type",
+        "name": "Stitch Type",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "preset": {
+        "name": "Preset",
+        "type": "Enum",
+        "value": "Jersey",
+        "options": [
+          "Jersey",
+          "Reverse Jersey",
+          "Purl",
+          "1x1 Rib",
+          "2x2 Rib",
+          "2x1 Rib",
+          "6x3 Rib",
+          "Interlock",
+          "Custom"
+        ]
+      },
+      "chart": {
+        "name": "Chart",
+        "type": "Text",
+        "value": ""
+      },
+      "side": {
+        "name": "Side",
+        "type": "Enum",
+        "value": "Front",
+        "options": [
+          "Front",
+          "Back"
+        ]
+      },
+      "wales": {
+        "name": "Wales",
+        "type": "Int",
+        "value": 8
+      },
+      "auto_courses": {
+        "name": "Auto Courses",
+        "type": "Bool",
+        "value": true
+      },
+      "courses": {
+        "name": "Courses",
+        "type": "Int",
+        "value": 11
+      },
+      "tension": {
+        "name": "Tension",
+        "type": "Enum",
+        "value": "Normal",
+        "options": [
+          "Loose",
+          "Normal",
+          "Tight"
+        ]
+      },
+      "thickness": {
+        "name": "Thickness",
+        "type": "Float",
+        "value": 0
+      },
+      "loop_height": {
+        "name": "Loop Height",
+        "type": "Float",
+        "value": 0
+      },
+      "roundness": {
+        "name": "Roundness",
+        "type": "Float",
+        "value": 1.5
+      },
+      "depth": {
+        "name": "Depth",
+        "type": "Float",
+        "value": 1.25
+      },
+      "plies": {
+        "name": "Plies",
+        "type": "Int",
+        "value": 1
+      },
+      "ply_direction": {
+        "name": "Ply Twist",
+        "type": "Enum",
+        "value": "S",
+        "options": [
+          "S",
+          "Z"
+        ]
+      },
+      "twist_angle": {
+        "name": "Twist Angle",
+        "type": "Float",
+        "value": 30
+      },
+      "rib_depth": {
+        "name": "Rib Depth",
+        "type": "Float",
+        "value": 1.5
+      },
+      "rib_compaction": {
+        "name": "Rib Compaction",
+        "type": "Float",
+        "value": 0.5
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 1
+      }
+    }
+  },
+  "shape": {
+    "label": "Shape",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "kind": {
+        "name": "Kind",
+        "type": "Enum",
+        "value": "Disc",
+        "options": [
+          "Disc",
+          "Square",
+          "Polygon",
+          "Star",
+          "Leaf"
+        ]
+      },
+      "sides": {
+        "name": "Sides",
+        "type": "Int",
+        "value": 5
+      },
+      "size": {
+        "name": "Size",
+        "type": "Float",
+        "value": 0.6
+      },
+      "scale_x": {
+        "name": "Scale X",
+        "type": "Float",
+        "value": 1
+      },
+      "scale_y": {
+        "name": "Scale Y",
+        "type": "Float",
+        "value": 1
+      },
+      "softness": {
+        "name": "Softness",
+        "type": "Float",
+        "value": 0
+      },
+      "rotation": {
+        "name": "Rotation",
+        "type": "Float",
+        "value": 0
+      },
+      "offset_x": {
+        "name": "Offset X",
+        "type": "Float",
+        "value": 0
+      },
+      "offset_y": {
+        "name": "Offset Y",
+        "type": "Float",
+        "value": 0
+      },
+      "point_depth": {
+        "name": "Point Depth",
+        "type": "Float",
+        "value": 0.5
+      },
+      "curvature_top": {
+        "name": "Curvature Top",
+        "type": "Float",
+        "value": 0.6
+      },
+      "curvature_bottom": {
+        "name": "Curvature Bottom",
+        "type": "Float",
+        "value": 0.6
+      },
+      "curvature_middle": {
+        "name": "Curvature Middle",
+        "type": "Float",
+        "value": 0.6
+      },
+      "leaf_width": {
+        "name": "Leaf Width",
+        "type": "Float",
+        "value": 0.55
+      },
+      "middle_position": {
+        "name": "Middle Position",
+        "type": "Float",
+        "value": 0.5
+      }
+    }
+  },
+  "circular_pattern": {
+    "label": "Circular Pattern",
+    "family": "Generators/Patterns",
+    "inputs": [
+      {
+        "id": "stamp",
+        "name": "Stamp",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "count": {
+        "name": "Count",
+        "type": "Int",
+        "value": 8
+      },
+      "radius": {
+        "name": "Radius",
+        "type": "Float",
+        "value": 0.35
+      },
+      "offset_x": {
+        "name": "Offset X",
+        "type": "Float",
+        "value": 0
+      },
+      "offset_y": {
+        "name": "Offset Y",
+        "type": "Float",
+        "value": 0
+      },
+      "stamp_size": {
+        "name": "Stamp Size",
+        "type": "Float",
+        "value": 0.08
+      },
+      "start_angle": {
+        "name": "Start Angle",
+        "type": "Float",
+        "value": 0
+      },
+      "align_to_tangent": {
+        "name": "Align to Tangent",
+        "type": "Bool",
+        "value": true
+      },
+      "rotation_jitter": {
+        "name": "Rotation Jitter",
+        "type": "Float",
+        "value": 0
+      },
+      "scale_jitter": {
+        "name": "Scale Jitter",
+        "type": "Float",
+        "value": 0
+      },
+      "position_jitter_radial": {
+        "name": "Position Jitter (Radial)",
+        "type": "Float",
+        "value": 0
+      },
+      "position_jitter_tangential": {
+        "name": "Position Jitter (Tangential)",
+        "type": "Float",
+        "value": 0
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "wrap": {
+        "name": "Wrap",
+        "type": "Bool",
+        "value": true
+      }
+    }
+  },
+  "panel_layout": {
+    "label": "Panel Layout",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "sdf",
+        "name": "Sdf",
+        "type": "Sdf"
+      },
+      {
+        "id": "panel_id",
+        "name": "Panel ID",
+        "type": "Gray"
+      },
+      {
+        "id": "panel_index",
+        "name": "Panel Index",
+        "type": "Gray"
+      },
+      {
+        "id": "uv_u",
+        "name": "Panel UV U",
+        "type": "Gray"
+      },
+      {
+        "id": "uv_v",
+        "name": "Panel UV V",
+        "type": "Gray"
+      },
+      {
+        "id": "seam",
+        "name": "Seam",
+        "type": "Gray"
+      },
+      {
+        "id": "path",
+        "name": "Path",
+        "type": "Path"
+      }
+    ],
+    "fields": {
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 3
+      },
+      "grid_div": {
+        "name": "Grid Divisions",
+        "type": "Int",
+        "value": 16
+      },
+      "min_size": {
+        "name": "Min Size",
+        "type": "Float",
+        "value": 0.125
+      },
+      "max_depth": {
+        "name": "Max Depth",
+        "type": "Int",
+        "value": 6
+      },
+      "min_depth": {
+        "name": "Min Depth",
+        "type": "Int",
+        "value": 3
+      },
+      "split_chance": {
+        "name": "Split Chance",
+        "type": "Float",
+        "value": 0.6
+      },
+      "long_axis_bias": {
+        "name": "Long Axis Bias",
+        "type": "Float",
+        "value": 0.8
+      },
+      "gap": {
+        "name": "Gap",
+        "type": "Float",
+        "value": 0.006
+      },
+      "corner_radius": {
+        "name": "Corner Radius",
+        "type": "Float",
+        "value": 0.004
+      },
+      "fastener_margin": {
+        "name": "Fastener Margin",
+        "type": "Float",
+        "value": 0.014
+      },
+      "offset": {
+        "name": "Offset",
+        "type": "Bool",
+        "value": true
+      }
+    }
+  },
+  "type_text": {
+    "label": "Type",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "text": {
+        "name": "Text",
+        "type": "Text",
+        "value": "Type"
+      },
+      "font_family": {
+        "name": "Font",
+        "type": "Text",
+        "value": ""
+      },
+      "size": {
+        "name": "Size",
+        "type": "Float",
+        "value": 0.2
+      },
+      "tracking": {
+        "name": "Tracking",
+        "type": "Float",
+        "value": 0
+      },
+      "align": {
+        "name": "Align",
+        "type": "Enum",
+        "value": "Center",
+        "options": [
+          "Left",
+          "Center",
+          "Right"
+        ]
+      }
+    }
+  },
+  "stitch": {
+    "label": "Stitch",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "Gray"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      },
+      {
+        "id": "thread_id",
+        "name": "Thread ID",
+        "type": "Gray"
+      },
+      {
+        "id": "order",
+        "name": "Order",
+        "type": "Gray"
+      },
+      {
+        "id": "ply_id",
+        "name": "Ply ID",
+        "type": "Gray"
+      },
+      {
+        "id": "direction",
+        "name": "Direction",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "stitch": {
+        "name": "Stitch",
+        "type": "Enum",
+        "value": "running",
+        "options": [
+          "running",
+          "bean",
+          "stem",
+          "zigzag",
+          "satin",
+          "french_knot"
+        ]
+      },
+      "look": {
+        "name": "Look",
+        "type": "Enum",
+        "value": "hand",
+        "options": [
+          "hand",
+          "machine"
+        ]
+      },
+      "stitch_length_mm": {
+        "name": "Stitch Length (mm)",
+        "type": "Float",
+        "value": 3
+      },
+      "width_mm": {
+        "name": "Width (mm)",
+        "type": "Float",
+        "value": 2.5
+      },
+      "stem_width_mm": {
+        "name": "Stem Width (mm)",
+        "type": "Float",
+        "value": 0.45
+      },
+      "density_mm": {
+        "name": "Density (mm)",
+        "type": "Float",
+        "value": 0.3825
+      },
+      "bean_repeats": {
+        "name": "Bean Repeats",
+        "type": "Int",
+        "value": 1
+      },
+      "stem_side": {
+        "name": "Stem Side",
+        "type": "Enum",
+        "value": "stem",
+        "options": [
+          "stem",
+          "outline"
+        ]
+      },
+      "zigzag_angle": {
+        "name": "Zigzag Angle",
+        "type": "Float",
+        "value": 0
+      },
+      "pull_comp_mm": {
+        "name": "Pull Compensation (mm)",
+        "type": "Float",
+        "value": 0
+      },
+      "thread_mm": {
+        "name": "Thread Diameter (mm)",
+        "type": "Float",
+        "value": 0.45
+      },
+      "plies": {
+        "name": "Plies",
+        "type": "Int",
+        "value": 2
+      },
+      "twist_angle": {
+        "name": "Twist Angle",
+        "type": "Float",
+        "value": 10
+      },
+      "ply_direction": {
+        "name": "Ply Direction",
+        "type": "Enum",
+        "value": "S",
+        "options": [
+          "S",
+          "Z"
+        ]
+      },
+      "regularity": {
+        "name": "Regularity",
+        "type": "Float",
+        "value": 0.7
+      },
+      "knot_wraps": {
+        "name": "Knot Wraps",
+        "type": "Int",
+        "value": 2
+      },
+      "knot_strands": {
+        "name": "Knot Strands",
+        "type": "Int",
+        "value": 2
+      },
+      "knot_strand_mm": {
+        "name": "Knot Strand Diameter (mm)",
+        "type": "Float",
+        "value": 0.2
+      },
+      "knot_looseness": {
+        "name": "Knot Looseness",
+        "type": "Float",
+        "value": 0.15
+      },
+      "knot_look": {
+        "name": "Knot Look",
+        "type": "Enum",
+        "value": "hand",
+        "options": [
+          "hand",
+          "neat",
+          "loose"
+        ]
+      },
+      "knot_twist_angle": {
+        "name": "Knot Twist Angle",
+        "type": "Float",
+        "value": 10
+      },
+      "height_range": {
+        "name": "Height Range",
+        "type": "Float",
+        "value": 1
+      },
+      "knot_height_range": {
+        "name": "Knot Height Range",
+        "type": "Float",
+        "value": 4
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 1
+      }
+    }
+  },
+  "gradient_linear": {
+    "label": "Gradient Linear",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "rotation": {
+        "name": "Rotation",
+        "type": "Enum",
+        "value": "0°",
+        "options": [
+          "0°",
+          "90°",
+          "180°",
+          "270°"
+        ]
+      }
+    }
+  },
+  "gradient_radial": {
+    "label": "Gradient Radial",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "radius": {
+        "name": "Radius",
+        "type": "Float",
+        "value": 0.5
+      }
+    }
+  },
+  "uniform_color": {
+    "label": "Uniform Color",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "color": {
+        "name": "Color",
+        "type": "Color",
+        "value": [
+          0.5,
+          0.5,
+          0.5,
+          1
+        ]
+      }
+    }
+  },
+  "image_import": {
+    "label": "Image Import",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "image": {
+        "name": "Image",
+        "type": "Image",
+        "value": {
+          "path": null,
+          "embedded_base64": null
+        }
+      },
+      "embed_in_graph": {
+        "name": "Embed in Graph File",
+        "type": "Bool",
+        "value": false
+      },
+      "grayscale": {
+        "name": "Convert to Grayscale",
+        "type": "Bool",
+        "value": false
+      }
+    }
+  },
+  "invert": {
+    "label": "Invert",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {}
+  },
+  "histogram_scan": {
+    "label": "Value Range",
+    "family": "Filters/Blending & Masking",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "position": {
+        "name": "Position",
+        "type": "Float",
+        "value": 0.5
+      },
+      "contrast": {
+        "name": "Contrast",
+        "type": "Float",
+        "value": 0
+      }
+    }
+  },
+  "blur": {
+    "label": "Blur",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "radius": {
+        "name": "Radius",
+        "type": "Float",
+        "value": 0.01
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "distance_spread": {
+    "label": "Distance",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      },
+      {
+        "id": "source",
+        "name": "Source",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      },
+      {
+        "id": "cell_id",
+        "name": "Cell ID",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "distance": {
+        "name": "Distance",
+        "type": "Float",
+        "value": 0.05
+      },
+      "scale": {
+        "name": "Scale",
+        "type": "Float",
+        "value": 1
+      },
+      "threshold": {
+        "name": "Threshold",
+        "type": "Float",
+        "value": 0.5
+      },
+      "combine_mode": {
+        "name": "Combine Mode",
+        "type": "Enum",
+        "value": "Combine",
+        "options": [
+          "Combine",
+          "Only Source"
+        ]
+      },
+      "luminance_jitter": {
+        "name": "Luminance Jitter",
+        "type": "Float",
+        "value": 0
+      },
+      "luminance_seed": {
+        "name": "Luminance Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "bevel": {
+    "label": "Bevel",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "distance": {
+        "name": "Distance",
+        "type": "Float",
+        "value": 0.05
+      },
+      "convexity": {
+        "name": "Convexity",
+        "type": "Float",
+        "value": 0.3
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "warp": {
+    "label": "Warp",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      },
+      {
+        "id": "intensity",
+        "name": "Intensity",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "amount": {
+        "name": "Amount",
+        "type": "Float",
+        "value": 0.05
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "transform2d": {
+    "label": "Transform 2D",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "offset_x": {
+        "name": "Offset X",
+        "type": "Float",
+        "value": 0
+      },
+      "offset_y": {
+        "name": "Offset Y",
+        "type": "Float",
+        "value": 0
+      },
+      "rotation": {
+        "name": "Rotation",
+        "type": "Float",
+        "value": 0
+      },
+      "scale_x": {
+        "name": "Scale X",
+        "type": "Float",
+        "value": 1
+      },
+      "scale_y": {
+        "name": "Scale Y",
+        "type": "Float",
+        "value": 1
+      },
+      "flip_x": {
+        "name": "Flip Horizontal",
+        "type": "Bool",
+        "value": false
+      },
+      "flip_y": {
+        "name": "Flip Vertical",
+        "type": "Bool",
+        "value": false
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "height_to_normal": {
+    "label": "Height to Normal",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "intensity": {
+        "name": "Intensity",
+        "type": "Float",
+        "value": 1
+      },
+      "format": {
+        "name": "Format",
+        "type": "Enum",
+        "value": "OpenGL"
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "clamp": {
+    "label": "Clamp",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "low": {
+        "name": "Low",
+        "type": "Float",
+        "value": 0
+      },
+      "high": {
+        "name": "High",
+        "type": "Float",
+        "value": 1
+      }
+    }
+  },
+  "threshold": {
+    "label": "Threshold",
+    "family": "Filters/Blending & Masking",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "threshold": {
+        "name": "Threshold",
+        "type": "Float",
+        "value": 0.5
+      }
+    }
+  },
+  "grayscale_conversion": {
+    "label": "Grayscale Conversion",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {}
+  },
+  "checker": {
+    "label": "Checker",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "scale": {
+        "name": "Scale",
+        "type": "Int",
+        "value": 8
+      }
+    }
+  },
+  "dither_pattern": {
+    "label": "Dither Pattern",
+    "family": "Generators/Patterns",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "pattern": {
+        "name": "Pattern",
+        "type": "Enum",
+        "value": "Bayer 4x4",
+        "options": [
+          "Bayer 2x2",
+          "Bayer 4x4",
+          "Bayer 8x8",
+          "Blue Noise",
+          "Dot"
+        ]
+      },
+      "cells_x": {
+        "name": "Cells X",
+        "type": "Int",
+        "value": 64
+      },
+      "cells_y": {
+        "name": "Cells Y",
+        "type": "Int",
+        "value": 64
+      },
+      "rotation": {
+        "name": "Rotation",
+        "type": "Enum",
+        "value": "0°",
+        "options": [
+          "0°",
+          "18.4°",
+          "26.6°",
+          "45°"
+        ]
+      },
+      "dot_size": {
+        "name": "Dot Size",
+        "type": "Float",
+        "value": 0.6
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      }
+    }
+  },
+  "hsl_adjust": {
+    "label": "HSL Adjust",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "hue_shift": {
+        "name": "Hue Shift",
+        "type": "Float",
+        "value": 0
+      },
+      "saturation": {
+        "name": "Saturation",
+        "type": "Float",
+        "value": 1
+      },
+      "lightness": {
+        "name": "Lightness",
+        "type": "Float",
+        "value": 0
+      }
+    }
+  },
+  "color_match": {
+    "label": "Color Match",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      },
+      {
+        "id": "reference",
+        "name": "Reference",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "amount": {
+        "name": "Amount",
+        "type": "Float",
+        "value": 1
+      },
+      "saturation": {
+        "name": "Saturation",
+        "type": "Float",
+        "value": 1
+      },
+      "crop_min": {
+        "name": "Crop Min",
+        "type": "Vec2",
+        "value": [
+          0,
+          0
+        ]
+      },
+      "crop_max": {
+        "name": "Crop Max",
+        "type": "Vec2",
+        "value": [
+          1,
+          1
+        ]
+      }
+    }
+  },
+  "material_preset": {
+    "label": "Material Presets",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "base_color",
+        "name": "Base Color",
+        "type": "Color"
+      },
+      {
+        "id": "roughness",
+        "name": "Roughness",
+        "type": "Gray"
+      },
+      {
+        "id": "metallic",
+        "name": "Metallic",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "base_color",
+        "name": "Base Color",
+        "type": "Color"
+      },
+      {
+        "id": "roughness",
+        "name": "Roughness",
+        "type": "Gray"
+      },
+      {
+        "id": "metallic",
+        "name": "Metallic",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "preset": {
+        "name": "Preset",
+        "type": "Enum",
+        "value": "Aluminum",
+        "options": [
+          "Aluminum",
+          "Aluminum (Anodized Red)",
+          "Amber",
+          "Asphalt (Fresh)",
+          "Banana",
+          "Beer (Pale Lager)",
+          "Beryllium",
+          "Blackboard",
+          "Blood (Deoxygenated)",
+          "Blood (Oxygenated)",
+          "Bone",
+          "Brass",
+          "Brick",
+          "Car Paint",
+          "Cardboard",
+          "Carrot",
+          "Cast Iron",
+          "Cesium",
+          "Charcoal",
+          "Chocolate",
+          "Chromium",
+          "Clay",
+          "Cobalt",
+          "Coffee",
+          "Cola",
+          "Concrete",
+          "Cooking Oil",
+          "Copper",
+          "Cream",
+          "Diamond",
+          "Egg Shell (Brown)",
+          "Egg Shell (White)",
+          "Ethanol",
+          "Eye (Cornea)",
+          "Eye (Lens)",
+          "Eye (Sclera)",
+          "Gasoline",
+          "Germanium",
+          "Glass (Borosilicate)",
+          "Glass (Soda-lime)",
+          "Gold",
+          "Grass",
+          "Gray Card",
+          "Honey (Crystallized)",
+          "Honey (Liquid)",
+          "Ice",
+          "Iridium",
+          "Iron",
+          "Juice (Apple)",
+          "Juice (Cranberry)",
+          "Juice (Grape)",
+          "Juice (Ruby Grapefruit)",
+          "Juice (White Grapefruit)",
+          "Ketchup",
+          "Lead",
+          "Lemon",
+          "Lithium",
+          "Magnesium",
+          "Manganese",
+          "Marble",
+          "Mercury",
+          "Milk",
+          "MIT Black",
+          "Molybdenum",
+          "Musou Black",
+          "Nickel",
+          "Office Paper",
+          "Orange",
+          "Palladium",
+          "Pearl",
+          "Petroleum",
+          "Plastic (Acrylic)",
+          "Plastic (PC)",
+          "Plastic (PET)",
+          "Plastic (PLA)",
+          "Plastic (PP)",
+          "Plastic (PUR)",
+          "Plastic (PVC)",
+          "Platinum",
+          "Polystyrene (Foam)",
+          "Porcelain",
+          "Potassium",
+          "Quartz",
+          "Rubidium",
+          "Rust",
+          "Salt",
+          "Sand",
+          "Sapphire",
+          "Silicon",
+          "Silver",
+          "Skin I",
+          "Skin II",
+          "Skin III",
+          "Skin IV",
+          "Skin V",
+          "Skin VI",
+          "Snow",
+          "Soap Bubble",
+          "Sodium",
+          "Spectralon",
+          "Stainless Steel",
+          "Terracotta",
+          "Tire",
+          "Titanium",
+          "Titanium (Anodized)",
+          "Toilet Paper",
+          "Toner (Black)",
+          "Toothpaste",
+          "Tungsten",
+          "Vanadium",
+          "Vodka (40%)",
+          "Water",
+          "Whiteboard",
+          "Wine (Red)",
+          "Wine (White)",
+          "Zinc"
+        ]
+      },
+      "amount": {
+        "name": "Amount",
+        "type": "Float",
+        "value": 0.5
+      }
+    }
+  },
+  "curve": {
+    "label": "Curve",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "v0": {
+        "name": "At 0.00",
+        "type": "Float",
+        "value": 0
+      },
+      "v1": {
+        "name": "At 0.25",
+        "type": "Float",
+        "value": 0.25
+      },
+      "v2": {
+        "name": "At 0.50",
+        "type": "Float",
+        "value": 0.5
+      },
+      "v3": {
+        "name": "At 0.75",
+        "type": "Float",
+        "value": 0.75
+      },
+      "v4": {
+        "name": "At 1.00",
+        "type": "Float",
+        "value": 1
+      }
+    }
+  },
+  "gradient_map": {
+    "label": "Gradient Map",
+    "family": "Filters/Adjustments",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "gradient": {
+        "name": "Gradient",
+        "type": "Gradient",
+        "value": [
+          {
+            "position": 0,
+            "color": [
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "position": 1,
+            "color": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "simplex_noise": {
+    "label": "Simplex Noise",
+    "family": "Generators/Noise",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "scale": {
+        "name": "Scale",
+        "type": "Int",
+        "value": 4
+      },
+      "octaves": {
+        "name": "Octaves",
+        "type": "Int",
+        "value": 4
+      },
+      "persistence": {
+        "name": "Persistence",
+        "type": "Float",
+        "value": 0.5
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "white_noise": {
+    "label": "White Noise",
+    "family": "Generators/Noise",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "scale_x": {
+        "name": "Scale X",
+        "type": "Int",
+        "value": 16
+      },
+      "scale_y": {
+        "name": "Scale Y",
+        "type": "Int",
+        "value": 16
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      }
+    }
+  },
+  "clouds": {
+    "label": "Clouds",
+    "family": "Generators/Noise",
+    "inputs": [],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "scale": {
+        "name": "Scale",
+        "type": "Int",
+        "value": 4
+      },
+      "softness": {
+        "name": "Softness",
+        "type": "Float",
+        "value": 0.5
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "directional_blur": {
+    "label": "Directional Blur",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "radius": {
+        "name": "Radius",
+        "type": "Float",
+        "value": 0.02
+      },
+      "angle": {
+        "name": "Angle",
+        "type": "Float",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "directional_warp": {
+    "label": "Push Warp",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      },
+      {
+        "id": "intensity",
+        "name": "Intensity",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "angle": {
+        "name": "Angle",
+        "type": "Float",
+        "value": 0
+      },
+      "amount": {
+        "name": "Amount",
+        "type": "Float",
+        "value": 0.1
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "outline": {
+    "label": "Outline",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "mode": {
+        "name": "Mode",
+        "type": "Enum",
+        "value": "Contrast",
+        "options": [
+          "Contrast",
+          "Label"
+        ]
+      },
+      "threshold": {
+        "name": "Threshold",
+        "type": "Float",
+        "value": 0.05
+      },
+      "preblur": {
+        "name": "Preblur",
+        "type": "Float",
+        "value": 0
+      },
+      "width": {
+        "name": "Width",
+        "type": "Float",
+        "value": 0.01
+      },
+      "rounding": {
+        "name": "Rounding",
+        "type": "Float",
+        "value": 0
+      },
+      "softness": {
+        "name": "Softness",
+        "type": "Float",
+        "value": 0
+      },
+      "invert": {
+        "name": "Invert",
+        "type": "Bool",
+        "value": false
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "slope_blur": {
+    "label": "Flow Blur",
+    "family": "Filters/Spatial",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      },
+      {
+        "id": "control",
+        "name": "Control",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "radius": {
+        "name": "Radius",
+        "type": "Float",
+        "value": 0.03
+      },
+      "strength": {
+        "name": "Strength",
+        "type": "Float",
+        "value": 150
+      },
+      "mode": {
+        "name": "Mode",
+        "type": "Enum",
+        "value": "Blur",
+        "options": [
+          "Blur",
+          "Min",
+          "Max",
+          "Chaos"
+        ]
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "height_to_ao": {
+    "label": "Height to AO",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "radius": {
+        "name": "Radius",
+        "type": "Float",
+        "value": 0.02
+      },
+      "intensity": {
+        "name": "Intensity",
+        "type": "Float",
+        "value": 0.6
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "curvature_from_normal": {
+    "label": "Curvature from Normal",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "intensity": {
+        "name": "Intensity",
+        "type": "Float",
+        "value": 4
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "distance_field": {
+    "label": "Distance Field",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Sdf",
+        "type": "Sdf"
+      }
+    ],
+    "fields": {
+      "wrap": {
+        "name": "Wrap",
+        "type": "Bool",
+        "value": true
+      },
+      "threshold": {
+        "name": "Threshold",
+        "type": "Float",
+        "value": 0.5
+      },
+      "max_distance": {
+        "name": "Max Distance",
+        "type": "Float",
+        "value": 0
+      }
+    }
+  },
+  "shape_boolean": {
+    "label": "Shape Boolean",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "a",
+        "name": "A",
+        "type": "Sdf"
+      },
+      {
+        "id": "b",
+        "name": "B",
+        "type": "Sdf"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "sdf",
+        "name": "Sdf",
+        "type": "Sdf"
+      },
+      {
+        "id": "a_only",
+        "name": "A Only",
+        "type": "Gray"
+      },
+      {
+        "id": "b_only",
+        "name": "B Only",
+        "type": "Gray"
+      },
+      {
+        "id": "overlap",
+        "name": "Overlap",
+        "type": "Gray"
+      },
+      {
+        "id": "blend",
+        "name": "Blend",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "op": {
+        "name": "Operation",
+        "type": "Enum",
+        "value": "Union",
+        "options": [
+          "Union",
+          "Subtract",
+          "Intersect"
+        ]
+      },
+      "mode": {
+        "name": "Mode",
+        "type": "Enum",
+        "value": "Hard",
+        "options": [
+          "Hard",
+          "Smooth",
+          "Round",
+          "Chamfer",
+          "Groove"
+        ]
+      },
+      "radius": {
+        "name": "Radius",
+        "type": "Float",
+        "value": 0.02
+      },
+      "groove_depth": {
+        "name": "Groove Depth",
+        "type": "Float",
+        "value": 0.02
+      },
+      "exact": {
+        "name": "Exact",
+        "type": "Bool",
+        "value": true
+      }
+    }
+  },
+  "redistance": {
+    "label": "Redistance",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "sdf",
+        "name": "Sdf",
+        "type": "Sdf"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Sdf",
+        "type": "Sdf"
+      }
+    ],
+    "fields": {
+      "wrap": {
+        "name": "Wrap",
+        "type": "Bool",
+        "value": true
+      }
+    }
+  },
+  "bevel_profile": {
+    "label": "Bevel Profile",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "sdf",
+        "name": "Sdf",
+        "type": "Sdf"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "Gray"
+      },
+      {
+        "id": "edge",
+        "name": "Edge",
+        "type": "Gray"
+      },
+      {
+        "id": "top",
+        "name": "Top",
+        "type": "Gray"
+      },
+      {
+        "id": "u",
+        "name": "U",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "preset": {
+        "name": "Preset",
+        "type": "Enum",
+        "value": "Round",
+        "options": [
+          "Chamfer",
+          "Round",
+          "Cove",
+          "Ogee",
+          "Step",
+          "Lip",
+          "Flat",
+          "Custom"
+        ]
+      },
+      "width": {
+        "name": "Width",
+        "type": "Float",
+        "value": 0.05
+      },
+      "wall": {
+        "name": "Wall",
+        "type": "Float",
+        "value": 0
+      },
+      "depth": {
+        "name": "Depth",
+        "type": "Float",
+        "value": 1
+      },
+      "base": {
+        "name": "Base",
+        "type": "Float",
+        "value": 0
+      },
+      "inward": {
+        "name": "Inward",
+        "type": "Bool",
+        "value": true
+      },
+      "custom_y0": {
+        "name": "Custom Y 0.0",
+        "type": "Float",
+        "value": 0
+      },
+      "custom_y1": {
+        "name": "Custom Y 0.2",
+        "type": "Float",
+        "value": 0.6
+      },
+      "custom_y2": {
+        "name": "Custom Y 0.6",
+        "type": "Float",
+        "value": 0.7
+      },
+      "custom_y3": {
+        "name": "Custom Y 1.0",
+        "type": "Float",
+        "value": 1
+      }
+    }
+  },
+  "edge_wear": {
+    "label": "Edge Wear",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "sdf",
+        "name": "Sdf",
+        "type": "Sdf"
+      },
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "wear",
+        "name": "Wear",
+        "type": "Gray"
+      },
+      {
+        "id": "cavity",
+        "name": "Cavity",
+        "type": "Gray"
+      },
+      {
+        "id": "height",
+        "name": "Height",
+        "type": "Gray"
+      }
+    ],
+    "fields": {
+      "band": {
+        "name": "Band",
+        "type": "Float",
+        "value": 0.012
+      },
+      "amount": {
+        "name": "Amount",
+        "type": "Float",
+        "value": 0.5
+      },
+      "falloff": {
+        "name": "Falloff",
+        "type": "Float",
+        "value": 1.5
+      },
+      "chip_cells": {
+        "name": "Chip Cells",
+        "type": "Int",
+        "value": 24
+      },
+      "softness": {
+        "name": "Softness",
+        "type": "Float",
+        "value": 0.08
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 7
+      },
+      "cavity_width": {
+        "name": "Cavity Width",
+        "type": "Float",
+        "value": 0.006
+      },
+      "curvature_sigma": {
+        "name": "Curvature Sigma",
+        "type": "Float",
+        "value": 1.5
+      },
+      "chip_depth": {
+        "name": "Chip Depth",
+        "type": "Float",
+        "value": 0.04
+      }
+    }
+  },
+  "channel_pack": {
+    "label": "Channel Packer",
+    "family": "Converters",
+    "inputs": [
+      {
+        "id": "r",
+        "name": "R (AO)",
+        "type": "Gray"
+      },
+      {
+        "id": "g",
+        "name": "G (Roughness)",
+        "type": "Gray"
+      },
+      {
+        "id": "b",
+        "name": "B (Metallic)",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {}
+  },
+  "channel_split": {
+    "label": "Channel Split",
+    "family": "Filters/Glitch",
+    "inputs": [
+      {
+        "id": "image",
+        "name": "Image",
+        "type": "Color"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "offset_r": {
+        "name": "Offset R",
+        "type": "Vec2",
+        "value": [
+          0.01,
+          0
+        ]
+      },
+      "offset_g": {
+        "name": "Offset G",
+        "type": "Vec2",
+        "value": [
+          0,
+          0
+        ]
+      },
+      "offset_b": {
+        "name": "Offset B",
+        "type": "Vec2",
+        "value": [
+          -0.01,
+          0
+        ]
+      },
+      "strength": {
+        "name": "Strength",
+        "type": "Float",
+        "value": 1
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "block_shift": {
+    "label": "Block Shift",
+    "family": "Filters/Glitch",
+    "inputs": [
+      {
+        "id": "image",
+        "name": "Image",
+        "type": "Color"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "columns": {
+        "name": "Columns",
+        "type": "Int",
+        "value": 8
+      },
+      "rows": {
+        "name": "Rows",
+        "type": "Int",
+        "value": 8
+      },
+      "amount": {
+        "name": "Amount",
+        "type": "Float",
+        "value": 0.3
+      },
+      "max_offset": {
+        "name": "Max Offset",
+        "type": "Float",
+        "value": 0.1
+      },
+      "direction": {
+        "name": "Direction",
+        "type": "Enum",
+        "value": "Both",
+        "options": [
+          "Horizontal",
+          "Vertical",
+          "Both"
+        ]
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "scanline_jitter": {
+    "label": "Scanline Jitter",
+    "family": "Filters/Glitch",
+    "inputs": [
+      {
+        "id": "image",
+        "name": "Image",
+        "type": "Color"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "lines": {
+        "name": "Lines",
+        "type": "Int",
+        "value": 32
+      },
+      "amount": {
+        "name": "Amount",
+        "type": "Float",
+        "value": 0.3
+      },
+      "max_offset": {
+        "name": "Max Offset",
+        "type": "Float",
+        "value": 0.05
+      },
+      "orientation": {
+        "name": "Orientation",
+        "type": "Enum",
+        "value": "Horizontal",
+        "options": [
+          "Horizontal",
+          "Vertical"
+        ]
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      },
+      "tiling_mode": {
+        "name": "Tiling",
+        "type": "Enum",
+        "value": "Both (Seamless)",
+        "options": [
+          "Both (Seamless)",
+          "Horizontal Only",
+          "Vertical Only",
+          "Off"
+        ]
+      }
+    }
+  },
+  "ordered_dither": {
+    "label": "Ordered Dither",
+    "family": "Filters/Stylize",
+    "inputs": [
+      {
+        "id": "image",
+        "name": "Image",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "pattern": {
+        "name": "Pattern",
+        "type": "Enum",
+        "value": "Bayer 4x4",
+        "options": [
+          "Bayer 2x2",
+          "Bayer 4x4",
+          "Bayer 8x8",
+          "Blue Noise"
+        ]
+      },
+      "cells": {
+        "name": "Cells",
+        "type": "Int",
+        "value": 64
+      },
+      "levels": {
+        "name": "Levels",
+        "type": "Int",
+        "value": 4
+      },
+      "spread": {
+        "name": "Spread",
+        "type": "Float",
+        "value": 1
+      },
+      "bias": {
+        "name": "Bias",
+        "type": "Float",
+        "value": 0
+      },
+      "mode": {
+        "name": "Mode",
+        "type": "Enum",
+        "value": "Luminance",
+        "options": [
+          "Per Channel",
+          "Luminance"
+        ]
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      }
+    }
+  },
+  "palette_dither": {
+    "label": "Palette Dither",
+    "family": "Filters/Stylize",
+    "inputs": [
+      {
+        "id": "image",
+        "name": "Image",
+        "type": "Color"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "palette": {
+        "name": "Palette",
+        "type": "Gradient",
+        "value": [
+          {
+            "position": 0,
+            "color": [
+              0,
+              0,
+              0,
+              1
+            ]
+          },
+          {
+            "position": 0.5,
+            "color": [
+              0.5,
+              0.5,
+              0.5,
+              1
+            ]
+          },
+          {
+            "position": 1,
+            "color": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "pattern": {
+        "name": "Pattern",
+        "type": "Enum",
+        "value": "Bayer 4x4",
+        "options": [
+          "Bayer 2x2",
+          "Bayer 4x4",
+          "Bayer 8x8",
+          "Blue Noise"
+        ]
+      },
+      "cells": {
+        "name": "Cells",
+        "type": "Int",
+        "value": 64
+      },
+      "spread": {
+        "name": "Spread",
+        "type": "Float",
+        "value": 1
+      },
+      "distance": {
+        "name": "Distance",
+        "type": "Enum",
+        "value": "Perceptual",
+        "options": [
+          "RGB",
+          "Perceptual"
+        ]
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      }
+    }
+  },
+  "data_corrupt": {
+    "label": "Data Corrupt",
+    "family": "Filters/Glitch",
+    "inputs": [
+      {
+        "id": "image",
+        "name": "Image",
+        "type": "Color"
+      },
+      {
+        "id": "mask",
+        "name": "Mask",
+        "type": "Gray"
+      }
+    ],
+    "outputs": [
+      {
+        "id": "output",
+        "name": "Output",
+        "type": "Color"
+      }
+    ],
+    "fields": {
+      "columns": {
+        "name": "Columns",
+        "type": "Int",
+        "value": 8
+      },
+      "rows": {
+        "name": "Rows",
+        "type": "Int",
+        "value": 8
+      },
+      "amount": {
+        "name": "Amount",
+        "type": "Float",
+        "value": 0.2
+      },
+      "effect": {
+        "name": "Effect",
+        "type": "Enum",
+        "value": "Mix",
+        "options": [
+          "Posterize",
+          "Channel Swap",
+          "Invert",
+          "Mix"
+        ]
+      },
+      "seed": {
+        "name": "Seed",
+        "type": "Seed",
+        "value": 0
+      }
+    }
+  },
+  "output_base_color": {
+    "label": "Output: Base Color",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  },
+  "output_normal": {
+    "label": "Output: Normal",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  },
+  "output_roughness": {
+    "label": "Output: Roughness",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  },
+  "output_metallic": {
+    "label": "Output: Metallic",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  },
+  "output_height": {
+    "label": "Output: Height",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  },
+  "output_ambient_occlusion": {
+    "label": "Output: Ambient Occlusion",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  },
+  "output_orm": {
+    "label": "Output: ORM",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  },
+  "output_emissive": {
+    "label": "Output: Emissive",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  },
+  "output_alpha": {
+    "label": "Output: Alpha",
+    "family": "Output",
+    "inputs": [
+      {
+        "id": "input",
+        "name": "Input",
+        "type": "Color"
+      }
+    ],
+    "outputs": [],
+    "fields": {}
+  }
+}

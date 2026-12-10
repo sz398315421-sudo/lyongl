@@ -56,7 +56,9 @@ export const presets = presetCatalog.filter(preset=>renderModes.includes(preset.
 export function makeLayer(source = presets[1]): Layer {
   return {id:id(), name:source.name, preset:source.id, visible:true, locked:false, blend:'Normal', params:structuredClone(source.params), curves:structuredClone(source.curves), keyframes:[]}
 }
+export const projectDefaults = { width: 1920, height: 1080, duration: 5, fps: 30 }
+
 export function newProject(): Project {
   const base = makeLayer()
-  return {version:1,name:'未命名音波',preset:'blue',width:1920,height:1080,background:'#080910',transparent:false,duration:5,fps:30,layers:[base],selected:base.id}
+  return {version:1,name:'未命名音波',preset:'blue',...projectDefaults,background:'#080910',transparent:false,layers:[base],selected:base.id}
 }

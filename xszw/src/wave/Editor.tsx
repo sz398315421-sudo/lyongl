@@ -2,6 +2,7 @@ import { fieldTimelineKeys } from './fields'
 import { advancedCurves, fieldMotionLabel } from './advanced-config'
 import type { FieldMode } from './fields'
 import { fieldCurves } from './field-presets'
+import { presetCatalog, projectDefaults } from './presets'
 import { ArrowCounterClockwiseIcon as ArrowCounterClockwise } from '@phosphor-icons/react/ArrowCounterClockwise'
 import { ArrowsLeftRightIcon as ArrowsLeftRight } from '@phosphor-icons/react/ArrowsLeftRight'
 import { ArrowsDownUpIcon as ArrowsDownUp } from '@phosphor-icons/react/ArrowsDownUp'
@@ -197,13 +198,13 @@ function Timeline(){
         labelFor={value=>fieldMotionLabel(layer.params.field?.mode,value)}
         onChange={value=>s.param('animation',value)}/></label>
       <span className="timeline-spacer"/>
-      <label>时长 <NumberBox label="循环时长" unit="秒" value={project.duration} min={.1} max={120} step={.1} onChange={setDuration}/></label>
+      <label>时长 <NumberBox label="循环时长" unit="秒" value={project.duration} defaultValue={projectDefaults.duration} min={.1} max={120} step={.1} onChange={setDuration}/></label>
       <Select label="循环时长预设" value={([3,5,10].includes(project.duration)?`${project.duration}s`:'Custom')}
         items={['3s','5s','10s','Custom']} onChange={value=>{
           if(value==='Custom')document.querySelector<HTMLInputElement>('[aria-label="循环时长"]')?.focus()
           else setDuration(parseInt(value))
         }}/>
-      <label>帧率 <NumberBox label="项目帧率" value={project.fps} min={1} max={120} onChange={fps=>s.update(p=>({...p,fps:Math.round(fps)}))}/></label>
+      <label>帧率 <NumberBox label="项目帧率" value={project.fps} defaultValue={projectDefaults.fps} min={1} max={120} onChange={fps=>s.update(p=>({...p,fps:Math.round(fps)}))}/></label>
     </div>
     <div className="timeline-controls timeline-keys">
       <label>关键帧参数 <select aria-label="关键帧参数" value={parameter} onChange={e=>{setParameter(e.target.value as Numeric);setSelected(null)}}>
@@ -211,8 +212,8 @@ function Timeline(){
       </select></label>
       <button type="button" className="timeline-add" aria-label="添加或更新关键帧" disabled={layer.locked} onClick={add}><Diamond size={14}/> 添加关键帧</button>
       <IconButton label="删除关键帧" disabled={!current||layer.locked} onClick={()=>{s.patchLayer(l=>({...l,keyframes:l.keyframes.filter(k=>k.parameter!==parameter||k.time!==selected)}));setSelected(null)}}><Trash size={14}/></IconButton>
-      {current&&<><label>数值 <NumberBox label="关键帧数值" value={current.value} min={controls[parameter][2]} max={controls[parameter][3]} step={controls[parameter][4]} disabled={layer.locked} onChange={setKey}/></label>
-        <label>时间 <NumberBox label="关键帧时间" unit="秒" value={current.time} min={0} max={project.duration} step={1/project.fps} disabled={layer.locked} onChange={setTime}/></label></>}
+      {current&&<><label>数值 <NumberBox label="关键帧数值" value={current.value} defaultValue={presetCatalog.find(preset=>preset.id===layer.preset)?.params[parameter]??controls[parameter][1]} min={controls[parameter][2]} max={controls[parameter][3]} step={controls[parameter][4]} disabled={layer.locked} onChange={setKey}/></label>
+        <label>时间 <NumberBox label="关键帧时间" unit="秒" value={current.time} defaultValue={0} min={0} max={project.duration} step={1/project.fps} disabled={layer.locked} onChange={setTime}/></label></>}
     </div>
     <div className="timeline-ruler" style={{'--time':`${time/project.duration*100}%`} as CSSProperties}>
       <div className="ruler-labels" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);seekPointer(e)}}

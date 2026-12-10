@@ -1,5 +1,17 @@
 # 像素造物
 
+## 材质工作台
+
+从左侧「材质」进入，或打开 `/xszw/?tool=material`。左栏提供 7 个材质工程预设和 75 个节点定义，中间显示可编辑节点图、2D 通道和 3D 预览，右栏提供节点参数、贴图导出和应用到图像工作台。支持导入和保存 `.mcgraph`，以及 PNG、EXR 和贴图 ZIP 导出。
+
+3D 预览支持原版的摄影棚、威尼斯日落、晴天户外和夜景四套环境，以及本地 HDR、EXR 导入、曝光和环境背景。WebGL 预览使用 GGX 材质、环境反射、法线、粗糙度、金属度、环境遮蔽、高度和透明度贴图。
+
+示例、节点定义和四套环境来自 [MaterialCreator 固定版本](https://github.com/Calla-Ji/materialcreator/tree/1b1236d6ac5e942d8037dc4ba8ee5c1755765d10)。[仓库许可](public/materialcreator-LICENSE.txt)随构建分发。HDRI 由 Greg Zaal 创作并经 [Poly Haven](https://polyhaven.com/license) 以 CC0 提供，测量材质数据来自 [Physically Based](https://github.com/AntonPalmqvist/physically-based-api)，抖色蓝噪声来自 [Christoph Peters 的 CC0 蓝噪声贴图](https://momentsingraphics.de/BlueNoise.html)。
+
+纱线截面、织物生成和织物示例的上游处理链通过 WebGPU 运行原版着色器。图像描摹与路径简化通过 WebAssembly 运行原版几何算法，保留贝塞尔控制柄及孔洞，可连接到后续路径节点或导出 SVG。其他节点及混合工程中浏览器自行计算的环节仍可能与原版不同。运行环境缺少 WebGPU 时会使用兼容纺织预览。着色器与描摹代码来自同一固定版本。
+
+描摹二进制随网站提供。需要重新编译时，在此目录安装 Rust 稳定版和 `wasm32-unknown-unknown` 目标，再运行 `rustc --crate-type cdylib --target wasm32-unknown-unknown --edition 2021 -C opt-level=3 -C panic=abort -C strip=symbols tools/material-trace/lib.rs -o public/material-trace.wasm`。
+
 全中文图像艺术工作台。支持故障艺术、字符成像、液态纹理、自然流动与科技粒子五类实时图像效果，以及独立的程序音波编辑模式。
 
 ## 本地运行

@@ -10,8 +10,9 @@ type PlayerState = MusicSettings & {
   name:string; duration:number; time:number; playing:boolean; loading:boolean; error:string;
   volume:number; loop:boolean; revision:number;
 }
+export const defaultMusicVolume = .8
 const emptyTrack = {name:'',duration:0,time:0,playing:false,loading:false,error:''}
-export const useMusic = create<PlayerState>(()=>({...emptyTrack,...defaultMusicSettings,volume:.8,loop:false,revision:0}))
+export const useMusic = create<PlayerState>(()=>({...emptyTrack,...defaultMusicSettings,volume:defaultMusicVolume,loop:false,revision:0}))
 
 export function setMusicSettings(settings:Partial<MusicSettings>) {
   useMusic.setState(state=>({...settings,revision:state.revision+1}))
