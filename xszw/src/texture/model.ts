@@ -89,6 +89,7 @@ export type TextureDocument = {
   foreground: string
   background: string
   transparent: boolean
+  seamless: boolean
   opacity: number
   hole: number
   image?: ImageSource
@@ -112,7 +113,7 @@ export const fitRegion = (board: Artboard): Region => ({
 export const makeDocument = (board: Artboard, params: Partial<TextureParams>, foreground: string, background: string, kind: MotionKind): TextureDocument => ({
   board, params: { ...defaultParams, ...params },
   shape: 'preset', mask: 'rectangle', invertMask: false, feather: 0, maskInset: 0,
-  region: fitRegion(board), foreground, background, transparent: false, opacity: 100, hole: 0, sampling: { ...defaultImageSettings }, fields: [],
+  region: fitRegion(board), foreground, background, transparent: false, seamless: false, opacity: 100, hole: 0, sampling: { ...defaultImageSettings }, fields: [],
   motion: { kind, duration: 4, fps: 30, speed: 1, delay: 0, amplitude: 62, wavelength: 1, angle: 0, phase: 0, curve: 'linear', loop: 'repeat', keyframes: [], seed: 1 },
 })
 

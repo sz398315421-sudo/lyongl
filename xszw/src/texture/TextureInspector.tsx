@@ -198,6 +198,10 @@ export function RegionPanel({ doc, board, defaultPitch, mode, lock, snap, onMode
       <button className="button quiet texture-fit-button" type="button" onClick={() => onEdit(doc => ({ ...doc, region: { ...fitRegion(board), perspective: doc.region.perspective } }))}>适应画布</button>
     </div>
     <section className="control-section texture-controls">
+      <Check label="无缝平铺" value={doc.seamless} onChange={seamless => onEdit(doc => ({ ...doc, seamless }))}/>
+      {doc.seamless && <p className="texture-hint">左上区域用于编辑，四个象限镜像同步。导出的 PNG 可沿上下左右连续重复。</p>}
+    </section>
+    <section className="control-section texture-controls">
       <div className="texture-controls-heading"><h3>透视</h3>
         <Check label="启用透视" value={r.perspective?.enabled ?? false} onChange={enabled => onEdit(doc => ({
           ...doc, region: { ...doc.region, perspective: { enabled, corners: doc.region.perspective?.corners ?? defaultPerspective } },

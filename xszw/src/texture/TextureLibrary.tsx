@@ -7,7 +7,7 @@ import { ImageSquareIcon as ImageSquare } from '@phosphor-icons/react/ImageSquar
 import { StackIcon as Stack } from '@phosphor-icons/react/Stack'
 import { TriangleIcon as Triangle } from '@phosphor-icons/react/Triangle'
 import { XIcon as X } from '@phosphor-icons/react/X'
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { ImageView, TextureDocument } from './model'
 import type { MotionPreview } from './motion'
@@ -24,12 +24,12 @@ type PresetsProps = {
   onSample: (sample: TextureSample) => void
 }
 
-function PreviewFootprint({ sample, doc, label, preview, view }: {
-  sample: TextureSample; doc: TextureDocument; label?: string; preview?: MotionPreview; view?: ImageView
+function PreviewFootprint({ sample, doc, label, preview, view, repeats }: {
+  sample: TextureSample; doc: TextureDocument; label?: string; preview?: MotionPreview; view?: ImageView; repeats?: 1 | 3
 }) {
   return <div className={'texture-footprint' + (doc.transparent ? ' checker' : '')}
     style={{ '--footprint': doc.board.width / doc.board.height } as CSSProperties}>
-    <TextureCanvas sample={sample} doc={doc} label={label} preview={preview} view={view}/>
+    <TextureCanvas sample={sample} doc={doc} label={label} preview={preview} view={view} repeats={repeats}/>
   </div>
 }
 
@@ -106,11 +106,16 @@ export function LargePreview({ sample, doc, preview, view, onClose }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => { dialog.current?.showModal() }, [])
+  const [tiled, setTiled] = useState(doc.seamless)
   return <dialog ref={dialog} className="texture-dialog" aria-labelledby="texture-dialog-title" onClose={onClose}>
     <header>
       <h2 id="texture-dialog-title">{sample.title}</h2>
+      {doc.seamless && <div className="texture-preview-mode" role="group" aria-label="平铺预览模式">
+        <button type="button" className="button quiet" aria-pressed={!tiled} onClick={() => setTiled(false)}>单张</button>
+        <button type="button" className="button quiet" aria-pressed={tiled} onClick={() => setTiled(true)}>3 × 3 平铺</button>
+      </div>}
       <form method="dialog"><button className="icon-button" aria-label="关闭大图预览" autoFocus><X size={19}/></button></form>
     </header>
-    <div className="texture-dialog-art"><PreviewFootprint sample={sample} doc={doc} label={sample.title + '大图'} preview={preview} view={view}/></div>
+    <div className="texture-dialog-art"><PreviewFootprint sample={sample} doc={doc} label={sample.title + (tiled ? '平铺预览' : '大图')} preview={preview} view={view} repeats={tiled ? 3 : 1}/></div>
   </dialog>
 }

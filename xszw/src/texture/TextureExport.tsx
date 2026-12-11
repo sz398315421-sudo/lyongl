@@ -73,7 +73,7 @@ export function TextureExport({ sample, doc, preview, onClose, onDone }: {
           <strong>{item}</strong>{item === format && <Check size={15}/>}
         </button>)}</div>
       </fieldset>
-      <p className="texture-hint">{format === 'PNG' ? doc.board.width + ' × ' + doc.board.height + ' 像素 · 当前纹理帧' : '保留参数、关键帧和已上传的图片。'}</p>
+      <p className="texture-hint">{format === 'PNG' ? doc.board.width + ' × ' + doc.board.height + (doc.seamless ? ' 像素 · 无缝平铺单元' : ' 像素 · 当前纹理帧') : '保留参数、关键帧和已上传的图片。'}</p>
       {error && <p className="form-error" role="alert">{error}</p>}
       <footer><button type="button" className="button quiet" disabled={busy} onClick={onClose}>取消</button>
         <button type="submit" className="button primary" disabled={busy}><Download size={17}/>{busy ? '导出中…' : '下载 ' + format}</button></footer>

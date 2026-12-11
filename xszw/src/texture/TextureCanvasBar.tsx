@@ -79,9 +79,9 @@ export function TextureCanvasBar({ sample, doc, onEdit, canUndo, canRedo, onUndo
 }
 
 const views = { original: '原图', matrix: '矩阵', split: '对比' } as const
-export function TextureCanvasTools({ zoom, onZoom, handles, onHandles, onPreview, view, hasImage, onView }: {
+export function TextureCanvasTools({ zoom, onZoom, handles, onHandles, onPreview, seamless, view, hasImage, onView }: {
   zoom: number; onZoom: (v: number) => void; handles: boolean; onHandles: () => void; onPreview: () => void
-  view: ImageView; hasImage: boolean; onView: (view: ImageView) => void
+  seamless: boolean; view: ImageView; hasImage: boolean; onView: (view: ImageView) => void
 }) {
   return <div className="wave-mode texture-stage-tools">
     {hasImage && <div className="texture-image-views" role="group" aria-label="图片预览模式">
@@ -98,7 +98,7 @@ export function TextureCanvasTools({ zoom, onZoom, handles, onHandles, onPreview
       <button type="button" className="zoom-readout" aria-label="重置画布缩放" title="适应画布" onClick={() => onZoom(100)}>{zoom}%</button>
       <IconButton label="放大画布" disabled={zoom >= 200} onClick={() => onZoom(zoom + 25)}><Plus size={15}/></IconButton>
       <span className="vline"/>
-      <IconButton label="放大预览" onClick={onPreview}><CornersOut size={17}/></IconButton>
+      <IconButton label={seamless ? '平铺预览' : '放大预览'} onClick={onPreview}><CornersOut size={17}/></IconButton>
     </div>
   </div>
 }

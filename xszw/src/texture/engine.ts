@@ -488,12 +488,47 @@ function drawProjectedTexture(ctx: CanvasRenderingContext2D, design: TextureDesi
   }
 }
 
+let mirrorSurface: CanvasRenderingContext2D | undefined
+
+function drawSeamlessTexture(ctx: CanvasRenderingContext2D, design: TextureDesign, doc: TextureDocument,
+  board: Artboard, preview: MotionPreview | undefined, heatmap: Field | undefined, view: ImageView) {
+  const { width, height } = ctx.canvas
+  if (!width || !height) return
+  const tileWidth = Math.ceil(width / 2), tileHeight = Math.ceil(height / 2)
+  const surface = mirrorSurface ??= document.createElement('canvas').getContext('2d')!
+  if (surface.canvas.width !== tileWidth || surface.canvas.height !== tileHeight) {
+    surface.canvas.width = tileWidth
+    surface.canvas.height = tileHeight
+  }
+  const source = { ...doc, seamless: false }
+  const split = view === 'split' && !!doc.image
+  if (!split) drawTexture(surface, design, source, board, preview, heatmap, view)
+  // Clip at integer-pixel boundaries so odd dimensions never blend a transparent pixel twice.
+  for (const column of [0, 1]) {
+    if (split) drawTexture(surface, design, source, board, preview, heatmap, column ? 'matrix' : 'original')
+    for (const row of [0, 1]) {
+      const left = column ? tileWidth : 0, top = row ? tileHeight : 0
+      const clip = new Path2D()
+      clip.rect(left, top, column ? width - tileWidth : tileWidth, row ? height - tileHeight : tileHeight)
+      ctx.save()
+      ctx.clip(clip)
+      ctx.setTransform(column ? -1 : 1, 0, 0, row ? -1 : 1, column ? width : 0, row ? height : 0)
+      ctx.drawImage(surface.canvas, 0, 0)
+      ctx.restore()
+    }
+  }
+}
+
 export function drawTexture(ctx: CanvasRenderingContext2D, design: TextureDesign, doc: TextureDocument, board: Artboard, preview?: MotionPreview, heatmap?: Field, view: ImageView = 'matrix') {
   const { canvas } = ctx
   const { region } = doc
   const width = region.width / region.scaleX, height = region.height / region.scaleY
   ctx.resetTransform()
   ctx.clearRect(0, 0, canvas.width, canvas.height)
+  if (doc.seamless) {
+    drawSeamlessTexture(ctx, design, doc, board, preview, heatmap, view)
+    return
+  }
   const background = () => {
     if (doc.transparent) return
     ctx.fillStyle = doc.background

@@ -132,7 +132,7 @@ export async function readTextureProject(value: unknown): Promise<{ sample: Text
     board, params, shape, fields: readFields(d.fields), motion: readMotion(d.motion, base.motion),
     foreground: color(d.foreground, base.foreground), background: color(d.background, base.background),
     opacity: number(d.opacity, base.opacity, 0, 100), hole: number(d.hole, base.hole, 0, 100),
-    transparent: boolean(d.transparent, base.transparent), invertMask: boolean(d.invertMask, base.invertMask),
+    transparent: boolean(d.transparent, base.transparent), seamless: boolean(d.seamless, base.seamless), invertMask: boolean(d.invertMask, base.invertMask),
     mask: choice(d.mask, ['rectangle', 'ellipse', 'hexagon'], base.mask),
     feather: number(d.feather, base.feather, 0, 60), maskInset: number(d.maskInset, base.maskInset, -40, 120),
     region: {

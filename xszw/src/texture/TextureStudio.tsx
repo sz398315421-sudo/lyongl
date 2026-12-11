@@ -332,7 +332,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
             </button>
           </div> : <>
             <TextureStage sample={selected} doc={doc} field={field} heatmap={!!fieldEditing && heatmap && field?.id !== presetFieldId}
-              tool={!showHandles || view === 'original' ? 'clean' : fieldEditing ? 'field' : 'region'} mode={mode} lock={lock} snap={snap}
+              tool={!showHandles || view === 'original' || (doc.seamless && view === 'split') ? 'clean' : fieldEditing ? 'field' : 'region'} mode={mode} lock={lock} snap={snap}
               preview={preview} view={view} zoom={zoom} onPointer={setPointer} onChange={next => edit(() => next)} {...gesture}/>
             <span className="texture-render-status"><i/>实时预览</span>
           </>}
@@ -342,7 +342,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
           </div>}
         </div>
         {(!isImage || hasImage) && <TextureCanvasTools zoom={zoom} onZoom={setZoom} handles={showHandles} onHandles={() => setShowHandles(!showHandles)}
-          onPreview={() => setDialog('preview')} view={view} hasImage={hasImage} onView={setImageView}/>}
+          onPreview={() => setDialog('preview')} seamless={doc.seamless} view={view} hasImage={hasImage} onView={setImageView}/>}
         <Timeline motion={doc.motion} defaults={selected.document.motion} clock={clock} onEdit={edit} gesture={gesture}/>
       </main>
       <aside className={'properties texture-properties' + (panel === 'properties' ? ' mobile-visible' : '')}

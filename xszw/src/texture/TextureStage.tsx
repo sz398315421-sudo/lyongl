@@ -157,7 +157,8 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
     return () => observer.disconnect()
   }, [board])
   const r = doc.region
-  const size = Math.max(6, 9 / Math.max(.1, fit))
+  const editFit = doc.seamless ? fit / 2 : fit
+  const size = Math.max(6, 9 / Math.max(.05, editFit))
   const point = (event: { clientX: number; clientY: number }) => {
     const inverse = svg.current?.getScreenCTM()?.inverse()
     return inverse ? new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse) : { x: 0, y: 0 }
@@ -203,7 +204,7 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
     } else if (field) {
       onChange(replaceField(field, updateField(field, handle, boardToLocal(p, initial.region), initial.region, event.shiftKey), initial))
     } else {
-      onChange(transform(initial, board, handle, start, p, mode, lock || event.shiftKey, snap, 7 / Math.max(.1, fit)))
+      onChange(transform(initial, board, handle, start, p, mode, lock || event.shiftKey, snap, 7 / Math.max(.05, editFit)))
     }
   }
 
@@ -258,7 +259,7 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
   </g>
   const perspective = r.perspective?.enabled ?? false
   const corners = unitQuad.map(boardPoint)
-  const rotation = boardPoint({ x: .5, y: -25 / Math.max(.1, fit) / r.height })
+  const rotation = boardPoint({ x: .5, y: -25 / Math.max(.05, editFit) / r.height })
   const a = field ? boardPoint(field.start) : undefined
   const b = field ? boardPoint(field.end) : undefined
   const path = field ? pathNodes(field) : undefined
@@ -279,7 +280,7 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
     <div className={'texture-artboard' + (doc.transparent ? ' checker' : '')} style={{ width: board.width * fit, height: board.height * fit }}>
       <TextureCanvas sample={sample} doc={doc} preview={preview} heatmap={heatmap ? field : undefined} view={view} label={sample.title + '画布'}/>
       {view === 'split' && <div className="texture-compare-line" aria-hidden="true"><span>原图</span><span>矩阵</span></div>}
-      <svg ref={svg} viewBox={'0 0 ' + board.width + ' ' + board.height} className="texture-overlay"
+      <svg ref={svg} viewBox={'0 0 ' + board.width + ' ' + board.height} className={'texture-overlay' + (doc.seamless ? ' seamless-source' : '')}
         onPointerMove={drag} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
         onPointerLeave={() => { if (doc.motion.kind === 'pointer') onPointer(undefined) }}
         onDoubleClick={e => {
