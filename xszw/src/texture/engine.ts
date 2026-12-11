@@ -1,9 +1,11 @@
+import { drawPerspectivePlane } from './perspective-renderer'
+import { mapQuad, unitQuad } from './perspective'
 import { activeMorphShapes, densityWarp, fieldSampler, fieldValue } from './field'
 import { cellRandom, imageRect, sampleMatrix } from './image-matrix'
 import { presetMap } from './preset-gradient'
 import { createMotion } from './motion'
 import type { MotionPreview } from './motion'
-import { clamp, cos01, mix, period, radians, smooth, wrap } from './model'
+import { clamp, cos01, localToBoard, mix, period, radians, smooth, wrap } from './model'
 import type { Artboard, Field, ImageView, MorphStop, TextureDesign, TextureDocument, UnitShape } from './model'
 
 const root3 = Math.sqrt(3)
@@ -444,13 +446,52 @@ function setup(ctx: CanvasRenderingContext2D, doc: TextureDocument, board: Artbo
 const buffers = new WeakMap<HTMLCanvasElement, [HTMLCanvasElement, HTMLCanvasElement]>()
 const heatmaps = new WeakMap<Field, HTMLCanvasElement>()
 
+let perspectiveSurface: CanvasRenderingContext2D | undefined
+
+function drawProjectedTexture(ctx: CanvasRenderingContext2D, design: TextureDesign, doc: TextureDocument,
+  board: Artboard, preview: MotionPreview | undefined, heatmap: Field | undefined, view: ImageView) {
+  const { width, height } = ctx.canvas
+  const { region } = doc
+  const corners = mapQuad(unitQuad, point => {
+    const projected = localToBoard(point, region)
+    return { x: projected.x / board.width, y: projected.y / board.height }
+  })
+  const edge = (a: number, b: number) => Math.hypot((corners[a].x - corners[b].x) * width, (corners[a].y - corners[b].y) * height)
+  const sw = Math.max(edge(0, 1), edge(3, 2), region.width * width / board.width)
+  const sh = Math.max(edge(0, 3), edge(1, 2), region.height * height / board.height)
+  const scale = Math.min(1, 4096 / Math.max(sw, sh))
+  const sourceWidth = Math.max(1, Math.ceil(sw * scale)), sourceHeight = Math.max(1, Math.ceil(sh * scale))
+  const plane = perspectiveSurface ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
+  if (plane.canvas.width !== sourceWidth || plane.canvas.height !== sourceHeight) {
+    plane.canvas.width = sourceWidth
+    plane.canvas.height = sourceHeight
+  }
+  const flat = {
+    ...doc,
+    transparent: true,
+    region: { ...region, x: region.width / 2, y: region.height / 2, angle: 0, perspective: undefined },
+  }
+  const draw = (imageView: ImageView) => {
+    drawTexture(plane, design, flat, region, preview, heatmap, imageView)
+    drawPerspectivePlane(ctx, plane, corners)
+  }
+  draw(view === 'split' ? 'matrix' : view)
+  if (view === 'split' && doc.image) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(0, 0, width / 2, height)
+    ctx.clip()
+    ctx.clearRect(0, 0, width, height)
+    if (!doc.transparent) { ctx.fillStyle = doc.background; ctx.fillRect(0, 0, width, height) }
+    draw('original')
+    ctx.restore()
+  }
+}
+
 export function drawTexture(ctx: CanvasRenderingContext2D, design: TextureDesign, doc: TextureDocument, board: Artboard, preview?: MotionPreview, heatmap?: Field, view: ImageView = 'matrix') {
   const { canvas } = ctx
   const { region } = doc
   const width = region.width / region.scaleX, height = region.height / region.scaleY
-  const mask = maskPath(doc, width, height)
-  const bounds = new Path2D()
-  bounds.rect(0, 0, width, height)
   ctx.resetTransform()
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   const background = () => {
@@ -459,6 +500,13 @@ export function drawTexture(ctx: CanvasRenderingContext2D, design: TextureDesign
     ctx.fillRect(0, 0, canvas.width, canvas.height)
   }
   background()
+  if (region.perspective?.enabled) {
+    drawProjectedTexture(ctx, design, doc, board, preview, heatmap, view)
+    return
+  }
+  const mask = maskPath(doc, width, height)
+  const bounds = new Path2D()
+  bounds.rect(0, 0, width, height)
   const original = () => {
     if (!doc.image) return
     ctx.save()

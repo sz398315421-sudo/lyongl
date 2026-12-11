@@ -6,13 +6,15 @@ import { TextureCanvas } from './TextureCanvas'
 import { boardToLocal, clamp, defaultMorphStops, localToBoard, newField, radians, unitShapeNames, updateMorphStop } from './model'
 import type { Artboard, Field, ImageView, Point, Region, ResizeMode, TextureDocument } from './model'
 import type { MotionPreview } from './motion'
+import { movePerspectiveCorner, perspectiveLabels, unitQuad } from './perspective'
 import { presetFieldId } from './preset-gradient'
 import { maxPitch, minPitch } from './samples'
 import type { TextureSample } from './samples'
 
 type PathHandle = { node: number; part: keyof PathNode }
 type MorphHandle = { morph: number; offset: number }
-type Handle = 'move' | 'rotate' | 'start' | 'end' | 'ratio' | 'amplitude' | 'frequency' | number | Point | PathHandle | MorphHandle
+type PerspectiveHandle = { corner: number }
+type Handle = 'move' | 'rotate' | 'start' | 'end' | 'ratio' | 'amplitude' | 'frequency' | number | Point | PathHandle | MorphHandle | PerspectiveHandle
 const handles = [
   { x: 0, y: 0, name: '左上', cursor: 'nwse' }, { x: .5, y: 0, name: '上', cursor: 'ns' },
   { x: 1, y: 0, name: '右上', cursor: 'nesw' }, { x: 1, y: .5, name: '右', cursor: 'ew' },
@@ -32,6 +34,12 @@ function near(value: number, targets: number[], tolerance: number) {
 function transform(doc: TextureDocument, board: Artboard, handle: Handle, from: Point, to: Point, mode: ResizeMode, lock: boolean, snap: boolean, tolerance: number) {
   const r = doc.region
   const delta = { x: to.x - from.x, y: to.y - from.y }
+  if (typeof handle === 'object' && 'corner' in handle && r.perspective?.enabled) {
+    const point = boardToLocal(to, r, false)
+    const desired = snap ? { x: near(point.x, [0, .5, 1], tolerance / r.width), y: near(point.y, [0, .5, 1], tolerance / r.height) } : point
+    const corners = movePerspectiveCorner(r.perspective.corners, handle.corner, desired)
+    return { ...doc, region: { ...r, perspective: { ...r.perspective, corners } } }
+  }
 
   if (handle === 'move' || handle === 'rotate') {
     if (handle === 'rotate') {
@@ -237,7 +245,7 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
 
   const edge = (a: Point, b: Point, key?: string) => <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y}/>
   const knob = (id: Handle, at: Point, name: string, cursor = 'move', activeField?: Field) => <g
-    className="texture-knob" role="button" aria-label={name} tabIndex={0} style={{ cursor }}
+    className={typeof id === 'object' && 'corner' in id ? 'texture-knob texture-perspective-knob' : 'texture-knob'} role="button" aria-label={name} tabIndex={0} style={{ cursor }}
     onPointerDown={e => start(e, id)} onKeyDown={e => keyboard(e, id, at, activeField)}>
     <title>{name}</title>
     <circle cx={at.x} cy={at.y} r={size * 1.2} fill="transparent" stroke="none"/>
@@ -248,18 +256,23 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
       ? <circle className="texture-knob-mark" cx={at.x} cy={at.y} r={size * .45}/>
       : <rect className="texture-knob-mark" x={at.x - size / 2} y={at.y - size / 2} width={size} height={size} rx={size * .12}/>}
   </g>
-  const corners = [handles[0], handles[2], handles[4], handles[6]].map(boardPoint)
+  const perspective = r.perspective?.enabled ?? false
+  const corners = unitQuad.map(boardPoint)
   const rotation = boardPoint({ x: .5, y: -25 / Math.max(.1, fit) / r.height })
   const a = field ? boardPoint(field.start) : undefined
   const b = field ? boardPoint(field.end) : undefined
   const path = field ? pathNodes(field) : undefined
-  const pathData = path ? svgGradientPath(path, boardPoint) : undefined
+  const pathData = path ? svgGradientPath(path, boardPoint, perspective) : undefined
   const morphStops = field?.bindings.some(binding => binding.attribute === 'morph') ? doc.morphStops ?? defaultMorphStops : []
   const morphOffset = -size * 1.95
 
+  const plane = (point: Point) => ({ x: point.x * r.width, y: point.y * r.height })
+  const onBoard = (point: Point) => boardPoint({ x: point.x / r.width, y: point.y / r.height })
+  const baseA = field ? plane(field.start) : { x: 0, y: 0 }
+  const baseB = field ? plane(field.end) : baseA
+  const dx = baseB.x - baseA.x, dy = baseB.y - baseA.y
   function perpendicular(origin: Point, factor: number) {
-    if (!a || !b) return origin
-    return { x: origin.x - (b.y - a.y) * factor, y: origin.y + (b.x - a.x) * factor }
+    return { x: origin.x - dy * factor, y: origin.y + dx * factor }
   }
 
   return <div className="canvas-viewport texture-stage" ref={ref}>
@@ -281,7 +294,9 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
             onKeyDown={e => keyboard(e, 'move', { x: r.x, y: r.y })}/>
           {edge(boardPoint({ x: .5, y: 0 }), rotation)}
           {knob('rotate', rotation, '旋转纹理范围', 'grab')}
-          {handles.map(handle => <g key={handle.name}>{knob(handle, boardPoint(handle), handle.name + '缩放手柄', handle.cursor + '-resize')}</g>)}
+          {perspective ? corners.map((point, corner) => <g key={corner}>
+            {knob({ corner }, point, '透视' + perspectiveLabels[corner] + '手柄', 'move')}
+          </g>) : handles.map(handle => <g key={handle.name}>{knob(handle, boardPoint(handle), handle.name + '缩放手柄', handle.cursor + '-resize')}</g>)}
         </>}
         {tool === 'field' && field && a && b && path && <>
           <path className="texture-gradient-path" d={pathData}/>
@@ -318,25 +333,33 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
             </g>
           })}
           {field.kind === 'radial' && (() => {
-            const p = perpendicular(a, field.ratio)
-            const radius = Math.hypot(b.x - a.x, b.y - a.y)
+            const p = onBoard(perpendicular(baseA, field.ratio))
+            const radius = Math.hypot(dx, dy)
+            const outline = perspective ? Array.from({ length: 64 }, (_, step) => {
+              const angle = step * 2 * Math.PI / 64
+              return onBoard({
+                x: baseA.x + dx * Math.cos(angle) - dy * Math.sin(angle) * field.ratio,
+                y: baseA.y + dy * Math.cos(angle) + dx * Math.sin(angle) * field.ratio,
+              })
+            }) : undefined
             return <>
-              <ellipse cx={a.x} cy={a.y} rx={radius} ry={radius * field.ratio} className="texture-field-guide"
-                transform={'rotate(' + Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + ' ' + a.x + ' ' + a.y + ')'}/>
+              {outline ? <polygon className="texture-field-guide" points={outline.map(q => q.x + ',' + q.y).join(' ')}/>
+                : <ellipse cx={a.x} cy={a.y} rx={radius} ry={radius * field.ratio} className="texture-field-guide"
+                  transform={'rotate(' + Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + ' ' + a.x + ' ' + a.y + ')'}/>}
               {edge(a, p)}{knob('ratio', p, '椭圆比例手柄', 'move', field)}
             </>
           })()}
           {(field.kind === 'wave' || (field.id === presetFieldId && field.kind === 'rings')) && (() => {
             const preset = field.id === presetFieldId
             const shortSide = Math.min(r.width, r.height)
-            const length = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y))
-            const p = perpendicular(b, preset ? (.06 + .36 * clamp(field.amplitude / 95)) * shortSide / length : Math.max(.04, field.amplitude / 100))
+            const length = Math.max(1, Math.hypot(dx, dy))
+            const p = onBoard(perpendicular(baseB, preset ? (.06 + .36 * clamp(field.amplitude / 95)) * shortSide / length : Math.max(.04, field.amplitude / 100)))
             const interval = preset ? .17 + .66 * (field.frequency - .5) / 7.5 : .75 / field.frequency
-            const mark = { x: a.x + (b.x - a.x) * interval, y: a.y + (b.y - a.y) * interval }
-            const frequency = perpendicular(mark, preset ? -.10 * shortSide / length : -.14)
+            const mark = { x: baseA.x + dx * interval, y: baseA.y + dy * interval }
+            const frequency = onBoard(perpendicular(mark, preset ? -.10 * shortSide / length : -.14))
             return <>
               {edge(b, p)}{knob('amplitude', p, '波浪振幅手柄', 'move', field)}
-              {edge(mark, frequency)}{knob('frequency', frequency, '波浪频率手柄', 'move', field)}
+              {edge(onBoard(mark), frequency)}{knob('frequency', frequency, '波浪频率手柄', 'move', field)}
             </>
           })()}
           {field.kind === 'multicenter' && field.centers.map((p, index) =>

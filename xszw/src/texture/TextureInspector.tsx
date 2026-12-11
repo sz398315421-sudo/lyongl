@@ -12,6 +12,7 @@ import { NumberBox, numberResetHint } from '../StudioControls'
 import { insertPathNode, movePathHandle, pathHandles, pathNodeLimit, pathNodes, withPath } from './gradient-path'
 import type { PathNode } from './gradient-path'
 import { cellRandom, matrixRows } from './image-matrix'
+import { defaultPerspective, movePerspectiveCorner, perspectiveLabels } from './perspective'
 import { defaultPresetGradient, hasPresetGradient, presetFieldId } from './preset-gradient'
 import { attributeNames, blendNames, clamp, curveNames, defaultImageSettings, defaultMorphStops, fieldDefaults, fieldNames, fitRegion, mix, morphStopBounds, morphStopGap, morphStopLimit, motionNames, newField, samplingNames, shapeNames, unitShapeNames, updateMorphStop } from './model'
 import type { Artboard, Field, FieldKind, ImageSettings, Mask, MorphStop, Motion, Point, Region, ResizeMode, TextureDocument } from './model'
@@ -175,7 +176,7 @@ export function RegionPanel({ doc, board, defaultPitch, mode, lock, snap, onMode
   }
   return <>
     <Dropdown label="手柄模式" value={mode} options={resizeModes} onChange={onMode}/>
-    <p className="texture-hint">{resizeNotes[mode]}</p>
+    <p className="texture-hint">{r.perspective?.enabled ? '透视开启时，画布四角用于改变投影。范围和密度可在下方继续调整。' : resizeNotes[mode]}</p>
     <div className="texture-choice-row">
       <Check label="保持比例" value={lock} onChange={onLock}/>
       <Check label="边界吸附" value={snap} onChange={onSnap}/>
@@ -194,8 +195,28 @@ export function RegionPanel({ doc, board, defaultPitch, mode, lock, snap, onMode
           <Box label="选区高度" value={r.height} defaultValue={board.height} min={40} max={board.height * 2} onChange={n => change('height', n)}/>
         </>}
       <Box label="选区旋转" value={r.angle} defaultValue={0} min={-180} max={180} onChange={n => change('angle', n)}/>
-      <button className="button quiet texture-fit-button" type="button" onClick={() => onEdit(doc => ({ ...doc, region: fitRegion(board) }))}>适应画布</button>
+      <button className="button quiet texture-fit-button" type="button" onClick={() => onEdit(doc => ({ ...doc, region: { ...fitRegion(board), perspective: doc.region.perspective } }))}>适应画布</button>
     </div>
+    <section className="control-section texture-controls">
+      <div className="texture-controls-heading"><h3>透视</h3>
+        <Check label="启用透视" value={r.perspective?.enabled ?? false} onChange={enabled => onEdit(doc => ({
+          ...doc, region: { ...doc.region, perspective: { enabled, corners: doc.region.perspective?.corners ?? defaultPerspective } },
+        }))}/>
+      </div>
+      {r.perspective?.enabled && <>
+        <p className="texture-hint">拖动画布的橙色四角。坐标相对于原选区，左上角为 0%、0%，右下角为 100%、100%。</p>
+        {r.perspective.corners.map((point, index) => <PointFields key={index} label={'透视' + perspectiveLabels[index]}
+          point={point} defaultPoint={defaultPerspective[index]} onChange={next => onEdit(doc => {
+            const perspective = doc.region.perspective
+            if (!perspective?.enabled) return doc
+            const corners = movePerspectiveCorner(perspective.corners, index, next)
+            return { ...doc, region: { ...doc.region, perspective: { ...perspective, corners } } }
+          })}/>)}
+        <button className="button quiet texture-fit-button" type="button" onClick={() => onEdit(doc => ({
+          ...doc, region: { ...doc.region, perspective: { enabled: true, corners: defaultPerspective } },
+        }))}>重置透视四角</button>
+      </>}
+    </section>
     <section className="control-section texture-controls">
       <h3>遮罩</h3>
       <Dropdown label="遮罩形状" value={doc.mask} options={masks} onChange={mask => onEdit(doc => ({ ...doc, mask }))}/>

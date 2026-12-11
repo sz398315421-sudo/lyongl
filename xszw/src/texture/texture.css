@@ -50,7 +50,7 @@
 .texture-gradient-hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: crosshair; }
 .texture-tangent { color: #76d6ec; }
 .texture-tangent line { stroke-dasharray: 3 3; }
-.texture-morph-knob { color: #efbb7d; }
+.texture-morph-knob, .texture-perspective-knob { color: #efbb7d; }
 .texture-morph-mark { fill: #31251d; stroke: currentColor; }
 .texture-knob:hover .texture-knob-mark, .texture-knob:focus .texture-knob-mark { fill: var(--accent); }
 .texture-knob:focus-visible, .texture-region-outline:focus-visible { outline: none; }

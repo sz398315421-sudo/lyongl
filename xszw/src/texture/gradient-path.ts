@@ -59,10 +59,14 @@ export function insertPathNode(nodes: readonly PathNode[], index: number, positi
     { ...nodes[index + 1], incoming: c }, ...nodes.slice(index + 2)]
 }
 
-export function svgGradientPath(nodes: readonly PathNode[], project: (p: Point) => Point) {
+export function svgGradientPath(nodes: readonly PathNode[], project: (p: Point) => Point, perspective = false) {
   const xy = (p: Point) => { const { x, y } = project(p); return x + ' ' + y }
   return 'M ' + xy(nodes[0].point) + nodes.slice(1).map((_, index) => {
-    const { outgoing, incoming, end } = segment(nodes, index)
+    const curve = segment(nodes, index)
+    const { outgoing, incoming, end } = curve
+    if (perspective) {
+      return Array.from({ length: 24 }, (_, step) => ' L ' + xy(split(curve, (step + 1) / 24).point)).join('')
+    }
     return ' C ' + xy(outgoing) + ' ' + xy(incoming) + ' ' + xy(end)
   }).join('')
 }

@@ -1,3 +1,5 @@
+import { validPerspective } from './perspective'
+import type { Perspective, Quad } from './perspective'
 import { pathNodeLimit } from './gradient-path'
 import { loadImageSource } from './image-source'
 import {
@@ -33,6 +35,14 @@ const parameterBounds = {
 function point(value: unknown, x = .5, y = .5) {
   const p = record(value)
   return { x: number(p.x, x, -.5, 1.5), y: number(p.y, y, -.5, 1.5) }
+}
+
+function readPerspective(value: unknown): Perspective | undefined {
+  const data = record(value)
+  if (!Array.isArray(data.corners) || data.corners.length !== 4) return
+  const [a, b, c, d] = data.corners.map(corner => point(corner))
+  const corners: Quad = [a, b, c, d]
+  if (validPerspective(corners)) return { enabled: data.enabled === true, corners }
 }
 
 function readFields(value: unknown): Field[] {
@@ -128,6 +138,7 @@ export async function readTextureProject(value: unknown): Promise<{ sample: Text
     region: {
       x: number(r.x, fit.x, -board.width * 2, board.width * 3), y: number(r.y, fit.y, -board.height * 2, board.height * 3),
       width: number(r.width, fit.width, 40, board.width * 2), height: number(r.height, fit.height, 40, board.height * 2),
+      perspective: readPerspective(r.perspective),
       angle: number(r.angle, fit.angle, -180, 180), scaleX: number(r.scaleX, 1, .12, 8), scaleY: number(r.scaleY, 1, .12, 8),
     },
     sampling: {

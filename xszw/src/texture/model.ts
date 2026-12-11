@@ -1,10 +1,12 @@
 import type { PathNode } from './gradient-path'
+import { perspectivePoint } from './perspective'
+import type { Perspective } from './perspective'
 import type { ImageSource } from './image-source'
 
 export type Artboard = { width: number; height: number }
 export type Point = { x: number; y: number }
 export type PresetGradient = { start: Point; end: Point }
-export type Region = Point & Artboard & { angle: number; scaleX: number; scaleY: number }
+export type Region = Point & Artboard & { angle: number; scaleX: number; scaleY: number; perspective?: Perspective }
 export type ResizeMode = 'range' | 'scale' | 'density'
 export type Shape = 'preset' | 'circle' | 'triangle' | 'square' | 'diamond' | 'hexagon' | 'ring' | 'star' | 'cross' | 'capsule'
 export type UnitShape = Exclude<Shape, 'preset'>
@@ -185,16 +187,18 @@ export function ease(t: number, curve: Curve) {
   return t
 }
 
-export function localToBoard(p: Point, region: Region): Point {
+export function localToBoard(point: Point, region: Region): Point {
+  const p = perspectivePoint(point, region.perspective)
   const a = radians(region.angle)
   const x = (p.x - .5) * region.width
   const y = (p.y - .5) * region.height
   return { x: region.x + x * Math.cos(a) - y * Math.sin(a), y: region.y + x * Math.sin(a) + y * Math.cos(a) }
 }
 
-export function boardToLocal(p: Point, region: Region): Point {
+export function boardToLocal(p: Point, region: Region, project = true): Point {
   const a = radians(-region.angle)
   const x = p.x - region.x
   const y = p.y - region.y
-  return { x: .5 + (x * Math.cos(a) - y * Math.sin(a)) / region.width, y: .5 + (x * Math.sin(a) + y * Math.cos(a)) / region.height }
+  const local = { x: .5 + (x * Math.cos(a) - y * Math.sin(a)) / region.width, y: .5 + (x * Math.sin(a) + y * Math.cos(a)) / region.height }
+  return project ? perspectivePoint(local, region.perspective, true) : local
 }
