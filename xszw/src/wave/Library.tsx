@@ -1,5 +1,3 @@
-import SavedWorks from '../SavedWorks'
-import type { SavedWork, SavedWorksState } from '../SavedWorks'
 import { X } from '@phosphor-icons/react/X'
 import { ArrowDownIcon as ArrowDown } from '@phosphor-icons/react/ArrowDown'
 import { ArrowUpIcon as ArrowUp } from '@phosphor-icons/react/ArrowUp'
@@ -44,7 +42,7 @@ const Thumbnail=memo(function Thumbnail({preset,drawField}:{preset:Preset;drawFi
   return <canvas ref={ref} width={216} height={216} aria-hidden="true"/>
 })
 
-export function Library({onClose,showSaved,collection,onRestoreWork}:{onClose:()=>void;showSaved:boolean;collection:SavedWorksState;onRestoreWork:(item:SavedWork)=>void}) {
+export function Library({onClose}:{onClose:()=>void}) {
   const project=useStudio(s=>s.project), custom=useStudio(s=>s.custom)
   const s=useStudio.getState(), layer=layerOf(project)
   const [tab,setTab]=useState<'Library'|'Saved'>('Library')
@@ -73,7 +71,6 @@ export function Library({onClose,showSaved,collection,onRestoreWork}:{onClose:()
     target.getContext('2d')?.drawImage(scratch.canvas,0,0)
   },[])
   useEffect(()=>()=>{preview.current?.renderer.dispose();preview.current=null},[])
-  if(showSaved)return <aside className="library wave-saved" aria-label="收藏作品"><SavedWorks state={collection} onRestore={onRestoreWork} onClose={onClose}/></aside>
   return <aside className="library" aria-label="音波预设与图层">
     <div className="library-heading"><h1>预设</h1><div className="library-heading-actions">
       <Popover trigger={(_,toggle)=><IconButton label="保存自定义预设" onClick={()=>{setName(layer.name);toggle()}}><BookmarkSimple size={16}/></IconButton>}>

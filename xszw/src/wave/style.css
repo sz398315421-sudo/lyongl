@@ -458,7 +458,6 @@ input[type=color]::-webkit-color-swatch { border:1px solid #4f4f4f; border-radiu
 .wave-mode .wave-export-dialog footer{padding:24px 0 0;border:0}
 .wave-mode .wave-export-dialog footer .primary{flex:1}
 .wave-mode .wave-export-dialog .export-note,.wave-mode .wave-export-dialog .form-error{margin:16px 0 0}
-.wave-mode .wave-saved .saved-list{padding:0}
 @media(max-width:760px){
  .wave-mode .wave-header{height:64px;gap:12px;padding:0 16px}
  .wave-mode .studio-actions{gap:var(--studio-action-gap)}

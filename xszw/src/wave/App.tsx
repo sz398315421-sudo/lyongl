@@ -1,4 +1,3 @@
-import type { SavedWork, SavedWorksState } from '../SavedWorks'
 import { fieldNames } from './fields'
 import { GridFour, SlidersHorizontal } from '@phosphor-icons/react'
 import { StudioActions, StudioBrand, StudioRail } from '../StudioNavigation'
@@ -84,10 +83,10 @@ function ExportDialog({project,onClose,onDone}:{project:Project;onClose:()=>void
     </form>
   </dialog>
 }
-function Header({onExport,onSave,onMessage}:{onExport:()=>void;onSave:()=>void;onMessage:(message:string)=>void}){
+function Header({onExport,onSave,onMessage,onBackToSaved}:{onExport:()=>void;onSave:()=>void;onMessage:(message:string)=>void;onBackToSaved?:()=>void}){
   const file=useRef<HTMLInputElement>(null), s=useStudio.getState()
   return <header className="app-header wave-header"><StudioBrand/>
-    <StudioActions onImport={()=>file.current?.click()} onSave={onSave} onExport={onExport}/>
+    <StudioActions onBackToSaved={onBackToSaved} onImport={()=>file.current?.click()} onSave={onSave} onExport={onExport}/>
       <input ref={file} type="file" accept=".json,application/json" hidden aria-label="选择音波项目 JSON 文件" onChange={async e=>{
         const input=e.currentTarget, selected=input.files?.[0];input.value=''
         if(!selected)return
@@ -134,15 +133,14 @@ function CanvasBar(){
 
   </div>
 }
-export default function WaveStudio({onSelect,initialSaved=false,collection,onRestoreWork,restoreWave,onRestoreComplete}:{onSelect:(view:StudioView)=>void;initialSaved?:boolean;collection:SavedWorksState;onRestoreWork:(item:SavedWork)=>void;restoreWave?:SavedWave;onRestoreComplete:()=>void}){
+export default function WaveStudio({onSelect,hasSaved,onBackToSaved,restoreWave,onRestoreComplete}:{onSelect:(view:StudioView)=>void;hasSaved:boolean;onBackToSaved?:()=>void;restoreWave?:SavedWave;onRestoreComplete:()=>void}){
   const [exporting,setExporting]=useState(false),[message,setMessage]=useState('')
-  const [showSaved,setShowSaved]=useState(initialSaved)
-  const [mobilePanel,setMobilePanel]=useState<"library"|"inspector"|null>(initialSaved?'library':null)
+  const [mobilePanel,setMobilePanel]=useState<"library"|"inspector"|null>(null)
   const previewCanvas=useRef<HTMLCanvasElement>(null)
   const collectionVersion=useRef(0)
   useEffect(()=>()=>{collectionVersion.current++},[])
   useEffect(()=>{
-    if(restoreWave){useStudio.getState().update(()=>structuredClone(restoreWave.project));seek(0);setShowSaved(false);setMobilePanel(null);notify('已恢复');onRestoreComplete()}
+    if(restoreWave){useStudio.getState().update(()=>structuredClone(restoreWave.project));seek(0);setMobilePanel(null);notify('已恢复');onRestoreComplete()}
   },[restoreWave])
   const collect=async()=>{
     const source=previewCanvas.current
@@ -158,7 +156,7 @@ export default function WaveStudio({onSelect,initialSaved=false,collection,onRes
       const item={id:crypto.randomUUID(),name:project.name,created:Date.now(),thumbnail:thumbnail.toDataURL('image/webp',.9),project}
       await waveCollections({type:'save',wave:item})
       if(collectionVersion.current!==version)return
-      setShowSaved(true);setMobilePanel('library');notify('已收藏')
+      notify('已收藏')
     }catch{if(collectionVersion.current===version)notify('收藏失败，无法写入浏览器存储。')}
   }
   const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
@@ -175,14 +173,14 @@ export default function WaveStudio({onSelect,initialSaved=false,collection,onRes
   },[])
   return <div className="app-shell wave-mode">
     <a className="skip-link" href="#wave-canvas">跳到音波画布</a>
-    <Header onExport={()=>setExporting(true)} onSave={collect} onMessage={notify}/>
+    <Header onExport={()=>setExporting(true)} onSave={collect} onMessage={notify} onBackToSaved={onBackToSaved}/>
     <div className="wave-body">
-      <StudioRail active={showSaved?'saved':'wave'} hasSaved={collection.items.length>0} onSelect={next=>{
-        if(next!=='wave'&&next!=='saved'){onSelect(next);return}
-        setShowSaved(next==='saved');setMobilePanel('library')
+      <StudioRail active="wave" hasSaved={hasSaved} onSelect={next=>{
+        if(next==='wave')setMobilePanel('library')
+        else onSelect(next)
       }}/>
       <main className="workbench" data-panel={mobilePanel??undefined}>
-      <Library onClose={()=>setMobilePanel(null)} showSaved={showSaved} collection={collection} onRestoreWork={onRestoreWork}/>
+      <Library onClose={()=>setMobilePanel(null)}/>
       <section className="center-column" id="wave-canvas" aria-label="音波创作画布">
         <div className="wave-mobile-tools">
           <button onClick={()=>setMobilePanel(p=>p==='library'?null:'library')} aria-expanded={mobilePanel==='library'}><GridFour size={16}/> 预设与图层</button>

@@ -45,8 +45,8 @@ const uniqueSourceHistory = (doc: TextureDocument, past: TextureDocument[]) => {
   return past.filter(item => !item.image || item.image === doc.image || item.image === source).slice(-historyLimit)
 }
 
-export default function TextureStudio({ active, onSelect, hasSaved, restoreProject, onRestoreComplete }: {
-  active: boolean; onSelect: (view: StudioView) => void; hasSaved: boolean
+export default function TextureStudio({ active, onSelect, hasSaved, onBackToSaved, restoreProject, onRestoreComplete }: {
+  active: boolean; onSelect: (view: StudioView) => void; hasSaved: boolean; onBackToSaved?: () => void
   restoreProject?: SavedTexture; onRestoreComplete: () => void
 }) {
   const [selected, setSelected] = useState(textureSamples[0])
@@ -289,7 +289,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, restoreProje
     }}/>
     <div className="wave-mode texture-header-shell"><header className="app-header wave-header">
       <StudioBrand/>
-      <StudioActions onImport={() => projectInput.current?.click()} onSave={() => void saveWork()}
+      <StudioActions onBackToSaved={onBackToSaved} onImport={() => projectInput.current?.click()} onSave={() => void saveWork()}
         onExport={() => setDialog('export')} disabled={busy || saving || (isImage && !hasImage)}/>
     </header></div>
     <div className="studio-layout">

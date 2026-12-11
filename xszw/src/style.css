@@ -23,7 +23,21 @@
 
 .brand-version{font-size:12px;line-height:16px;font-weight:500;letter-spacing:0;color:var(--muted)}
 
-/* One collection library shared by the image and wave editors. */
+/* Shared collection gallery. */
+.saved-gallery{grid-column:2/-1;min-width:0;overflow:auto;overscroll-behavior:contain;background:#191919;padding:clamp(16px,3vw,48px)}
+.saved-gallery-heading{display:flex;align-items:baseline;gap:16px;margin-bottom:24px}
+.saved-gallery-heading h1{margin:0;font-size:clamp(22px,2.25vw,32px);font-weight:600;color:#eee}
+.saved-gallery-heading span{font-size:13px;color:var(--muted)}
+.saved-gallery .saved-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px;align-content:start;padding:0 0 16px}
+.saved-gallery .saved-card:hover,.saved-gallery .saved-card:focus-within{border-color:#657350}
+.saved-gallery .saved-card img{height:auto;aspect-ratio:3/2;object-fit:contain;background:#121212}
+.saved-gallery .empty-state,.saved-gallery .collection-loading{grid-column:1/-1}
+.saved-gallery .empty-state{padding:clamp(40px,12vh,120px) 0}
+@media(max-width:760px){.saved-gallery .saved-list{grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr));gap:12px}}
+@media(max-width:540px){
+ .app-shell .studio-actions .back-to-saved{min-width:36px;min-height:36px;padding:8px;gap:0}
+ .back-to-saved span{display:none}
+}
 .saved-card .collection-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .collection-kind{font-size:12px;line-height:16px;color:#aaa}
 .collection-meta time{font-size:12px;line-height:16px;white-space:nowrap}

@@ -1,4 +1,4 @@
-import { BookmarkSimple, DownloadSimple, UploadSimple, SquaresFour, Waveform, Stack } from '@phosphor-icons/react'
+import { ArrowLeft, BookmarkSimple, DownloadSimple, UploadSimple, SquaresFour, Waveform, Stack } from '@phosphor-icons/react'
 import { GridNineIcon as GridNine } from '@phosphor-icons/react/GridNine'
 
 export type StudioView = 'effects' | 'wave' | 'texture' | 'material' | 'saved'
@@ -29,10 +29,12 @@ export function StudioRail({ active, hasSaved, onSelect }: {
   </div></nav>
 }
 
-export function StudioActions({ onSave, onExport, onImport, disabled = false }: {
-  onSave: () => void; onExport: () => void; onImport?: () => void; disabled?: boolean
+export function StudioActions({ onSave, onExport, onImport, onBackToSaved, disabled = false }: {
+  onSave: () => void; onExport: () => void; onImport?: () => void; onBackToSaved?: () => void; disabled?: boolean
 }) {
   return <div className="header-right studio-actions">
+    {onBackToSaved && <button type="button" className="button quiet back-to-saved" onClick={onBackToSaved}
+      aria-label="返回收藏" title="返回收藏"><ArrowLeft size={17}/><span>返回收藏</span></button>}
     {onImport && <button className="button quiet import-project" onClick={onImport}><UploadSimple size={17}/>导入 JSON</button>}
     <button className="button quiet save-top" onClick={onSave} disabled={disabled}><BookmarkSimple size={17}/>收藏作品</button>
     <button className="button primary" onClick={onExport} disabled={disabled}><DownloadSimple size={18}/>导出作品</button>

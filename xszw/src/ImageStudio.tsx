@@ -1,5 +1,3 @@
-import SavedWorks from './SavedWorks'
-import type { SavedWork, SavedWorksState } from './SavedWorks'
 import { StudioActions, StudioBrand, StudioRail } from './StudioNavigation'
 import type { StudioView } from './StudioNavigation'
 import { loadGlassTexture, randomizeGlassParams } from '@/presets/glass-presets'
@@ -64,7 +62,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   }, [])
   return <div className="modal-backdrop" onClick={e => { if (e.target === e.currentTarget) onClose() }}><div className="modal" ref={dialog} role="dialog" aria-modal="true" aria-label={title}><header><h2>{title}</h2><button className="icon-button" aria-label="关闭弹窗" onClick={onClose}><X size={20}/></button></header>{children}</div></div>
 }
-export default function ImageStudio({ active: isActive, view, onSelect, collection, onRestoreWork, restoreImage, onRestoreComplete, materialFile, onMaterialApplied }: { active: boolean; view: StudioView; onSelect: (view: StudioView) => void; collection: SavedWorksState; onRestoreWork: (item: SavedWork) => void; restoreImage?: SavedDesign; onRestoreComplete: () => void; materialFile?: { file: File; asGlass: boolean }; onMaterialApplied: () => void }) {
+export default function ImageStudio({ active: isActive, onSelect, hasSaved, onBackToSaved, restoreImage, onRestoreComplete, materialFile, onMaterialApplied }: { active: boolean; onSelect: (view: StudioView) => void; hasSaved: boolean; onBackToSaved?: () => void; restoreImage?: SavedDesign; onRestoreComplete: () => void; materialFile?: { file: File; asGlass: boolean }; onMaterialApplied: () => void }) {
   const [effect, setEffect] = useState<EffectType>('glitch')
   const [params, setParams] = useState<Params>(() => clone(DEFAULTS))
   const [source, setSource] = useState<Source | null>(null)
@@ -76,8 +74,6 @@ export default function ImageStudio({ active: isActive, view, onSelect, collecti
   const [playing, setPlaying] = useState(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [compare, setCompare] = useState(false)
   const [zoom, setZoom] = useState(100)
-  const panel = view === 'saved' ? 'saved' : 'presets'
-  const setPanel = (next: 'presets' | 'saved') => onSelect(next === 'saved' ? 'saved' : 'effects')
   const [modal, setModal] = useState<ModalName>(null)
   const [toast, setToast] = useState('')
   const [error, setError] = useState('')
@@ -310,21 +306,18 @@ export default function ImageStudio({ active: isActive, view, onSelect, collecti
     <div className="app-shell">
       <header className="app-header">
         <StudioBrand/>
-        <StudioActions onSave={()=>void saveDesign()} onExport={()=>setModal('export')} disabled={!source || loading || exporting || textureLoading}/>
+        <StudioActions onBackToSaved={onBackToSaved} onSave={()=>void saveDesign()} onExport={()=>setModal('export')} disabled={!source || loading || exporting || textureLoading}/>
       </header>
       <div className="studio-layout">
-        <StudioRail active={panel === 'saved' ? 'saved' : 'effects'} hasSaved={collection.items.length > 0} onSelect={next => {
-          onSelect(next)
+        <StudioRail active="effects" hasSaved={hasSaved} onSelect={next => {
           if (next === 'effects') setShowLibrary(visible => !visible)
-          if (next === 'saved') setShowLibrary(true)
+          else { setShowLibrary(false); onSelect(next) }
         }}/>
-        <aside className={`library ${showLibrary?'mobile-visible':''}`} aria-label={panel==='presets'?'效果预设':'我的收藏'}>
-          {panel==='presets'&&<div className="library-heading"><h1>效果</h1><button className="icon-button mobile-close" aria-label="关闭素材面板" onClick={()=>setShowLibrary(false)}><X size={20}/></button></div>}
-          {panel==='presets' ? <>
+        <aside className={`library ${showLibrary?'mobile-visible':''}`} aria-label="效果预设">
+          <div className="library-heading"><h1>效果</h1><button className="icon-button mobile-close" aria-label="关闭素材面板" onClick={()=>setShowLibrary(false)}><X size={20}/></button></div>
             <div className="effect-list">{EFFECTS.map(item=>{const Icon=icons[item.id];return <button key={item.id} className={`effect-button ${effect===item.id?'selected':''}`} onClick={()=>switchEffect(item.id)} aria-pressed={effect===item.id}><span className="effect-symbol"><Icon size={20}/></span><span>{item.name}</span>{effect===item.id&&<CaretRight size={13}/>}</button>})}</div>
             <div className="library-section-heading"><h2>预设</h2></div>
             <div className="preset-grid">{PRESETS[effect].map(preset=><button key={preset.id} className={`preset-card ${selected===preset.id?'selected':''}`} onClick={()=>choosePreset(preset)} aria-pressed={selected===preset.id}><div className="preset-art"><Preview effect={effect} preset={preset}/>{selected===preset.id&&<span className="preset-check"><Check size={12} weight="bold"/></span>}</div><strong>{preset.name}</strong></button>)}</div>
-          </> : <SavedWorks state={collection} onRestore={onRestoreWork} onClose={()=>setShowLibrary(false)}/>}
         </aside>
         <main id="workspace" className="workspace">
           <div className="workspace-bar"><div className="breadcrumb"><strong>{active.name}</strong></div><div className="workspace-actions"><button className={`canvas-size-button ${canvasSettings?'custom':''}`} aria-label="设置画布尺寸" disabled={exporting||loading} onClick={()=>setModal('canvas')}><CornersOut size={16}/><span className="canvas-size-button-label">画布尺寸</span><span className="canvas-dimensions">{outputSize.width} × {outputSize.height}</span><CaretDown size={12}/></button><button className="icon-button mobile-properties" aria-label="打开效果参数" onClick={()=>setShowProperties(true)}><SlidersHorizontal size={20}/></button></div></div>
