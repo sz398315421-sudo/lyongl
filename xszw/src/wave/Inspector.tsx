@@ -162,7 +162,7 @@ function AmbientLights({field,p,defaults,locked}:{field:FieldSettings;p:Params;d
 }
 
 const randomGroups=['All','Geometry','Line','Color','Glow','Distortion','Animation'] as const
-export function Inspector({onClose,onSave}:{onClose:()=>void;onSave:()=>void}){
+export function Inspector({onClose,onSave,saveLabel,saveDisabled}:{onClose:()=>void;onSave:()=>void;saveLabel:string;saveDisabled:boolean}){
   const layer=useStudio(s=>layerOf(s.project)), preset=layer.preset
   const custom=useStudio(s=>s.custom)
   const canvasWidth=useStudio(s=>s.project.width), canvasHeight=useStudio(s=>s.project.height)
@@ -243,7 +243,7 @@ export function Inspector({onClose,onSave}:{onClose:()=>void;onSave:()=>void}){
         <Field label="缓动方式" param="easing"><Select value={p.easing} items={easings} onChange={v=>s.param('easing',v)} label="动画缓动方式" disabled={locked}/></Field>
         {sliders('Animation')}
       </Group>
-      <button className="save-panel button quiet" onClick={onSave}><BookmarkSimple size={17}/>收藏当前作品</button>
+      <button className="save-panel button quiet" onClick={onSave} disabled={saveDisabled}><BookmarkSimple size={17}/>{saveLabel}</button>
     </div>
   </aside>
 }

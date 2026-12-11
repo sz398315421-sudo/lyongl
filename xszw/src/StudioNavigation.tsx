@@ -1,11 +1,11 @@
-import { ArrowLeft, BookmarkSimple, DownloadSimple, UploadSimple, SquaresFour, Waveform, Stack } from '@phosphor-icons/react'
+import { ArrowLeft, ArrowClockwise, BookmarkSimple, DownloadSimple, UploadSimple, SquaresFour, Waveform, Stack } from '@phosphor-icons/react'
 import { GridNineIcon as GridNine } from '@phosphor-icons/react/GridNine'
 
 export type StudioView = 'effects' | 'wave' | 'texture' | 'material' | 'saved'
 
 export function StudioBrand() {
-  return <div className="brand" aria-label="像素造物 v0.4">
-    <span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><span>像素造物</span><span className="brand-version">v0.4</span>
+  return <div className="brand" aria-label="像素造物 v0.41">
+    <span className="brand-mark" aria-hidden="true"><i/><i/><i/><i/></span><span>像素造物</span><span className="brand-version">v0.41</span>
   </div>
 }
 
@@ -29,14 +29,19 @@ export function StudioRail({ active, hasSaved, onSelect }: {
   </div></nav>
 }
 
-export function StudioActions({ onSave, onExport, onImport, onBackToSaved, disabled = false }: {
-  onSave: () => void; onExport: () => void; onImport?: () => void; onBackToSaved?: () => void; disabled?: boolean
+export function StudioActions({ onSave, onExport, onImport, onBackToSaved, onUpdate, updateDisabled = false, disabled = false }: {
+  onSave: () => void; onExport: () => void; onImport?: () => void; onBackToSaved?: () => void; onUpdate?: () => void; updateDisabled?: boolean; disabled?: boolean
 }) {
-  return <div className="header-right studio-actions">
+  const saveLabel = onUpdate ? '另存为新收藏' : '收藏作品'
+  return <div className={`header-right studio-actions ${onUpdate ? 'editing-collection' : ''}`}>
     {onBackToSaved && <button type="button" className="button quiet back-to-saved" onClick={onBackToSaved}
       aria-label="返回收藏" title="返回收藏"><ArrowLeft size={17}/><span>返回收藏</span></button>}
-    {onImport && <button className="button quiet import-project" onClick={onImport}><UploadSimple size={17}/>导入 JSON</button>}
-    <button className="button quiet save-top" onClick={onSave} disabled={disabled}><BookmarkSimple size={17}/>收藏作品</button>
-    <button className="button primary" onClick={onExport} disabled={disabled}><DownloadSimple size={18}/>导出作品</button>
+    {onImport && <button className="button quiet import-project" onClick={onImport} aria-label="导入 JSON" title="导入 JSON"><UploadSimple size={17}/><span>导入 JSON</span></button>}
+    {onUpdate && <button className="button quiet update-collection" onClick={onUpdate} disabled={disabled || updateDisabled}
+      aria-label="更新收藏" title="更新收藏"><ArrowClockwise size={17}/><span>更新收藏</span></button>}
+    <button className={`button quiet ${onUpdate ? 'save-copy' : 'save-top'}`} onClick={onSave} disabled={disabled}
+      aria-label={saveLabel} title={saveLabel}><BookmarkSimple size={17}/><span>{saveLabel}</span></button>
+    <button className="button primary export-top" onClick={onExport} disabled={disabled}
+      aria-label="导出作品" title="导出作品"><DownloadSimple size={18}/><span>导出作品</span></button>
   </div>
 }

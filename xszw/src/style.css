@@ -45,6 +45,20 @@
 .collection-error .button{justify-self:start;font-size:12px}
 .collection-loading{padding:24px 8px;color:#969696;font-size:12px;line-height:20px}
 
+@media(max-width:760px){
+ .app-shell .studio-actions.editing-collection .button{min-width:34px;min-height:36px;padding:7px;gap:0}
+ .editing-collection .button span{display:none}
+}
+@media(min-width:380px) and (max-width:760px){
+ .app-shell .studio-actions.editing-collection .update-collection{gap:4px;padding-inline:8px;font-size:12px}
+ .editing-collection .update-collection span{display:inline}
+}
+@media(max-width:380px){
+ .app-shell .app-header:has(.editing-collection){padding-inline:8px;gap:6px}
+ .app-shell .studio-actions.editing-collection{gap:4px}
+ .app-shell .studio-actions.editing-collection .button{min-width:32px;padding-inline:6px}
+}
+
 /* Shared spacing for the image and wave toolbar actions. */
 .header-right.studio-actions{gap:var(--studio-action-gap)}
 .studio-actions .save-top{margin:0}

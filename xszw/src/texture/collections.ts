@@ -1,8 +1,9 @@
+import { updateSavedRecord } from '../collection-update'
 import { collectionsChanged } from '../collection-events'
 import type { TextureProject } from './project'
 
 export type SavedTexture = { id: string; name: string; created: number; thumbnail: string }
-type Change = { save: SavedTexture; project: TextureProject } | { remove: string }
+type Change = { save: SavedTexture; project: TextureProject } | { update: SavedTexture; project: TextureProject } | { remove: string }
 
 function openTextureCollections() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -22,11 +23,14 @@ export async function textureCollections(change?: Change): Promise<SavedTexture[
     return await new Promise<SavedTexture[]>((resolve, reject) => {
       const tx = db.transaction(change ? ['works', 'projects'] : ['works'], change ? 'readwrite' : 'readonly')
       const store = tx.objectStore('works')
+      let updateError: (() => Error | undefined) | undefined
       if (change) {
         const projects = tx.objectStore('projects')
         if ('save' in change) {
           store.put(change.save)
           projects.put(change.project, change.save.id)
+        } else if ('update' in change) {
+          updateError = updateSavedRecord(store, change.update, () => { projects.put(change.project, change.update.id) })
         } else {
           store.delete(change.remove)
           projects.delete(change.remove)
@@ -37,7 +41,7 @@ export async function textureCollections(change?: Change): Promise<SavedTexture[
         if (change) collectionsChanged()
         resolve(list?.result ?? [])
       }
-      tx.onabort = () => reject(tx.error ?? new Error('纹理收藏暂时无法读取。'))
+      tx.onabort = () => reject(updateError?.() ?? tx.error ?? new Error('纹理收藏暂时无法读取。'))
     })
   } finally {
     db.close()

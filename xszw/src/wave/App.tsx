@@ -1,5 +1,6 @@
 import { fieldNames } from './fields'
 import { GridFour, SlidersHorizontal } from '@phosphor-icons/react'
+import { MissingSavedWorkError } from '../collection-update'
 import { StudioActions, StudioBrand, StudioRail } from '../StudioNavigation'
 import type { StudioView } from '../StudioNavigation'
 import { optionLabel } from './labels'
@@ -24,6 +25,7 @@ import { sizes } from './model'
 import { projectDefaults } from './presets'
 import type { Project } from './model'
 import { disposeMusic } from './music'
+import { canvasRenderer, gpuRenderer } from './renderer'
 import { readProject } from './project'
 import { layerOf, useStudio } from './store'
 import { pause, playhead, seek } from './transport'
@@ -83,10 +85,14 @@ function ExportDialog({project,onClose,onDone}:{project:Project;onClose:()=>void
     </form>
   </dialog>
 }
-function Header({onExport,onSave,onMessage,onBackToSaved}:{onExport:()=>void;onSave:()=>void;onMessage:(message:string)=>void;onBackToSaved?:()=>void}){
+function Header({onExport, onSave, onMessage, onBackToSaved, onUpdate, updateDisabled, disabled}: {
+  onExport:()=>void; onSave:()=>void; onMessage:(message:string)=>void; onBackToSaved?:()=>void
+  onUpdate?:()=>void; updateDisabled:boolean; disabled:boolean
+}){
   const file=useRef<HTMLInputElement>(null), s=useStudio.getState()
   return <header className="app-header wave-header"><StudioBrand/>
-    <StudioActions onBackToSaved={onBackToSaved} onImport={()=>file.current?.click()} onSave={onSave} onExport={onExport}/>
+    <StudioActions onBackToSaved={onBackToSaved} onUpdate={onUpdate} updateDisabled={updateDisabled} disabled={disabled}
+      onImport={()=>file.current?.click()} onSave={onSave} onExport={onExport}/>
       <input ref={file} type="file" accept=".json,application/json" hidden aria-label="选择音波项目 JSON 文件" onChange={async e=>{
         const input=e.currentTarget, selected=input.files?.[0];input.value=''
         if(!selected)return
@@ -133,31 +139,40 @@ function CanvasBar(){
 
   </div>
 }
-export default function WaveStudio({onSelect,hasSaved,onBackToSaved,restoreWave,onRestoreComplete}:{onSelect:(view:StudioView)=>void;hasSaved:boolean;onBackToSaved?:()=>void;restoreWave?:SavedWave;onRestoreComplete:()=>void}){
+export default function WaveStudio({onSelect,hasSaved,onBackToSaved,restoreWave,savedWorkId,onRestoreComplete}:{onSelect:(view:StudioView)=>void;hasSaved:boolean;onBackToSaved?:()=>void;restoreWave?:SavedWave;savedWorkId?:string;onRestoreComplete:(success:boolean)=>void}){
   const [exporting,setExporting]=useState(false),[message,setMessage]=useState('')
   const [mobilePanel,setMobilePanel]=useState<"library"|"inspector"|null>(null)
   const previewCanvas=useRef<HTMLCanvasElement>(null)
+  const [saving,setSaving]=useState(false)
   const collectionVersion=useRef(0)
   useEffect(()=>()=>{collectionVersion.current++},[])
   useEffect(()=>{
-    if(restoreWave){useStudio.getState().update(()=>structuredClone(restoreWave.project));seek(0);setMobilePanel(null);notify('已恢复');onRestoreComplete()}
+    if(restoreWave){useStudio.getState().update(()=>structuredClone(restoreWave.project));seek(0);setMobilePanel(null);notify('已恢复');onRestoreComplete(true)}
   },[restoreWave])
-  const collect=async()=>{
+  const collect=async(updateId?:string)=>{
+    if(saving || restoreWave)return
     const source=previewCanvas.current
     if(!source?.width||!source.height||source.dataset.rendered!=='true'){notify('请等待音波画布完成渲染后再收藏。');return}
     const version=++collectionVersion.current
+    setSaving(true)
     try {
       const project=structuredClone(useStudio.getState().project)
       const thumbnail=document.createElement('canvas')
       thumbnail.width=320;thumbnail.height=180
-      const width=Math.min(thumbnail.width,thumbnail.height*source.width/source.height)
-      const height=width*source.height/source.width
-      thumbnail.getContext('2d')!.drawImage(source,(320-width)/2,(180-height)/2,width,height)
-      const item={id:crypto.randomUUID(),name:project.name,created:Date.now(),thumbnail:thumbnail.toDataURL('image/webp',.9),project}
-      await waveCollections({type:'save',wave:item})
-      if(collectionVersion.current!==version)return
-      notify('已收藏')
-    }catch{if(collectionVersion.current===version)notify('收藏失败，无法写入浏览器存储。')}
+      const scale=Math.min(thumbnail.width/project.width,thumbnail.height/project.height)
+      const scratch=document.createElement('canvas')
+      scratch.width=Math.max(1,Math.round(project.width*scale));scratch.height=Math.max(1,Math.round(project.height*scale))
+      const renderer=gpuRenderer(scratch)??canvasRenderer(scratch)
+      try {
+        renderer.draw(project,playhead(),undefined,'thumbnail')
+        thumbnail.getContext('2d')!.drawImage(scratch,(320-scratch.width)/2,(180-scratch.height)/2)
+      } finally { renderer.dispose() }
+      const item={id:updateId??crypto.randomUUID(),name:project.name,created:Date.now(),thumbnail:thumbnail.toDataURL('image/webp',.9),project}
+      await waveCollections({type:updateId?'update':'save',wave:item})
+      if(collectionVersion.current===version)notify(updateId?'已更新收藏':'已收藏')
+    }catch(error){
+      if(collectionVersion.current===version)notify(error instanceof MissingSavedWorkError ? error.message : '保存收藏失败，无法写入浏览器存储。')
+    }finally { if(collectionVersion.current===version)setSaving(false) }
   }
   const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
   const notify=(value:string)=>{clearTimeout(timer.current);setMessage(value);timer.current=setTimeout(()=>setMessage(''),4400)}
@@ -173,7 +188,8 @@ export default function WaveStudio({onSelect,hasSaved,onBackToSaved,restoreWave,
   },[])
   return <div className="app-shell wave-mode">
     <a className="skip-link" href="#wave-canvas">跳到音波画布</a>
-    <Header onExport={()=>setExporting(true)} onSave={collect} onMessage={notify} onBackToSaved={onBackToSaved}/>
+    <Header onExport={()=>setExporting(true)} onSave={()=>void collect()} onMessage={notify} onBackToSaved={onBackToSaved}
+      onUpdate={onBackToSaved ? ()=>{if(savedWorkId)void collect(savedWorkId)} : undefined} updateDisabled={!savedWorkId} disabled={saving || !!restoreWave}/>
     <div className="wave-body">
       <StudioRail active="wave" hasSaved={hasSaved} onSelect={next=>{
         if(next==='wave')setMobilePanel('library')
@@ -190,7 +206,8 @@ export default function WaveStudio({onSelect,hasSaved,onBackToSaved,restoreWave,
         <CanvasView canvas={previewCanvas}/>
         <Editor/>
       </section>
-      <Inspector onClose={()=>setMobilePanel(null)} onSave={()=>void collect()}/>
+      <Inspector onClose={()=>setMobilePanel(null)} onSave={()=>void collect()}
+        saveLabel={onBackToSaved ? '另存为新收藏' : '收藏当前作品'} saveDisabled={saving || !!restoreWave}/>
       </main>
     </div>
     {message&&<div role="status" className="toast">{message}</div>}

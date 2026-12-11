@@ -1,6 +1,7 @@
 import { StudioActions, StudioBrand, StudioRail } from './StudioNavigation'
 import type { StudioView } from './StudioNavigation'
 import { loadGlassTexture, randomizeGlassParams } from '@/presets/glass-presets'
+import { MissingSavedWorkError } from './collection-update'
 import { Range } from './Range'
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { SlidersHorizontal, TextAa, Waves, Drop, Lightning, UploadSimple, ArrowUpRight, DownloadSimple, BookmarkSimple, ArrowCounterClockwise, Shuffle, Play, Pause, Eye, CornersOut, Minus, Plus, Check, X, Info, Trash, CaretRight, CaretDown, ImageSquare, CheckCircle, Atom, Stack } from '@phosphor-icons/react'
@@ -62,7 +63,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   }, [])
   return <div className="modal-backdrop" onClick={e => { if (e.target === e.currentTarget) onClose() }}><div className="modal" ref={dialog} role="dialog" aria-modal="true" aria-label={title}><header><h2>{title}</h2><button className="icon-button" aria-label="关闭弹窗" onClick={onClose}><X size={20}/></button></header>{children}</div></div>
 }
-export default function ImageStudio({ active: isActive, onSelect, hasSaved, onBackToSaved, restoreImage, onRestoreComplete, materialFile, onMaterialApplied }: { active: boolean; onSelect: (view: StudioView) => void; hasSaved: boolean; onBackToSaved?: () => void; restoreImage?: SavedDesign; onRestoreComplete: () => void; materialFile?: { file: File; asGlass: boolean }; onMaterialApplied: () => void }) {
+export default function ImageStudio({ active: isActive, onSelect, hasSaved, onBackToSaved, restoreImage, savedWorkId, onRestoreComplete, materialFile, onMaterialApplied }: { active: boolean; onSelect: (view: StudioView) => void; hasSaved: boolean; onBackToSaved?: () => void; restoreImage?: SavedDesign; savedWorkId?: string; onRestoreComplete: (success: boolean) => void; materialFile?: { file: File; asGlass: boolean }; onMaterialApplied: () => void }) {
   const [effect, setEffect] = useState<EffectType>('glitch')
   const [params, setParams] = useState<Params>(() => clone(DEFAULTS))
   const [source, setSource] = useState<Source | null>(null)
@@ -93,6 +94,7 @@ export default function ImageStudio({ active: isActive, onSelect, hasSaved, onBa
   const uploadInput = useRef<HTMLInputElement>(null)
   const textureInput = useRef<HTMLInputElement>(null)
   const [textureLoading, setTextureLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
   const loadId = useRef(0)
   const frame = useRef(0)
   const isExporting = useRef(false)
@@ -116,6 +118,7 @@ export default function ImageStudio({ active: isActive, onSelect, hasSaved, onBa
       const width = element instanceof HTMLVideoElement ? element.videoWidth : element.naturalWidth
       const height = element instanceof HTMLVideoElement ? element.videoHeight : element.naturalHeight
       setSource({ element, url, name, width, height, video, owned }); frame.current = 0
+      return true
     } catch (e) { if (request === loadId.current) setError((e as Error).message); if (owned) URL.revokeObjectURL(url) }
     finally { if (request === loadId.current) setLoading(false) }
   }, [])
@@ -197,27 +200,50 @@ export default function ImageStudio({ active: isActive, onSelect, hasSaved, onBa
     setParams(p => ({ ...p, [effect]: randomizers[effect]() })); setSelected(''); notify('已随机')
   }
   function reset() { setParams(p => ({ ...p, [effect]: clone(DEFAULTS[effect]) })); setSelected(''); setResetPreset(undefined); frame.current = 0; notify('已重置') }
-  async function saveDesign() {
-    if (!canvas.current || !source || textureLoading) return
+  async function saveDesign(updateId?: string) {
+    if (!source || loading || textureLoading || saving) return
     if (effect === 'glass' && params.glass.mapSource === 'custom' && !params.glass.customTexture) { setError('请先上传纹理图片。'); return }
+    setSaving(true)
+    setError('')
     try {
-      const thumb = document.createElement('canvas'); thumb.width = 240; thumb.height = Math.round(240*canvas.current.height/canvas.current.width); thumb.getContext('2d')!.drawImage(canvas.current,0,0,thumb.width,thumb.height)
+      const thumb = document.createElement('canvas')
+      const size = fitWithin(outputSize, 360)
+      thumb.width = size.width; thumb.height = size.height
+      const renderer = makeRenderer(thumb, effect, source.element, canvasSettings)
+      try { renderer.draw(params, Math.floor(frame.current)) } finally { renderer.destroy() }
       const input = document.createElement('canvas'); const scale = Math.min(1,1600 / Math.max(source.width,source.height)); input.width = Math.round(source.width*scale); input.height = Math.round(source.height*scale); input.getContext('2d')!.drawImage(source.element,0,0,input.width,input.height)
-      const design: SavedDesign = { id: crypto.randomUUID(), name: `${active.name} · ${new Date().toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'})}`, effect, params: clone(params), thumbnail: thumb.toDataURL('image/jpeg',.8), source: input.toDataURL('image/jpeg',.94), sourceName: source.name, created: Date.now(), canvasSettings: clone(canvasSettings) }
-      await designStore('save',design); notify('已收藏')
-    } catch { setError('收藏失败，浏览器存储空间可能不足。你仍可直接导出作品。') }
+      const design: SavedDesign = { id: updateId ?? crypto.randomUUID(), name: `${active.name} · ${new Date().toLocaleDateString('zh-CN',{month:'2-digit',day:'2-digit'})}`, effect, params: clone(params), thumbnail: thumb.toDataURL('image/jpeg',.8), source: input.toDataURL('image/jpeg',.94), sourceName: source.name, created: Date.now(), canvasSettings: clone(canvasSettings) }
+      await designStore(updateId ? 'update' : 'save', design)
+      notify(updateId ? '已更新收藏' : '已收藏')
+    } catch (error) {
+      setError(error instanceof MissingSavedWorkError ? error.message : '保存收藏失败，请检查浏览器本地存储。')
+    } finally { setSaving(false) }
   }
-  async function restore(design: SavedDesign) {
-    try {
-      const restored = {...clone(DEFAULTS), ...clone(design.params)}
-      restored.glass = {...DEFAULTS.glass, ...restored.glass}
-      if (design.effect === 'glass' && restored.glass.customTexture) await loadGlassTexture(restored.glass.customTexture)
-      setParams(restored); setCanvasSettings(clone(design.canvasSettings || null)); setEffect(design.effect)
-      setSelected(''); setResetPreset(undefined); setIsUploaded(true); setCompare(false)
-      void loadSource(design.source,design.sourceName); notify('已恢复')
-    } catch { setError('收藏中的纹理读取失败，请重新上传纹理。') }
-  }
-  useEffect(() => { if(restoreImage){void restore(restoreImage);setShowLibrary(false);onRestoreComplete()} }, [restoreImage])
+  useEffect(() => {
+    if (!restoreImage || !isActive) return
+    const design = restoreImage
+    let cancelled = false
+    setShowLibrary(false)
+    async function restore() {
+      let loaded = false
+      try {
+        const restored = { ...clone(DEFAULTS), ...clone(design.params) }
+        restored.glass = { ...DEFAULTS.glass, ...restored.glass }
+        if (design.effect === 'glass' && restored.glass.customTexture) await loadGlassTexture(restored.glass.customTexture)
+        if (cancelled) return
+        setParams(restored); setCanvasSettings(clone(design.canvasSettings ?? null)); setEffect(design.effect)
+        setSelected(''); setResetPreset(undefined); setIsUploaded(true); setCompare(false)
+        loaded = (await loadSource(design.source, design.sourceName)) === true
+        if (loaded && !cancelled) notify('已恢复')
+      } catch {
+        if (!cancelled) setError('收藏中的纹理读取失败，请重新上传纹理。')
+      } finally {
+        if (!cancelled) onRestoreComplete(loaded)
+      }
+    }
+    void restore()
+    return () => { cancelled = true }
+  }, [restoreImage, isActive])
   async function doExport() {
     if (!canvas.current || exporting || textureLoading) return
     if (effect === 'glass' && params.glass.mapSource === 'custom' && !params.glass.customTexture) { setError('请先上传纹理图片。'); return }
@@ -306,7 +332,9 @@ export default function ImageStudio({ active: isActive, onSelect, hasSaved, onBa
     <div className="app-shell">
       <header className="app-header">
         <StudioBrand/>
-        <StudioActions onBackToSaved={onBackToSaved} onSave={()=>void saveDesign()} onExport={()=>setModal('export')} disabled={!source || loading || exporting || textureLoading}/>
+        <StudioActions onBackToSaved={onBackToSaved} onSave={() => void saveDesign()}
+          onUpdate={onBackToSaved ? () => { if (savedWorkId) void saveDesign(savedWorkId) } : undefined} updateDisabled={!savedWorkId}
+          onExport={() => setModal('export')} disabled={!source || loading || exporting || textureLoading || saving || !!restoreImage}/>
       </header>
       <div className="studio-layout">
         <StudioRail active="effects" hasSaved={hasSaved} onSelect={next => {
@@ -364,7 +392,7 @@ export default function ImageStudio({ active: isActive, onSelect, hasSaved, onBa
               <Section title="折射与质感">{range('blur','图片模糊',0,200)}{range('refraction','折射强度',0,400)}{range('grain','表面颗粒',0,100)}</Section>
               <Section title="色彩调整">{color('tintColor','色调颜色')}{range('tintIntensity','色调强度',0,100)}{range('saturation','饱和度',0,200)}{range('contrast','对比度',0,200)}{range('sharpness','锐度',0,100)}</Section>
             </>}
-            <button className="save-panel button quiet" onClick={()=>void saveDesign()} disabled={!source||loading||exporting||textureLoading}><BookmarkSimple size={17}/>收藏当前作品</button>
+            <button className="save-panel button quiet" onClick={()=>void saveDesign()} disabled={!source||loading||exporting||textureLoading||saving||!!restoreImage}><BookmarkSimple size={17}/>{onBackToSaved ? '另存为新收藏' : '收藏当前作品'}</button>
           </div>
         </aside>
       </div>

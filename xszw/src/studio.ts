@@ -1,3 +1,4 @@
+import { updateSavedRecord } from './collection-update'
 import { collectionsChanged } from './collection-events'
 import type { AsciiParams, GlitchParams, MarbleParams, FlowParams, ParticleParams, GlassParams, EffectType } from '@/types'
 import { DEFAULT_ASCII_PARAMS } from '@/presets/ascii-presets'
@@ -85,17 +86,21 @@ function database(): Promise<IDBDatabase> { return new Promise((resolve, reject)
   request.onsuccess = () => resolve(request.result)
   request.onerror = () => reject(request.error)
 }) }
-export async function designStore(action: 'list' | 'save' | 'delete', design?: SavedDesign | string): Promise<SavedDesign[]> {
+export async function designStore(action: 'list' | 'save' | 'update' | 'delete', design?: SavedDesign | string): Promise<SavedDesign[]> {
   const db = await database()
   return new Promise((resolve, reject) => {
     const tx = db.transaction('designs', action === 'list' ? 'readonly' : 'readwrite')
     const store = tx.objectStore('designs')
+    let result: SavedDesign[] = []
+    const readAll = () => {
+      const request = store.getAll()
+      request.onsuccess = () => { result = request.result }
+    }
+    const updateError = action === 'update' ? updateSavedRecord(store, design as SavedDesign, readAll) : undefined
     if (action === 'save') store.put(design)
     if (action === 'delete') store.delete(design as string)
-    const req = store.getAll()
-    let result: SavedDesign[] = []
-    req.onsuccess = () => { result = req.result }
+    if (action !== 'update') readAll()
     tx.oncomplete = () => { db.close(); if(action !== 'list') collectionsChanged(); resolve(result.sort((a,b) => b.created-a.created)) }
-    tx.onerror = () => { db.close(); reject(tx.error) }
+    tx.onabort = () => { db.close(); reject(updateError?.() ?? tx.error ?? new Error('收藏写入失败。')) }
   })
 }

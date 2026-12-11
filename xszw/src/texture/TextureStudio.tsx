@@ -10,6 +10,7 @@ import { UploadSimpleIcon as Upload } from '@phosphor-icons/react/UploadSimple'
 import { XIcon as X } from '@phosphor-icons/react/X'
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { fitWithin } from '../canvas-settings'
+import { MissingSavedWorkError } from '../collection-update'
 import { StudioActions, StudioBrand, StudioRail } from '../StudioNavigation'
 import type { StudioView } from '../StudioNavigation'
 import { getTextureCollection, textureCollections } from './collections'
@@ -45,9 +46,9 @@ const uniqueSourceHistory = (doc: TextureDocument, past: TextureDocument[]) => {
   return past.filter(item => !item.image || item.image === doc.image || item.image === source).slice(-historyLimit)
 }
 
-export default function TextureStudio({ active, onSelect, hasSaved, onBackToSaved, restoreProject, onRestoreComplete }: {
+export default function TextureStudio({ active, onSelect, hasSaved, onBackToSaved, restoreProject, savedWorkId, onRestoreComplete }: {
   active: boolean; onSelect: (view: StudioView) => void; hasSaved: boolean; onBackToSaved?: () => void
-  restoreProject?: SavedTexture; onRestoreComplete: () => void
+  restoreProject?: SavedTexture; savedWorkId?: string; onRestoreComplete: (success: boolean) => void
 }) {
   const [selected, setSelected] = useState(textureSamples[0])
   const [histories, setHistories] = useState<Record<string, History>>({})
@@ -196,6 +197,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
       setExpanded({ [section]: true })
       setFocus(section)
       setNotice(success)
+      return true
     } catch (error) {
       if (version === uploadVersion.current) {
         setUploadError(error instanceof SyntaxError || error instanceof DOMException
@@ -207,23 +209,25 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
   }
 
   const restoreSaved = useEffectEvent((id: string) => {
-    onRestoreComplete()
-    void loadProject(() => getTextureCollection(id), '已恢复纹理收藏')
+    void loadProject(() => getTextureCollection(id), '已恢复纹理收藏').then(success => onRestoreComplete(success === true))
   })
   useEffect(() => {
     if (restoreProject) restoreSaved(restoreProject.id)
   }, [restoreProject])
 
-  async function saveWork() {
+  async function saveWork(updateId?: string) {
+    if (busy || saving) return
     setSaving(true)
     setUploadError('')
     try {
-      await textureCollections({
-        save: { id: crypto.randomUUID(), name: selected.title, created: Date.now(), thumbnail: textureThumbnail(selected, doc) },
-        project: makeTextureProject(selected, doc),
-      })
-      setNotice('已收藏纹理作品')
-    } catch { setUploadError('收藏失败，请检查浏览器的本地存储空间后重试。') }
+      const snapshot = { id: updateId ?? crypto.randomUUID(), name: selected.title,
+        created: Date.now(), thumbnail: textureThumbnail(selected, doc) }
+      const project = makeTextureProject(selected, doc)
+      await textureCollections(updateId ? { update: snapshot, project } : { save: snapshot, project })
+      setNotice(updateId ? '已更新收藏' : '已收藏纹理作品')
+    } catch (error) {
+      setUploadError(error instanceof MissingSavedWorkError ? error.message : '保存收藏失败，请检查浏览器本地存储。')
+    }
     finally { setSaving(false) }
   }
 
@@ -290,7 +294,8 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
     <div className="wave-mode texture-header-shell"><header className="app-header wave-header">
       <StudioBrand/>
       <StudioActions onBackToSaved={onBackToSaved} onImport={() => projectInput.current?.click()} onSave={() => void saveWork()}
-        onExport={() => setDialog('export')} disabled={busy || saving || (isImage && !hasImage)}/>
+        onUpdate={onBackToSaved ? () => { if (savedWorkId) void saveWork(savedWorkId) } : undefined} updateDisabled={!savedWorkId}
+        onExport={() => setDialog('export')} disabled={busy || saving || !!restoreProject || (isImage && !hasImage)}/>
     </header></div>
     <div className="studio-layout">
       <StudioRail active="texture" hasSaved={hasSaved} onSelect={next => {
