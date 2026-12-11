@@ -1,5 +1,5 @@
 import { collectionsChanged } from './collection-events'
-import type { AsciiParams, GlitchParams, MarbleParams, FlowParams, ParticleParams, EffectType } from '@/types'
+import type { AsciiParams, GlitchParams, MarbleParams, FlowParams, ParticleParams, GlassParams, EffectType } from '@/types'
 import { DEFAULT_ASCII_PARAMS } from '@/presets/ascii-presets'
 import { DEFAULT_GLITCH_PARAMS } from '@/presets/glitch-presets'
 import { DEFAULT_MARBLE_PARAMS } from '@/presets/marble-presets'
@@ -7,13 +7,16 @@ import { DEFAULT_FLOW_PARAMS } from '@/presets/flow-presets'
 import type { CanvasSettings } from './canvas-settings'
 import { DEFAULT_PARTICLE_PARAMS } from '@/presets/particle-presets'
 
-export interface Params { ascii: AsciiParams; glitch: GlitchParams; marble: MarbleParams; flow: FlowParams; particles: ParticleParams }
+import { DEFAULT_GLASS_PARAMS } from '@/presets/glass-presets'
+
+export interface Params { ascii: AsciiParams; glitch: GlitchParams; marble: MarbleParams; flow: FlowParams; particles: ParticleParams; glass: GlassParams }
 export const DEFAULTS: Params = {
   ascii: { ...DEFAULT_ASCII_PARAMS, fontSize: 10, charOpacity: 90, bgOpacity: 25, animated: true, colorTint: '#b7f26b', colorTintOpacity: 32, colorTintBlend: 'color' },
   glitch: { ...DEFAULT_GLITCH_PARAMS, rgbSplit: 12, displacement: 7, stripeDensity: 16, corruption: 2 },
   marble: { ...DEFAULT_MARBLE_PARAMS },
   flow: { ...DEFAULT_FLOW_PARAMS, amplitude: .08, yStart: .8, maskAngle: 0, waveAngle: 90 },
   particles: { ...DEFAULT_PARTICLE_PARAMS },
+  glass: { ...DEFAULT_GLASS_PARAMS },
 }
 export const EFFECTS: { id: EffectType; name: string; short: string; description: string; number: string }[] = [
   { id: 'glitch', name: '故障艺术', short: '故障', description: '打破秩序，让意外成为风格。', number: '01' },
@@ -21,6 +24,7 @@ export const EFFECTS: { id: EffectType; name: string; short: string; description
   { id: 'marble', name: '液态纹理', short: '液态', description: '色彩交融，灵感自由生长。', number: '03' },
   { id: 'flow', name: '自然流动', short: '流动', description: '让静止的画面，开始呼吸。', number: '04' },
   { id: 'particles', name: '科技粒子', short: '粒子', description: '光点相连，重构数字世界。', number: '05' },
+  { id: 'glass', name: '纹理玻璃', short: '玻璃', description: '光线折射，映出新的层次。', number: '06' },
 ]
 export interface StylePreset { id: string; name: string; note: string; image: string; patch: Record<string, unknown> }
 export const PRESETS: Record<EffectType, StylePreset[]> = {
@@ -63,6 +67,14 @@ export const PRESETS: Record<EffectType, StylePreset[]> = {
     { id: 'p4', name: '星际信号', note: '星光 · 扫描', image: '/presets/flow-01.jpg', patch: { color: '#b4edff', density: 48, size: 1.6, connections: 24, glow: 80, drift: 35 } },
     { id: 'p5', name: '绿光矩阵', note: '矩阵网格 · 绿光', image: '/presets/glitch-06.jpg', patch: { color: '#75ffa3', threshold: 8, density: 80, connections: 64, drift: 12 } },
     { id: 'p6', name: '金色星尘', note: '柔光 · 自由漂浮', image: '/presets/glitch-03.webp', patch: { color: '#ffd084', density: 55, size: 1.8, connections: 0, glow: 68, drift: 55, grid: false, scan: false } },
+  ],
+  glass: [
+    { id: 'glass-1', name: '柔雾磨砂', note: '柔雾 · 细颗粒', image: '/presets/ascii-06.jpg', patch: {} },
+    { id: 'glass-2', name: '长虹玻璃', note: '竖向条纹 · 折射', image: '/presets/flow-03.jpg', patch: { mapSource: 'ribbed', blur: 3, scale: 36, refraction: 62, softness: 22, grain: 5, tintIntensity: 0 } },
+    { id: 'glass-3', name: '冰晶切面', note: '冰蓝 · 马赛克', image: '/presets/flow-02.jpg', patch: { mapSource: 'mosaic', blur: 1, scale: 64, refraction: 38, softness: 10, grain: 6, tintColor: '#b5e4ff', tintIntensity: 10 } },
+    { id: 'glass-4', name: '斜纹琥珀', note: '斜纹 · 暖色', image: '/presets/glitch-05.jpg', patch: { mapSource: 'ribbed', angle: 38, scale: 50, refraction: 75, blur: 6, grain: 8, tintColor: '#ffc16f', tintIntensity: 18, saturation: 110, contrast: 112 } },
+    { id: 'glass-5', name: '奶油柔光', note: '柔光 · 奶油色', image: '/presets/flow-05.jpg', patch: { blur: 35, scale: 72, refraction: 24, softness: 75, grain: 3, tintColor: '#ffe3bf', tintIntensity: 22, saturation: 82, contrast: 94 } },
+    { id: 'glass-6', name: '彩色碎镜', note: '碎镜 · 高饱和', image: '/presets/ascii-07.jpg', patch: { mapSource: 'mosaic', blur: 2, scale: 48, refraction: 92, softness: 6, grain: 12, saturation: 132, contrast: 118, tintIntensity: 0 } },
   ],
 }
 

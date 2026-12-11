@@ -37,3 +37,6 @@
 @media(max-width:1080px){:root{--studio-action-gap:12px}}
 @media(max-width:760px){:root{--studio-action-gap:8px}}
 @media(max-width:400px){:root{--studio-action-gap:5px}}
+
+.glass-texture-upload{width:100%;font-size:12px;margin-bottom:16px}
+.texture-file-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:20px;color:#999;margin-bottom:24px}

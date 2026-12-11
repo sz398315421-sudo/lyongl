@@ -3,6 +3,7 @@ import { renderGlitch } from '@/engines/glitch'
 import { createMarbleEngine } from '@/engines/marble'
 import { createFlowEngine } from '@/engines/flow'
 import { createParticleEngine } from '@/engines/particles'
+import { createGlassEngine } from '@/engines/glass'
 import type { EffectType } from '@/types'
 import type { Params } from './studio'
 import { getFitRect, type CanvasSettings } from './canvas-settings'
@@ -31,6 +32,7 @@ export function makeRenderer(canvas: HTMLCanvasElement, effect: EffectType, sour
   updateFittedSource()
   if (flow && renderSource) flow.setTexture(renderSource)
   const particles = effect === 'particles' && renderSource ? createParticleEngine(ctx,renderSource,canvas.width,canvas.height) : null
+  const glass = effect === 'glass' && renderSource ? createGlassEngine(canvas.width,canvas.height,renderSource) : null
   return {
     draw(params: Params, frame: number, fps = 30, original = false) {
       const w = canvas.width, h = canvas.height
@@ -41,6 +43,10 @@ export function makeRenderer(canvas: HTMLCanvasElement, effect: EffectType, sour
       } else if (effect === 'ascii' && renderSource) renderAscii(ctx, renderSource, params.ascii, w, h, frame)
       else if (effect === 'glitch' && renderSource) renderGlitch(ctx, renderSource, params.glitch, w, h, frame)
       else if (particles) particles.draw(params.particles,frame/fps,source instanceof HTMLVideoElement)
+      else if (glass) {
+        if(source instanceof HTMLVideoElement && renderSource) glass.setSource(renderSource)
+        glass.draw(params.glass,ctx)
+      }
       else if (marble) {
         marble.setTime(params.marble.animated ? frame / fps * params.marble.speed * .85 : 0)
         marble.render(params.marble, false)
@@ -52,6 +58,6 @@ export function makeRenderer(canvas: HTMLCanvasElement, effect: EffectType, sour
         flow.copyTo2D(ctx, 0, 0, w, h)
       }
     },
-    destroy() { marble?.destroy(); flow?.destroy(); particles?.destroy() },
+    destroy() { marble?.destroy(); flow?.destroy(); particles?.destroy(); glass?.destroy() },
   }
 }

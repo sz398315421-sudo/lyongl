@@ -1,4 +1,22 @@
-export type EffectType = 'ascii' | 'glitch' | 'marble' | 'flow' | 'particles'
+export type EffectType = 'ascii' | 'glitch' | 'marble' | 'flow' | 'particles' | 'glass'
+
+export interface GlassParams {
+  mapSource: 'frosted' | 'ribbed' | 'mosaic' | 'custom'
+  blur: number
+  softness: number
+  scale: number
+  refraction: number
+  grain: number
+  angle: number
+  tintColor: string
+  tintIntensity: number
+  saturation: number
+  contrast: number
+  sharpness: number
+  seed: number
+  customTexture?: string
+  textureName?: string
+}
 
 export interface ParticleParams {
   density: number

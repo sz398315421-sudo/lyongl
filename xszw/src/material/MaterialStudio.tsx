@@ -298,7 +298,7 @@ function MaterialPreview({ maps, size, channel, setChannel, rendering, selected,
 }
 
 export default function MaterialStudio({ visible, headerActions, showLibrary, closeLibrary, onUse }: {
-  visible: boolean; headerActions: HTMLElement | null; showLibrary: boolean; closeLibrary: () => void; onUse: (file: File) => void
+  visible: boolean; headerActions: HTMLElement | null; showLibrary: boolean; closeLibrary: () => void; onUse: (file: File, asGlass: boolean) => void
 }) {
   const { project, past, future, commit, undo, redo } = useHistory()
   const { graph, name } = project
@@ -375,7 +375,7 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
     catch (e) { setError((e as Error).message) }
   }
 
-  function exportMaps(single: boolean, apply = false) {
+  function exportMaps(single: boolean, apply = false, asGlass = false) {
     if (exportWorker.current) return
     setExporting(true)
     setError('')
@@ -385,7 +385,7 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
     worker.onmessage = ({ data }: MessageEvent<Result>) => {
       if ('file' in data) {
         const filename = `${name || '材质'}${single ? '-' + viewChannel : ''}.${data.extension}`
-        if (apply) onUse(new File([data.file], filename, { type: 'image/png' }))
+        if (apply) onUse(new File([data.file], filename, { type: 'image/png' }), asGlass)
         else saveFile(data.file, filename)
       }
       if ('error' in data) setError(data.error)
@@ -492,6 +492,7 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
         <section className="control-section">
           <h3>用于图像工作台</h3>
           <button className="button quiet mc-download-current" disabled={exporting || !preview.maps[viewChannel]} onClick={() => exportMaps(true, true)}>设为图像素材</button>
+          <button className="button quiet mc-download-current" disabled={exporting || !preview.maps[viewChannel]} onClick={() => exportMaps(true, true, true)}>设为玻璃纹理</button>
         </section>
         </div>
       </aside>

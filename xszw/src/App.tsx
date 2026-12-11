@@ -25,7 +25,7 @@ export default function App() {
   const [restoreWave, setRestoreWave] = useState<SavedWave>()
   const [restoreTexture, setRestoreTexture] = useState<SavedTexture>()
   const [view, setView] = useState<Route>(viewFromLocation)
-  const [materialFile, setMaterialFile] = useState<File>()
+  const [materialFile, setMaterialFile] = useState<{file: File; asGlass: boolean}>()
   const [materialVisited, setMaterialVisited] = useState(() => view === 'material')
   const [materialActions, setMaterialActions] = useState<HTMLDivElement | null>(null)
   const [materialLibrary, setMaterialLibrary] = useState(false)
@@ -85,8 +85,8 @@ export default function App() {
           else select(next)
         }}/>
         <Suspense fallback={<p className="wave-loading" role="status">正在打开材质工作台…</p>}>
-          <MaterialStudio visible={view === 'material'} headerActions={materialActions} showLibrary={materialLibrary} closeLibrary={()=>setMaterialLibrary(false)} onUse={file=>{
-            setMaterialFile(file)
+          <MaterialStudio visible={view === 'material'} headerActions={materialActions} showLibrary={materialLibrary} closeLibrary={()=>setMaterialLibrary(false)} onUse={(file, asGlass)=>{
+            setMaterialFile({file, asGlass})
             select('effects')
           }}/>
         </Suspense>
