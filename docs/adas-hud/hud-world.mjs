@@ -13,6 +13,7 @@ import {blueRoadPreset, carpetPreset, createBlueRoadTraffic, waveguideView} from
 import {createBlueRoadMarkings} from './hud-blue-markings.mjs';
 import {createHudPresetJunction} from './hud-preset-junction.mjs';
 import {isBlueRoad} from './hud-right-pass.mjs';
+import {hudRoadTrafficContext} from './hud-road-layout.mjs';
 
 const background = new Color(0x000000);
 
@@ -43,6 +44,8 @@ export const World = {
       world.renderFrame();
     }, () => world.hudSaveScene?.());
     world.hudSettings = controls.settings;
+    world.hudRoadTraffic = centers =>
+      hudRoadTrafficContext(centers, world.car.position.z, controls.settings.sameDirectionOnly);
     world.hudRestoreModule = (key, saved) => {
       const preset = key === 'carpet' ? carpetPreset : blueRoadPreset;
       controls.restore(saved, key, preset.guide);
@@ -74,7 +77,8 @@ export const World = {
       camera.reset();
       return preset.color;
     };
-    world.hudSyncLaneDemo = (scene, snapshot) => controls.syncLaneDemo({...snapshot, scene}, world.state?.roadworks);
+    world.hudSyncLaneDemo = (scene, snapshot, ready) =>
+      controls.syncLaneDemo({...snapshot, scene}, world.state?.roadworks, ready);
     const camera = createHudCamera(world, controls.settings);
     world.hudCamera = camera;
     const drawLanes = createLaneColors(world);

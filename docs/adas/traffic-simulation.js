@@ -68,6 +68,10 @@ export function createTrafficSimulation({settings=trafficDefaults,random=Math.ra
  }
  function populate(){
   const target=capacity(),lanes=context.centers.length,span=context.maxZ-context.minZ;
+  for(const {lane,z} of context.initialPositions??[]){
+   if(cars.length>=target)break;
+   if(z>=context.minZ&&z<=context.maxZ&&free(lane,z))spawn(lane,z);
+  }
   if(context.crossing){
    const ahead=context.ego.z-clearance();
    for(let lane=0;lane<lanes&&cars.length<target;lane++){

@@ -34,6 +34,19 @@
   <section class="hud-inspector-group" aria-labelledby="hud-driving-title">
     <h2 class="hud-group-title" id="hud-driving-title">行驶演示</h2>
     <div id="hud-driving-actions"></div>
+    <details class="hud-inspector-detail" id="hud-departure-warning" name="hud-inspector" hidden>
+      <summary>车辆压线预警</summary>
+      <div class="scene-motion-buttons">
+        <button type="button" id="hud-departure-play" disabled>播放压线预警</button>
+      </div>
+      <div class="switches hud-switches">
+        <label class="toggle">
+          <span class="setting-title">预警闪烁</span>
+          <input id="hud-departure-flash" type="checkbox" role="switch" checked><span class="track" aria-hidden="true"></span>
+        </label>
+      </div>
+      <div id="hud-departure-colors"></div>
+    </details>
     <div class="switches hud-switches" hidden>
       <label class="toggle">
         <span class="setting-title">从静止起步</span>
@@ -41,7 +54,7 @@
       </label>
     </div>
     <details class="hud-inspector-detail" id="hud-start-settings" name="hud-inspector">
-      <summary>起始位置</summary>
+      <summary>沿道路前后偏移</summary>
       <fieldset class="hud-section" id="hud-start-controls" hidden>
         <legend class="sr-only">起始位置</legend>
         <label id="hud-start-lane-row" class="hud-value-row">起始车道<select id="hud-start-lane"></select></label>
