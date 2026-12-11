@@ -9,10 +9,12 @@ import { TrashIcon as Trash } from '@phosphor-icons/react/Trash'
 import { useId, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { NumberBox, numberResetHint } from '../StudioControls'
+import { insertPathNode, movePathHandle, pathHandles, pathNodeLimit, pathNodes, withPath } from './gradient-path'
+import type { PathNode } from './gradient-path'
 import { cellRandom, matrixRows } from './image-matrix'
 import { defaultPresetGradient, hasPresetGradient, presetFieldId } from './preset-gradient'
-import { attributeNames, blendNames, clamp, curveNames, defaultImageSettings, fieldDefaults, fieldNames, fitRegion, motionNames, newField, samplingNames, shapeNames, unitShapeNames } from './model'
-import type { Artboard, Field, FieldKind, ImageSettings, Mask, MorphShapes, Motion, Point, Region, ResizeMode, TextureDocument } from './model'
+import { attributeNames, blendNames, clamp, curveNames, defaultImageSettings, defaultMorphStops, fieldDefaults, fieldNames, fitRegion, mix, morphStopBounds, morphStopGap, morphStopLimit, motionNames, newField, samplingNames, shapeNames, unitShapeNames, updateMorphStop } from './model'
+import type { Artboard, Field, FieldKind, ImageSettings, Mask, MorphStop, Motion, Point, Region, ResizeMode, TextureDocument } from './model'
 import { controlsFor, maxPitch, minPitch } from './samples'
 import type { TextureSample } from './samples'
 
@@ -212,18 +214,61 @@ function PointFields({ label, point, defaultPoint, onChange }: { label: string; 
   </div>
 }
 
+function PathFields({ field, defaults, onChange }: {
+  field: Field; defaults: Omit<Field, 'id'>; onChange: (path: readonly PathNode[]) => void
+}) {
+  const nodes = pathNodes(field)
+  const add = () => {
+    let index = 0, longest = -1
+    for (let i = 0; i < nodes.length - 1; i++) {
+      const length = Math.hypot(nodes[i + 1].point.x - nodes[i].point.x, nodes[i + 1].point.y - nodes[i].point.y)
+      if (length > longest) { longest = length; index = i }
+    }
+    onChange(insertPathNode(nodes, index, .5))
+  }
+  return <section className="texture-controls">
+    <div className="texture-controls-heading"><h3>路径节点</h3>
+      <Action label="添加路径节点" disabled={nodes.length >= pathNodeLimit} onClick={add}><Plus size={16}/></Action>
+    </div>
+    <p className="texture-hint">双击画布里的曲线加点。拖动控制柄弯曲路径，按住 Shift 联动两侧。</p>
+    {nodes.map((node, i) => {
+      const suffix = String(i + 1)
+      const at = i / (nodes.length - 1)
+      const defaultPoint = { x: mix(defaults.start.x, defaults.end.x, at), y: mix(defaults.start.y, defaults.end.y, at) }
+      const handles = pathHandles(nodes, i)
+      return <div className="texture-path-node" key={i}>
+        <div className="texture-insert-row">
+          <PointFields label={'路径节点 ' + suffix} point={node.point} defaultPoint={defaultPoint}
+            onChange={point => onChange(movePathHandle(nodes, i, 'point', point))}/>
+          <Action label={'删除路径节点 ' + suffix} disabled={i === 0 || i === nodes.length - 1}
+            onClick={() => onChange(nodes.filter((_, index) => i !== index))}><Trash size={16}/></Action>
+        </div>
+        <details className="more-params"><summary>贝塞尔控制柄</summary>
+          {(['incoming', 'outgoing'] as const).map((part) => {
+            const handle = handles[part]
+            const label = (part === 'incoming' ? '入柄 ' : '出柄 ') + suffix
+            const step = (part === 'incoming' ? -1 : 1) / (3 * (nodes.length - 1))
+            const original = { x: mix(defaults.start.x, defaults.end.x, at + step), y: mix(defaults.start.y, defaults.end.y, at + step) }
+            return handle && <PointFields key={part} label={label} point={handle} defaultPoint={original}
+              onChange={point => onChange(movePathHandle(nodes, i, part, point))}/>
+          })}
+        </details>
+      </div>
+    })}
+  </section>
+}
+
 export function FieldsPanel({ sample, doc, field: selected, builtIn, onField, heatmap, onHeatmap, onEdit, gesture, fusion }: {
   sample: TextureSample; doc: TextureDocument; field?: Field; builtIn?: Field; onField: (id?: string) => void
   heatmap: boolean; onHeatmap: (value: boolean) => void; onEdit: OnEdit; gesture: Gesture; fusion: boolean
 }) {
   const field = selected?.id === presetFieldId ? undefined : selected
-  const initialMorph: MorphShapes = { from: 'circle', to: 'square' }
   const set = (patch: Partial<Field>) => {
     if (!field) return
     onEdit(doc => ({
       ...doc,
       fields: doc.fields.map(f => f.id === field.id ? { ...f, ...patch } : f),
-      ...(patch.bindings?.some(binding => binding.attribute === 'morph') && !doc.morphShapes ? { morphShapes: initialMorph } : {}),
+      ...(patch.bindings?.some(binding => binding.attribute === 'morph') && !doc.morphStops ? { morphStops: defaultMorphStops } : {}),
     }))
   }
   const index = doc.fields.findIndex(f => f.id === field?.id)
@@ -239,12 +284,12 @@ export function FieldsPanel({ sample, doc, field: selected, builtIn, onField, he
       return { ...doc, fields }
     })
   }
-  const insert = (next: Field, replacePreset = false, morphShapes?: MorphShapes) => {
+  const insert = (next: Field, replacePreset = false, withMorph = false) => {
     onEdit(doc => ({
       ...doc,
       fields: [...doc.fields, next],
       presetGradientDisabled: replacePreset ? true : doc.presetGradientDisabled,
-      morphShapes: doc.morphShapes ?? morphShapes,
+      morphStops: doc.morphStops ?? (withMorph ? defaultMorphStops : undefined),
     }))
     onField(next.id)
   }
@@ -261,15 +306,26 @@ export function FieldsPanel({ sample, doc, field: selected, builtIn, onField, he
   const presetSelected = !!builtIn && selected?.id === presetFieldId
   const replacesPreset = !!builtIn && doc.fields.length === 0
   const reachedLimit = doc.fields.length >= 12
-  const morphShapes = doc.morphShapes ?? initialMorph
+  const morphStops = doc.morphStops ?? defaultMorphStops
   const hasMorph = field?.bindings.some(binding => binding.attribute === 'morph')
-  const setMorphShape = (end: keyof MorphShapes, shape: MorphShapes[typeof end]) =>
-    onEdit(doc => ({ ...doc, morphShapes: { ...(doc.morphShapes ?? initialMorph), [end]: shape } }))
+  const setStops = (morphStops: readonly MorphStop[]) => onEdit(doc => ({ ...doc, morphStops }))
+  const gaps = morphStops.slice(1).map((stop, i) => stop.at - morphStops[i].at)
+  const widest = Math.max(...gaps)
+  const addStop = () => {
+    const index = gaps.indexOf(widest)
+    const left = morphStops[index], right = morphStops[index + 1]
+    const shape = (['triangle', 'hexagon', 'circle'] as const).find(shape => shape !== left.shape && shape !== right.shape) ?? 'triangle'
+    setStops([...morphStops.slice(0, index + 1), { at: (left.at + right.at) / 2, shape }, ...morphStops.slice(index + 1)])
+  }
   const kind = selected?.kind ?? ''
   const changeKind = (kind: FieldKind | '') => {
     if (!kind) return
-    if (field) set({ kind })
-    else if (doc.fields.length < 12) insert(newField(kind), presetSelected)
+    if (field) {
+      set(kind === 'path' ? withPath(field, pathNodes(field)) : { kind, path: undefined })
+    } else if (doc.fields.length < 12) {
+      const next = newField(kind)
+      insert(kind === 'path' && builtIn ? { ...next, start: builtIn.start, end: builtIn.end } : next, presetSelected)
+    }
   }
   return <>
     <div className="texture-insert-row">
@@ -279,7 +335,9 @@ export function FieldsPanel({ sample, doc, field: selected, builtIn, onField, he
     </div>
     <button type="button" className="button quiet texture-add-morph" disabled={reachedLimit} onClick={() => insert({
       ...newField('linear'), bindings: [{ attribute: 'morph', from: 0, to: 100 }],
-    }, false, initialMorph)}>添加形态渐变</button>
+    }, false, true)}>添加形态渐变</button>
+    {selected && selected.kind !== 'path' && selected.kind !== 'multicenter'
+      && <p className="texture-hint">双击画布上的渐变线可添加路径节点。</p>}
     {!builtIn && !doc.presetGradientDisabled && doc.fields.length === 0 && <p className="texture-hint">在样张上叠加渐变场，用画布手柄或数值调整作用位置。</p>}
     <div className="texture-field-list">
       {builtIn && <div className="texture-preset-field-row">
@@ -324,13 +382,29 @@ export function FieldsPanel({ sample, doc, field: selected, builtIn, onField, he
       </div>
       <Check label="灰度热力图" value={heatmap} onChange={onHeatmap}/>
       <Dropdown label="混合方式" value={field.blend} options={blendNames} onChange={blend => set({ blend })}/>
-      {hasMorph && <div className="texture-number-grid">
-        <Dropdown label="起始形状" value={morphShapes.from} options={unitShapeNames} onChange={shape => setMorphShape('from', shape)}/>
-        <Dropdown label="结束形状" value={morphShapes.to} options={unitShapeNames} onChange={shape => setMorphShape('to', shape)}/>
-      </div>}
+      {hasMorph && <section className="texture-controls texture-morph-stops">
+        <div className="texture-controls-heading"><h3>形态节点</h3>
+          <Action label="添加形态节点" disabled={morphStops.length >= morphStopLimit || widest < morphStopGap * 2} onClick={addStop}><Plus size={16}/></Action>
+        </div>
+        {morphStops.map((stop, index) => {
+          const first = index === 0, last = index === morphStops.length - 1
+          const label = first ? '起始形状' : last ? '结束形状' : '中间形状 ' + index
+          const [min, max] = morphStopBounds(morphStops, index)
+          return <div className="texture-morph-stop" key={index}>
+            <Dropdown label={label} value={stop.shape} options={unitShapeNames}
+              onChange={shape => setStops(updateMorphStop(morphStops, index, { shape }))}/>
+            <Box label={'形态位置 ' + (index + 1) + ' %'} value={stop.at * 100} min={min * 100} max={max * 100} step={.1}
+              defaultValue={index / (morphStops.length - 1) * 100} onChange={value => setStops(updateMorphStop(morphStops, index, { at: value / 100 }))}/>
+            <Action label={'删除形态节点 ' + (index + 1)} disabled={first || last}
+              onClick={() => setStops(morphStops.filter((_, i) => i !== index))}><Trash size={16}/></Action>
+          </div>
+        })}
+      </section>}
       <Range label="渐变场强度" value={field.strength} defaultValue={defaults.strength} {...gesture} unit="%" onChange={strength => set({ strength })}/>
-      <PointFields label="起点 / 中心" point={field.start} defaultPoint={defaults.start} onChange={start => set({ start })}/>
-      <PointFields label="终点 / 范围" point={field.end} defaultPoint={defaults.end} onChange={end => set({ end })}/>
+      {field.kind === 'path' ? <PathFields field={field} defaults={defaults} onChange={nodes => set(withPath(field, nodes))}/> : <>
+        <PointFields label="起点 / 中心" point={field.start} defaultPoint={defaults.start} onChange={start => set({ start })}/>
+        <PointFields label="终点 / 范围" point={field.end} defaultPoint={defaults.end} onChange={end => set({ end })}/>
+      </>}
       {field.kind === 'multicenter' && <>
         <div className="texture-insert-row">
           <p className="texture-hint">双击画布添加中心点。</p>
@@ -344,7 +418,7 @@ export function FieldsPanel({ sample, doc, field: selected, builtIn, onField, he
             onClick={() => set({ centers: field.centers.filter((_, index) => index !== i) })}><Trash size={15}/></Action>
         </div>)}
       </>}
-      {field.kind !== 'linear' && field.kind !== 'multicenter' && <Range label="长宽比例" value={field.ratio} defaultValue={defaults.ratio} min={.15} max={4} step={.05}
+      {field.kind !== 'linear' && field.kind !== 'path' && field.kind !== 'multicenter' && <Range label="长宽比例" value={field.ratio} defaultValue={defaults.ratio} min={.15} max={4} step={.05}
         {...gesture} onChange={ratio => set({ ratio })}/>}
       {(['wave', 'rings', 'spiral', 'noise'] as FieldKind[]).includes(field.kind) && <Range label="场频率" value={field.frequency} defaultValue={defaults.frequency} min={.25} max={10} step={.05}
         {...gesture} onChange={frequency => set({ frequency })}/>}

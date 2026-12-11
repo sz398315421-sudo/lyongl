@@ -45,6 +45,13 @@
 .texture-field-guide { fill: none; stroke-dasharray: 4 4; pointer-events: none; }
 .texture-overlay line { pointer-events: none; }
 .texture-knob-mark { fill: #20251e; }
+.texture-gradient-path, .texture-gradient-hit { fill: none; vector-effect: non-scaling-stroke; }
+.texture-gradient-path { stroke: currentColor; stroke-width: 1.5; pointer-events: none; }
+.texture-gradient-hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: crosshair; }
+.texture-tangent { color: #76d6ec; }
+.texture-tangent line { stroke-dasharray: 3 3; }
+.texture-morph-knob { color: #efbb7d; }
+.texture-morph-mark { fill: #31251d; stroke: currentColor; }
 .texture-knob:hover .texture-knob-mark, .texture-knob:focus .texture-knob-mark { fill: var(--accent); }
 .texture-knob:focus-visible, .texture-region-outline:focus-visible { outline: none; }
 .texture-region-outline:focus-visible { stroke-width: 3; }
@@ -95,6 +102,9 @@
 .texture-field-list:empty { display: none; }
 .texture-field-list .effect-button { min-height: 32px; padding: 5px 8px; font-size: 12px; gap: 8px; }
 .texture-field-list .effect-button[data-current="true"] { color: var(--accent); border-color: #566645; background: #272c22; }
+.texture-morph-stop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .75fr) 32px; align-items: end; gap: 6px; margin-bottom: 8px; }
+.texture-morph-stop .field-row.has-select { margin: 0; }
+.texture-path-node { border-bottom: 1px solid var(--line); margin-top: 10px; padding-bottom: 8px; }
 .texture-field-actions { display: flex; align-items: center; justify-content: space-between; }
 .texture-binding { display: grid; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .texture-controls { border-top: 1px solid var(--line); border-bottom: 0; padding: 14px 0 0; margin-top: 16px; }

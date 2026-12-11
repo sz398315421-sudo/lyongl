@@ -1,3 +1,4 @@
+import { pathMetrics, projectToPath } from './gradient-path'
 import { clamp, cos01, ease, mix, period, wrap } from './model'
 import type { Attribute, Field, Point, TextureDocument } from './model'
 
@@ -27,6 +28,7 @@ export function fieldValue(field: Field, u: number, v: number, aspect = 1) {
 
   switch (kind) {
     case 'linear': value = along; break
+    case 'path': value = projectToPath(pathMetrics(field, aspect), u, v).progress; break
     case 'radial': value = 1 - r; break
     case 'wave': value = cos01(along * frequency + amplitude / 100 * Math.sin(period * across) + phase / 360); break
     case 'rings': value = cos01(r * frequency - phase / 360); break
@@ -47,8 +49,8 @@ export function fieldValue(field: Field, u: number, v: number, aspect = 1) {
 }
 
 export function activeMorphShapes(doc: TextureDocument) {
-  if (doc.morphShapes && doc.fields.some(field => field.enabled && field.strength > 0 && field.bindings.some(binding => binding.attribute === 'morph'))) {
-    return doc.morphShapes
+  if (doc.morphStops && doc.fields.some(field => field.enabled && field.strength > 0 && field.bindings.some(binding => binding.attribute === 'morph'))) {
+    return doc.morphStops
   }
 }
 

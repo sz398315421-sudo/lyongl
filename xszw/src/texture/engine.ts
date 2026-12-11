@@ -4,7 +4,7 @@ import { presetMap } from './preset-gradient'
 import { createMotion } from './motion'
 import type { MotionPreview } from './motion'
 import { clamp, cos01, mix, period, radians, smooth, wrap } from './model'
-import type { Artboard, Field, ImageView, MorphShapes, TextureDesign, TextureDocument, UnitShape } from './model'
+import type { Artboard, Field, ImageView, MorphStop, TextureDesign, TextureDocument, UnitShape } from './model'
 
 const root3 = Math.sqrt(3)
 const unitShapes = { circle: 0, triangle: 3, square: 4, diamond: 4, hexagon: 6, ring: 0, star: 8, cross: 24, capsule: 24 }
@@ -43,11 +43,20 @@ function unitOutline(shape: UnitShape) {
 const innerRadius = (shape: UnitShape) => shape === 'cross' || shape === 'star' ? .33 : shape === 'capsule' ? .46
   : unitShapes[shape] ? Math.min(.82, Math.cos(Math.PI / unitShapes[shape]) * .97) : .82
 
-function appendUnit(path: Path2D, shape: UnitShape, x: number, y: number, rx: number, ry: number, angle: number, morph: number, hole: number, shapes?: MorphShapes) {
+function appendUnit(path: Path2D, shape: UnitShape, x: number, y: number, rx: number, ry: number, angle: number, morph: number, hole: number, stops?: readonly MorphStop[]) {
   if (rx < .05 || ry < .05) return
-  if (shapes) shape = morph === 1 ? shapes.to : shapes.from
-  if (shapes && shapes.to !== shape && morph > 0) {
-    const from = unitOutline(shape), to = unitOutline(shapes.to)
+  let target = shape
+  if (stops) {
+    const upper = stops.findIndex(stop => stop.at >= morph)
+    const from = stops[Math.max(0, upper === -1 ? stops.length - 1 : upper - 1)]
+    const to = stops[upper === -1 ? stops.length - 1 : upper]
+    shape = from.shape
+    target = to.shape
+    morph = to.at > from.at ? clamp((morph - from.at) / (to.at - from.at)) : 0
+    if (morph === 1) shape = target
+  }
+  if (stops && target !== shape && morph > 0) {
+    const from = unitOutline(shape), to = unitOutline(target)
     const cos = Math.cos(angle), sin = Math.sin(angle)
     for (let index = 0; index < from.length; index++) {
       const a = rx * mix(from[index].x, to[index].x, morph), b = ry * mix(from[index].y, to[index].y, morph)
@@ -56,12 +65,12 @@ function appendUnit(path: Path2D, shape: UnitShape, x: number, y: number, rx: nu
     }
     path.closePath()
   } else {
-    appendOutline(path, shape, x, y, rx, ry, angle, shapes ? 0 : morph)
+    appendOutline(path, shape, x, y, rx, ry, angle, stops ? 0 : morph)
   }
-  const ring = shapes ? mix(Number(shapes.from === 'ring'), Number(shapes.to === 'ring'), morph) : Number(shape === 'ring')
+  const ring = stops ? mix(Number(shape === 'ring'), Number(target === 'ring'), morph) : Number(shape === 'ring')
   const inset = Math.max(ring * .56, hole)
   if (inset > .01) {
-    const inscribed = shapes ? mix(innerRadius(shapes.from), innerRadius(shapes.to), morph) : innerRadius(shape)
+    const inscribed = stops ? mix(innerRadius(shape), innerRadius(target), morph) : innerRadius(shape)
     const r = Math.min(rx, ry) * inset * inscribed
     path.moveTo(x + r, y)
     path.arc(x, y, r, 0, period, true)

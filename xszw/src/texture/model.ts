@@ -1,3 +1,4 @@
+import type { PathNode } from './gradient-path'
 import type { ImageSource } from './image-source'
 
 export type Artboard = { width: number; height: number }
@@ -7,7 +8,10 @@ export type Region = Point & Artboard & { angle: number; scaleX: number; scaleY:
 export type ResizeMode = 'range' | 'scale' | 'density'
 export type Shape = 'preset' | 'circle' | 'triangle' | 'square' | 'diamond' | 'hexagon' | 'ring' | 'star' | 'cross' | 'capsule'
 export type UnitShape = Exclude<Shape, 'preset'>
-export type MorphShapes = { from: UnitShape; to: UnitShape }
+export type MorphStop = { at: number; shape: UnitShape }
+export const morphStopLimit = 12
+export const morphStopGap = .01
+export const defaultMorphStops: readonly MorphStop[] = [{ at: 0, shape: 'circle' }, { at: 1, shape: 'square' }]
 export type Mask = 'rectangle' | 'ellipse' | 'hexagon'
 
 export type TextureParams = {
@@ -15,11 +19,12 @@ export type TextureParams = {
   midpoint: number; spread: number; stroke: number; width: number; height: number; angle: number
 }
 
-export type FieldKind = 'linear' | 'radial' | 'wave' | 'rings' | 'diamond' | 'rectangle' | 'angular' | 'spiral' | 'symmetric' | 'noise' | 'multicenter'
+export type FieldKind = 'linear' | 'radial' | 'wave' | 'rings' | 'diamond' | 'rectangle' | 'angular' | 'spiral' | 'symmetric' | 'noise' | 'multicenter' | 'path'
 export type Attribute = 'size' | 'width' | 'height' | 'density' | 'rotation' | 'morph' | 'stroke' | 'hole' | 'offsetX' | 'offsetY'
 export type Blend = 'mix' | 'add' | 'multiply' | 'subtract' | 'max' | 'min'
 export type Curve = 'linear' | 'smooth' | 'in' | 'out'
 export type Field = {
+  path?: readonly PathNode[]
   id: string; kind: FieldKind; enabled: boolean; invert: boolean; blend: Blend; curve: Curve
   start: Point; end: Point; centers: Point[]; ratio: number; frequency: number; amplitude: number; phase: number
   strength: number; bindings: { attribute: Attribute; from: number; to: number }[]
@@ -73,7 +78,7 @@ export type TextureDocument = {
   board: Artboard
   params: TextureParams
   shape: Shape
-  morphShapes?: MorphShapes
+  morphStops?: readonly MorphStop[]
   mask: Mask
   invertMask: boolean
   feather: number
@@ -119,7 +124,7 @@ export function resizeBoard(doc: TextureDocument, board: Artboard): TextureDocum
 export const fieldNames: Record<FieldKind, string> = {
   linear: '线性', radial: '径向 / 椭圆', wave: '正弦波', rings: '同心环',
   diamond: '菱形', rectangle: '矩形', angular: '角度', spiral: '螺旋',
-  symmetric: '轴对称', noise: '噪声', multicenter: '多中心',
+  symmetric: '轴对称', noise: '噪声', multicenter: '多中心', path: '贝塞尔路径',
 }
 export const attributeNames: Record<Attribute, string> = {
   size: '大小', width: '宽度', height: '高度', density: '密度', rotation: '旋转',
@@ -143,7 +148,7 @@ export { unitShapeNames }
 export function fieldDefaults(kind: FieldKind): Omit<Field, 'id'> {
   return {
     kind, enabled: true, invert: false, blend: 'mix', curve: 'smooth',
-    start: kind === 'linear' || kind === 'wave' ? { x: .2, y: .5 } : { x: .5, y: .5 },
+    start: kind === 'linear' || kind === 'wave' || kind === 'path' ? { x: .2, y: .5 } : { x: .5, y: .5 },
     end: { x: .8, y: .5 }, centers: [{ x: .32, y: .36 }, { x: .67, y: .65 }],
     ratio: 1, frequency: 2, amplitude: 25, phase: 0, strength: 100, repeat: 'clamp', cycles: 1, seed: 1,
     bindings: [{ attribute: 'size', from: 25, to: 100 }],
@@ -155,6 +160,15 @@ export function newField(kind: FieldKind): Field {
 }
 
 export const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n))
+export function morphStopBounds(stops: readonly MorphStop[], index: number) {
+  return [index === 0 ? 0 : stops[index - 1].at + morphStopGap, index === stops.length - 1 ? 1 : stops[index + 1].at - morphStopGap] as const
+}
+
+export function updateMorphStop(stops: readonly MorphStop[], index: number, patch: Partial<MorphStop>) {
+  const [min, max] = morphStopBounds(stops, index)
+  return stops.map((stop, i) => i === index ? { ...stop, ...patch, at: clamp(patch.at ?? stop.at, min, max) } : stop)
+}
+
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const radians = (degrees: number) => degrees * Math.PI / 180
 export const period = Math.PI * 2

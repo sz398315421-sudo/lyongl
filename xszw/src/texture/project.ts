@@ -1,6 +1,7 @@
+import { pathNodeLimit } from './gradient-path'
 import { loadImageSource } from './image-source'
 import {
-  attributeNames, blendNames, clamp, curveNames, fieldNames, fitRegion, motionNames, samplingNames, shapeNames, trackControls, unitShapeNames,
+  attributeNames, blendNames, clamp, curveNames, defaultMorphStops, fieldNames, fitRegion, morphStopGap, morphStopLimit, motionNames, samplingNames, shapeNames, trackControls, unitShapeNames,
 } from './model'
 import type { Field, Motion, MotionTrack, TextureDocument } from './model'
 import { imageSample, textureSamples } from './samples'
@@ -52,10 +53,16 @@ function readFields(value: unknown): Field[] {
         bindings.push({ attribute, from: number(b.from, 0, min, max), to: number(b.to, 100, min, max) })
       }
     }
+    const path = Array.isArray(f.path) ? f.path.slice(0, pathNodeLimit).map(value => {
+      const node = record(value)
+      return { point: point(node.point), incoming: node.incoming ? point(node.incoming) : undefined, outgoing: node.outgoing ? point(node.outgoing) : undefined }
+    }) : []
+    const nodes = path.length >= 2 ? path : undefined
     return [{
+      path: nodes,
       id: crypto.randomUUID(), kind: choice(f.kind, keys(fieldNames), 'linear'), enabled: boolean(f.enabled, true), invert: boolean(f.invert, false),
       blend: choice(f.blend, keys(blendNames), 'mix'), curve: choice(f.curve, keys(curveNames), 'smooth'),
-      start: point(f.start), end: point(f.end, .8), centers, bindings,
+      start: nodes?.[0].point ?? point(f.start), end: nodes?.at(-1)?.point ?? point(f.end, .8), centers, bindings,
       ratio: number(f.ratio, 1, .15, 4), frequency: number(f.frequency, 2, .25, 10),
       amplitude: number(f.amplitude, 25, 0, 95), phase: number(f.phase, 0, 0, 360),
       strength: number(f.strength, 100, 0, 100), repeat: choice(f.repeat, ['clamp', 'repeat', 'mirror'], 'clamp'),
@@ -133,12 +140,23 @@ export async function readTextureProject(value: unknown): Promise<{ sample: Text
       blur: number(s.blur, 0, 0, 30), edge: number(s.edge, 100, 1, 300), invert: boolean(s.invert, false), seed: seed(s.seed, 42),
     },
   }
-  if (d.morphShapes) {
+  if (Array.isArray(d.morphStops) && d.morphStops.length >= 2) {
+    const stops = d.morphStops.slice(0, morphStopLimit).map((value, index, list) => {
+      const stop = record(value)
+      return { shape: choice(stop.shape, keys(unitShapeNames), 'circle'), at: number(stop.at, index / (list.length - 1), 0, 1) }
+    }).sort((a, b) => a.at - b.at)
+    let next = 0
+    doc.morphStops = stops.map((stop, index) => {
+      const at = clamp(stop.at, next, 1 - (stops.length - 1 - index) * morphStopGap)
+      next = at + morphStopGap
+      return { ...stop, at }
+    })
+  } else if (d.morphShapes) {
     const shapes = record(d.morphShapes)
-    doc.morphShapes = {
-      from: choice(shapes.from, keys(unitShapeNames), 'circle'),
-      to: choice(shapes.to, keys(unitShapeNames), 'square'),
-    }
+    doc.morphStops = [
+      { ...defaultMorphStops[0], shape: choice(shapes.from, keys(unitShapeNames), 'circle') },
+      { ...defaultMorphStops[1], shape: choice(shapes.to, keys(unitShapeNames), 'square') },
+    ]
   }
   if (d.presetGradient && sample !== imageSample) {
     const gradient = record(d.presetGradient)

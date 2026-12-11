@@ -1,5 +1,5 @@
 import { activeMorphShapes } from './field'
-import { defaultBoard, fieldDefaults, makeDocument } from './model'
+import { defaultBoard, defaultMorphStops, fieldDefaults, makeDocument } from './model'
 import type { Artboard, MotionKind, TextureDesign, TextureDocument, TextureParams } from './model'
 
 type Family = TextureDesign['family']
@@ -28,7 +28,7 @@ function sample(id: string, title: string, description: string, design: TextureD
 
 const shapeWave = sample('compound-shape-wave', '圆方渐变', '横向从圆形过渡到方形，纵向波纹独立改变单元尺寸。',
   { family: 'compound', form: 'morph' }, { pitch: 43, size: 94 })
-shapeWave.document.morphShapes = { from: 'circle', to: 'square' }
+shapeWave.document.morphStops = defaultMorphStops
 shapeWave.document.fields = [
   { ...fieldDefaults('wave'), id: 'size-wave', start: { x: .5, y: 0 }, end: { x: .5, y: 1 },
     amplitude: 0, frequency: 2.5, bindings: [{ attribute: 'size', from: 38, to: 100 }] },

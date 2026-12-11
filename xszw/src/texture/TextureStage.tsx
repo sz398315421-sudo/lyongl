@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
+import { insertPathNode, morphGuideProgress, movePathHandle, pathHandles, pathMetrics, pathNodeLimit, pathNodes, pointOnPath, projectToPath, svgGradientPath, withPath } from './gradient-path'
+import type { PathNode } from './gradient-path'
 import { TextureCanvas } from './TextureCanvas'
-import { boardToLocal, clamp, localToBoard, radians } from './model'
+import { boardToLocal, clamp, defaultMorphStops, localToBoard, newField, radians, unitShapeNames, updateMorphStop } from './model'
 import type { Artboard, Field, ImageView, Point, Region, ResizeMode, TextureDocument } from './model'
 import type { MotionPreview } from './motion'
 import { presetFieldId } from './preset-gradient'
 import { maxPitch, minPitch } from './samples'
 import type { TextureSample } from './samples'
 
-type Handle = 'move' | 'rotate' | 'start' | 'end' | 'ratio' | 'amplitude' | 'frequency' | number | Point
+type PathHandle = { node: number; part: keyof PathNode }
+type MorphHandle = { morph: number; offset: number }
+type Handle = 'move' | 'rotate' | 'start' | 'end' | 'ratio' | 'amplitude' | 'frequency' | number | Point | PathHandle | MorphHandle
 const handles = [
   { x: 0, y: 0, name: '左上', cursor: 'nwse' }, { x: .5, y: 0, name: '上', cursor: 'ns' },
   { x: 1, y: 0, name: '右上', cursor: 'nesw' }, { x: 1, y: .5, name: '右', cursor: 'ew' },
@@ -45,7 +49,7 @@ function transform(doc: TextureDocument, board: Artboard, handle: Handle, from: 
     }
     return { ...doc, region: { ...r, x, y } }
   }
-  if (typeof handle !== 'object') return doc
+  if (typeof handle !== 'object' || !('x' in handle)) return doc
 
   const local = deltaAt(delta, -r.angle)
   const hx = handle.x * 2 - 1, hy = handle.y * 2 - 1
@@ -90,7 +94,10 @@ function transform(doc: TextureDocument, board: Artboard, handle: Handle, from: 
   return { ...doc, region }
 }
 
-function updateField(field: Field, handle: Handle, to: Point, region: Region): Field {
+function updateField(field: Field, handle: Handle, to: Point, region: Region, mirror = false): Field {
+  if (typeof handle === 'object' && 'node' in handle) {
+    return withPath(field, movePathHandle(pathNodes(field), handle.node, handle.part, to, mirror))
+  }
   const next = { x: clamp(to.x, -.5, 1.5), y: clamp(to.y, -.5, 1.5) }
   if (typeof handle === 'number') return { ...field, centers: field.centers.map((point, index) => index === handle ? next : point) }
   if (handle === 'start' || handle === 'end') return { ...field, [handle]: next }
@@ -111,6 +118,14 @@ function updateField(field: Field, handle: Handle, to: Point, region: Region): F
   return handle === 'ratio'
     ? { ...field, ratio: clamp(Math.abs(offset) / length, .15, 4) }
     : { ...field, amplitude: clamp(Math.abs(offset) / length * 100, 0, 95) }
+}
+
+function moveMorphStop(doc: TextureDocument, field: Field, handle: MorphHandle, point: Point) {
+  const { region } = doc
+  const local = boardToLocal({ x: point.x, y: point.y - handle.offset }, region)
+  const progress = projectToPath(pathMetrics(field, region.width / region.height), local.x, local.y).progress
+  const morphStops = updateMorphStop(doc.morphStops ?? defaultMorphStops, handle.morph, { at: morphGuideProgress(field, progress) })
+  return { ...doc, morphStops }
 }
 
 export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, snap, preview, view, zoom, onPointer, onChange, onBegin, onEnd }: {
@@ -135,7 +150,7 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
   }, [board])
   const r = doc.region
   const size = Math.max(6, 9 / Math.max(.1, fit))
-  const point = (event: PointerEvent<SVGElement>) => {
+  const point = (event: { clientX: number; clientY: number }) => {
     const inverse = svg.current?.getScreenCTM()?.inverse()
     return inverse ? new DOMPoint(event.clientX, event.clientY).matrixTransform(inverse) : { x: 0, y: 0 }
   }
@@ -144,6 +159,20 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
     ? { ...source, presetGradient: { start: next.start, end: next.end },
       params: { ...source.params, frequency: next.frequency, bend: next.amplitude } }
     : { ...source, fields: source.fields.map(f => f.id === field.id ? next : f) }
+
+  function insertNode(event: { clientX: number; clientY: number; stopPropagation: () => void }, activeField: Field) {
+    const nodes = pathNodes(activeField)
+    if (nodes.length >= pathNodeLimit || (activeField.id === presetFieldId && doc.fields.length >= 12)) return
+    event.stopPropagation()
+    const local = boardToLocal(point(event), r)
+    const { index, t } = projectToPath(pathMetrics(activeField, r.width / r.height), local.x, local.y)
+    const path = insertPathNode(nodes, index, t)
+    if (activeField.id === presetFieldId) {
+      onChange({ ...doc, presetGradientDisabled: true, fields: [...doc.fields, withPath(newField('path'), path)] })
+    } else {
+      onChange(replaceField(activeField, withPath(activeField, path)))
+    }
+  }
 
   function start(event: PointerEvent<SVGElement>, handle: Handle) {
     if (event.button !== 0) return
@@ -161,10 +190,13 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
     const current = gesture.current
     if (!current) return
     const { handle, field, start, doc: initial } = current
-    const next = field
-      ? replaceField(field, updateField(field, handle, boardToLocal(p, initial.region), initial.region), initial)
-      : transform(initial, board, handle, start, p, mode, lock || event.shiftKey, snap, 7 / Math.max(.1, fit))
-    onChange(next)
+    if (field && typeof handle === 'object' && 'morph' in handle) {
+      onChange(moveMorphStop(initial, field, handle, p))
+    } else if (field) {
+      onChange(replaceField(field, updateField(field, handle, boardToLocal(p, initial.region), initial.region, event.shiftKey), initial))
+    } else {
+      onChange(transform(initial, board, handle, start, p, mode, lock || event.shiftKey, snap, 7 / Math.max(.1, fit)))
+    }
   }
 
   function finish() {
@@ -174,6 +206,15 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
   }
 
   function keyboard(event: KeyboardEvent<SVGElement>, handle: Handle, at: Point, activeField?: Field) {
+    if (activeField && typeof handle === 'object' && 'node' in handle && handle.part === 'point'
+      && (event.key === 'Delete' || event.key === 'Backspace')) {
+      const nodes = pathNodes(activeField)
+      if (handle.node > 0 && handle.node < nodes.length - 1) {
+        event.preventDefault()
+        onChange(replaceField(activeField, withPath(activeField, nodes.filter((_, index) => index !== handle.node))))
+      }
+      return
+    }
     const axis = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]
     if (!axis) return
     event.preventDefault()
@@ -182,6 +223,12 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
       return
     }
     const step = event.shiftKey ? 10 : 1
+    if (activeField && typeof handle === 'object' && 'morph' in handle) {
+      const stops = doc.morphStops ?? defaultMorphStops
+      const at = stops[handle.morph].at + (axis[0] || -axis[1]) * step / 100
+      onChange({ ...doc, morphStops: updateMorphStop(stops, handle.morph, { at }) })
+      return
+    }
     const to = { x: at.x + axis[0] * step, y: at.y + axis[1] * step }
     onChange(activeField
       ? replaceField(activeField, updateField(activeField, handle, boardToLocal(to, r), r))
@@ -194,7 +241,10 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
     onPointerDown={e => start(e, id)} onKeyDown={e => keyboard(e, id, at, activeField)}>
     <title>{name}</title>
     <circle cx={at.x} cy={at.y} r={size * 1.2} fill="transparent" stroke="none"/>
-    {activeField || id === 'rotate'
+    {typeof id === 'object' && 'morph' in id
+      ? <rect className="texture-knob-mark texture-morph-mark" width={size * .8} height={size * .8} x={at.x - size * .4} y={at.y - size * .4}
+          transform={'rotate(45 ' + at.x + ' ' + at.y + ')'}/>
+      : activeField || id === 'rotate'
       ? <circle className="texture-knob-mark" cx={at.x} cy={at.y} r={size * .45}/>
       : <rect className="texture-knob-mark" x={at.x - size / 2} y={at.y - size / 2} width={size} height={size} rx={size * .12}/>}
   </g>
@@ -202,6 +252,10 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
   const rotation = boardPoint({ x: .5, y: -25 / Math.max(.1, fit) / r.height })
   const a = field ? boardPoint(field.start) : undefined
   const b = field ? boardPoint(field.end) : undefined
+  const path = field ? pathNodes(field) : undefined
+  const pathData = path ? svgGradientPath(path, boardPoint) : undefined
+  const morphStops = field?.bindings.some(binding => binding.attribute === 'morph') ? doc.morphStops ?? defaultMorphStops : []
+  const morphOffset = -size * 1.95
 
   function perpendicular(origin: Point, factor: number) {
     if (!a || !b) return origin
@@ -229,10 +283,40 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
           {knob('rotate', rotation, '旋转纹理范围', 'grab')}
           {handles.map(handle => <g key={handle.name}>{knob(handle, boardPoint(handle), handle.name + '缩放手柄', handle.cursor + '-resize')}</g>)}
         </>}
-        {tool === 'field' && field && a && b && <>
-          {edge(a, b)}
-          {knob('start', a, field.kind === 'linear' || field.kind === 'wave' ? '渐变起点' : '渐变中心', 'move', field)}
-          {knob('end', b, field.kind === 'linear' ? '渐变终点' : '渐变方向与范围', 'move', field)}
+        {tool === 'field' && field && a && b && path && <>
+          <path className="texture-gradient-path" d={pathData}/>
+          {field.kind !== 'multicenter' && <path className="texture-gradient-hit" d={pathData}
+            data-testid="gradient-path-hit" onDoubleClick={event => insertNode(event, field)}>
+            <title>双击添加路径节点</title>
+          </path>}
+          {field.kind === 'path' ? path.map((node, index) => {
+            const at = boardPoint(node.point)
+            const handles = pathHandles(path, index)
+            return <g key={index}>
+              {(['incoming', 'outgoing'] as const).map(part => {
+                const handle = handles[part]
+                if (!handle) return null
+                const target = boardPoint(handle)
+                return <g key={part} className="texture-tangent">
+                  {edge(at, target)}
+                  {knob({ node: index, part }, target, (part === 'incoming' ? '入控制柄 ' : '出控制柄 ') + (index + 1), 'crosshair', field)}
+                </g>
+              })}
+              {knob({ node: index, part: 'point' }, at, '路径节点 ' + (index + 1), 'move', field)}
+            </g>
+          }) : <>
+            {knob('start', a, field.kind === 'linear' || field.kind === 'wave' ? '渐变起点' : '渐变中心', 'move', field)}
+            {knob('end', b, field.kind === 'linear' ? '渐变终点' : '渐变方向与范围', 'move', field)}
+          </>}
+          {morphStops.map((stop, index) => {
+            const progress = morphGuideProgress(field, stop.at, true)
+            const anchor = boardPoint(pointOnPath(pathMetrics(field, r.width / r.height), progress))
+            const at = { x: anchor.x, y: anchor.y + morphOffset }
+            return <g key={index} className="texture-morph-knob">
+              {edge(anchor, at)}
+              {knob({ morph: index, offset: morphOffset }, at, '形态节点 ' + (index + 1) + ' · ' + unitShapeNames[stop.shape], 'move', field)}
+            </g>
+          })}
           {field.kind === 'radial' && (() => {
             const p = perpendicular(a, field.ratio)
             const radius = Math.hypot(b.x - a.x, b.y - a.y)
