@@ -6,14 +6,14 @@ import { TextureCanvas } from './TextureCanvas'
 import { boardToLocal, clamp, defaultMorphStops, localToBoard, newField, radians, unitShapeNames, updateMorphStop } from './model'
 import type { Artboard, Field, ImageView, Point, Region, ResizeMode, TextureDocument } from './model'
 import type { MotionPreview } from './motion'
-import { movePerspectiveCorner, perspectiveLabels, unitQuad } from './perspective'
+import { movePerspectiveCorner, movePerspectiveEdge, perspectiveLabels, unitQuad } from './perspective'
 import { presetFieldId } from './preset-gradient'
 import { maxPitch, minPitch } from './samples'
 import type { TextureSample } from './samples'
 
 type PathHandle = { node: number; part: keyof PathNode }
 type MorphHandle = { morph: number; offset: number }
-type PerspectiveHandle = { corner: number }
+type PerspectiveHandle = { corner: number } | { edge: number }
 type Handle = 'move' | 'rotate' | 'start' | 'end' | 'ratio' | 'amplitude' | 'frequency' | number | Point | PathHandle | MorphHandle | PerspectiveHandle
 const handles = [
   { x: 0, y: 0, name: '左上', cursor: 'nwse' }, { x: .5, y: 0, name: '上', cursor: 'ns' },
@@ -34,10 +34,17 @@ function near(value: number, targets: number[], tolerance: number) {
 function transform(doc: TextureDocument, board: Artboard, handle: Handle, from: Point, to: Point, mode: ResizeMode, lock: boolean, snap: boolean, tolerance: number) {
   const r = doc.region
   const delta = { x: to.x - from.x, y: to.y - from.y }
-  if (typeof handle === 'object' && 'corner' in handle && r.perspective?.enabled) {
-    const point = boardToLocal(to, r, false)
-    const desired = snap ? { x: near(point.x, [0, .5, 1], tolerance / r.width), y: near(point.y, [0, .5, 1], tolerance / r.height) } : point
-    const corners = movePerspectiveCorner(r.perspective.corners, handle.corner, desired)
+  if (typeof handle === 'object' && ('corner' in handle || 'edge' in handle) && r.perspective?.enabled) {
+    const a = boardToLocal(from, r, false), b = boardToLocal(to, r, false)
+    const offset = { x: b.x - a.x, y: b.y - a.y }
+    let corners = r.perspective.corners
+    if ('edge' in handle) corners = movePerspectiveEdge(corners, handle.edge, offset, r.width, r.height)
+    else {
+      const initial = corners[handle.corner]
+      const point = { x: initial.x + offset.x, y: initial.y + offset.y }
+      const desired = snap ? { x: near(point.x, [0, .5, 1], tolerance / r.width), y: near(point.y, [0, .5, 1], tolerance / r.height) } : point
+      corners = movePerspectiveCorner(corners, handle.corner, desired)
+    }
     return { ...doc, region: { ...r, perspective: { ...r.perspective, corners } } }
   }
 
@@ -137,7 +144,7 @@ function moveMorphStop(doc: TextureDocument, field: Field, handle: MorphHandle, 
 }
 
 export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, snap, preview, view, zoom, onPointer, onChange, onBegin, onEnd }: {
-  sample: TextureSample; doc: TextureDocument; field?: Field; heatmap: boolean; tool: 'region' | 'field' | 'clean'
+  sample: TextureSample; doc: TextureDocument; field?: Field; heatmap: boolean; tool: 'region' | 'field' | 'perspective' | 'clean'
   mode: ResizeMode; lock: boolean; snap: boolean; preview?: MotionPreview; view: ImageView; zoom: number
   onPointer: (point?: Point) => void; onChange: (doc: TextureDocument) => void; onBegin: () => void; onEnd: () => void
 }) {
@@ -246,13 +253,15 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
 
   const edge = (a: Point, b: Point, key?: string) => <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y}/>
   const knob = (id: Handle, at: Point, name: string, cursor = 'move', activeField?: Field) => <g
-    className={typeof id === 'object' && 'corner' in id ? 'texture-knob texture-perspective-knob' : 'texture-knob'} role="button" aria-label={name} tabIndex={0} style={{ cursor }}
+    className={typeof id === 'object' && ('corner' in id || 'edge' in id) ? 'texture-knob texture-perspective-knob' : 'texture-knob'} role="button" aria-label={name} tabIndex={0} style={{ cursor }}
     onPointerDown={e => start(e, id)} onKeyDown={e => keyboard(e, id, at, activeField)}>
     <title>{name}</title>
     <circle cx={at.x} cy={at.y} r={size * 1.2} fill="transparent" stroke="none"/>
     {typeof id === 'object' && 'morph' in id
       ? <rect className="texture-knob-mark texture-morph-mark" width={size * .8} height={size * .8} x={at.x - size * .4} y={at.y - size * .4}
           transform={'rotate(45 ' + at.x + ' ' + at.y + ')'}/>
+      : typeof id === 'object' && 'edge' in id
+      ? <circle className="texture-knob-mark" cx={at.x} cy={at.y} r={size * .35}/>
       : activeField || id === 'rotate'
       ? <circle className="texture-knob-mark" cx={at.x} cy={at.y} r={size * .45}/>
       : <rect className="texture-knob-mark" x={at.x - size / 2} y={at.y - size / 2} width={size} height={size} rx={size * .12}/>}
@@ -289,6 +298,23 @@ export function TextureStage({ sample, doc, field, heatmap, tool, mode, lock, sn
           const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix)
           onChange(replaceField(field, { ...field, centers: [...field.centers, boardToLocal(p, r)] }))
         }}>
+        {tool === 'perspective' && <>
+          <g className="texture-perspective-grid" aria-hidden="true">
+            {[.2, .4, .6, .8].map(p => <g key={p}>
+              {edge(boardPoint({ x: p, y: 0 }), boardPoint({ x: p, y: 1 }))}
+              {edge(boardPoint({ x: 0, y: p }), boardPoint({ x: 1, y: p }))}
+            </g>)}
+            <polygon points={corners.map(p => p.x + ',' + p.y).join(' ')}/>
+          </g>
+          {corners.map((a, index) => {
+            const b = corners[(index + 1) % 4]
+            const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+            return <g key={index}>
+              {knob({ edge: index }, midpoint, '透视' + ['上', '右', '下', '左'][index] + '边手柄', index % 2 ? 'ew-resize' : 'ns-resize')}
+              {knob({ corner: index }, a, '透视' + perspectiveLabels[index] + '手柄', 'move')}
+            </g>
+          })}
+        </>}
         {tool === 'region' && <>
           <polygon className="texture-region-outline" points={corners.map(p => p.x + ',' + p.y).join(' ')}
             role="button" aria-label="移动纹理范围" tabIndex={0} onPointerDown={e => start(e, 'move')}

@@ -54,6 +54,11 @@
 .texture-gradient-hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: crosshair; }
 .texture-tangent { color: #76d6ec; }
 .texture-tangent line { stroke-dasharray: 3 3; }
+.texture-perspective-grid { color: #ffca88; pointer-events: none; }
+.texture-perspective-grid line { stroke-width: 1; opacity: .65; }
+.texture-perspective-grid polygon { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.texture-perspective-knob .texture-knob-mark { fill: #392819; }
+.texture-perspective-tool[aria-pressed="true"] { color: var(--accent); border-color: #657350; }
 .texture-morph-knob, .texture-perspective-knob { color: #efbb7d; }
 .texture-morph-mark { fill: #31251d; stroke: currentColor; }
 .texture-knob:hover .texture-knob-mark, .texture-knob:focus .texture-knob-mark { fill: var(--accent); }

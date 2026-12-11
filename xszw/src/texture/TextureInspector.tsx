@@ -153,8 +153,9 @@ const resizeNotes: Record<ResizeMode, string> = {
 }
 const masks: Record<Mask, string> = { rectangle: '矩形', ellipse: '椭圆', hexagon: '六边形' }
 
-export function RegionPanel({ doc, board, defaultPitch, mode, lock, snap, onMode, onLock, onSnap, onEdit, gesture }: {
+export function RegionPanel({ doc, board, defaultPitch, mode, lock, snap, onMode, onLock, onSnap, onEdit, gesture, onPerspectiveEdit, onPerspectiveExit }: {
   doc: TextureDocument; board: Artboard; defaultPitch: number; mode: ResizeMode; lock: boolean; snap: boolean
+  onPerspectiveEdit?: () => void; onPerspectiveExit: () => void
   onMode: (mode: ResizeMode) => void; onLock: (value: boolean) => void; onSnap: (value: boolean) => void; onEdit: OnEdit; gesture: Gesture
 }) {
   const r = doc.region
@@ -203,12 +204,15 @@ export function RegionPanel({ doc, board, defaultPitch, mode, lock, snap, onMode
     </section>
     <section className="control-section texture-controls">
       <div className="texture-controls-heading"><h3>透视</h3>
-        <Check label="启用透视" value={r.perspective?.enabled ?? false} onChange={enabled => onEdit(doc => ({
-          ...doc, region: { ...doc.region, perspective: { enabled, corners: doc.region.perspective?.corners ?? defaultPerspective } },
-        }))}/>
+        <Check label="启用透视" value={r.perspective?.enabled ?? false} onChange={enabled => {
+          if (enabled && onPerspectiveEdit) { onPerspectiveEdit(); return }
+          onPerspectiveExit()
+          onEdit(doc => ({ ...doc, region: { ...doc.region, perspective: { enabled, corners: doc.region.perspective?.corners ?? defaultPerspective } } }))
+        }}/>
       </div>
       {r.perspective?.enabled && <>
-        <p className="texture-hint">拖动画布的橙色四角。坐标相对于原选区，左上角为 0%、0%，右下角为 100%、100%。</p>
+        {onPerspectiveEdit && <button className="button quiet texture-fit-button" type="button" onClick={onPerspectiveEdit}>在画板中编辑</button>}
+        <p className="texture-hint">拖动角点改变方向，拖动边上的手柄可同时调整两个角。</p>
         {r.perspective.corners.map((point, index) => <PointFields key={index} label={'透视' + perspectiveLabels[index]}
           point={point} defaultPoint={defaultPerspective[index]} onChange={next => onEdit(doc => {
             const perspective = doc.region.perspective

@@ -48,18 +48,41 @@ export function validPerspective(corners: Quad) {
 export function movePerspectiveCorner(corners: Quad, index: number, next: Point): Quad {
   const current = corners[index]
   const x = Math.max(-.5, Math.min(1.5, next.x)), y = Math.max(-.5, Math.min(1.5, next.y))
-  const at = (t: number): Quad => {
-    const result = [...corners] as [Point, Point, Point, Point]
-    result[index] = { x: current.x + (x - current.x) * t, y: current.y + (y - current.y) * t }
-    return result
+  const target = [...corners] as [Point, Point, Point, Point]
+  target[index] = { x, y }
+  return constrainPerspective(corners, target)
+}
+
+export function movePerspectiveEdge(corners: Quad, edge: number, offset: Point, width: number, height: number): Quad {
+  const next = (edge + 1) % 4
+  const a = corners[edge], b = corners[next]
+  const dx = (b.x - a.x) * width, dy = (b.y - a.y) * height
+  const length = Math.hypot(dx, dy)
+  if (!length) return corners
+  const x = -dy / length, y = dx / length
+  const distance = offset.x * width * x + offset.y * height * y
+  const target = [...corners] as [Point, Point, Point, Point]
+  for (const index of [edge, next]) {
+    target[index] = { x: corners[index].x + distance * x / width, y: corners[index].y + distance * y / height }
   }
-  const target = at(1)
-  if (validPerspective(target)) return target
+  return constrainPerspective(corners, target)
+}
+
+function constrainPerspective(corners: Quad, target: Quad): Quad {
+  const allowed = (quad: Quad) => quad.every(p => p.x >= -.5 && p.x <= 1.5 && p.y >= -.5 && p.y <= 1.5) && validPerspective(quad)
+  if (allowed(target)) return target
+  const at = (t: number) => {
+    const blend = (i: number) => ({
+      x: corners[i].x + (target[i].x - corners[i].x) * t,
+      y: corners[i].y + (target[i].y - corners[i].y) * t,
+    })
+    return [blend(0), blend(1), blend(2), blend(3)] as const
+  }
   // Stop at the nearest usable corner when a drag would fold the plane.
   let low = 0, high = 1
   for (let step = 0; step < 16; step++) {
     const fraction = (low + high) / 2
-    if (validPerspective(at(fraction))) low = fraction
+    if (allowed(at(fraction))) low = fraction
     else high = fraction
   }
   return low ? at(low) : corners

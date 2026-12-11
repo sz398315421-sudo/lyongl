@@ -17,6 +17,7 @@ import { getTextureCollection, textureCollections } from './collections'
 import type { SavedTexture } from './collections'
 import { imageFormats, loadImageSource } from './image-source'
 import type { ImageSource } from './image-source'
+import { defaultPerspective } from './perspective'
 import { resizeBoard } from './model'
 import type { ImageView, Point, ResizeMode, TextureDocument } from './model'
 import { makeTextureProject, readTextureProject } from './project'
@@ -59,6 +60,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
   const [selectedField, setSelectedField] = useState<string>()
   const [heatmap, setHeatmap] = useState(false)
   const [showHandles, setShowHandles] = useState(true)
+  const [perspectiveEditing, setPerspectiveEditing] = useState(false)
   const [mode, setMode] = useState<ResizeMode>('range')
   const [lock, setLock] = useState(false)
   const [snap, setSnap] = useState(true)
@@ -119,7 +121,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
   const keyboard = useEffectEvent((event: KeyboardEvent) => {
     if (!active || event.defaultPrevented) return
     if ((event.target as Element)?.closest('input, select, textarea, dialog, [contenteditable]')) return
-    if (event.key === 'Escape' && !dialog) setPanel(null)
+    if (event.key === 'Escape' && !dialog) { setPerspectiveEditing(false); setPanel(null) }
     const key = event.key.toLowerCase()
     if ((event.ctrlKey || event.metaKey) && (key === 'z' || key === 'y')) {
       event.preventDefault()
@@ -267,6 +269,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
     return <InspectorSection title={title} icon={icon} open={!!expanded[id]} onToggle={() => {
       setExpanded(previous => ({ ...previous, [id]: !previous[id] }))
       setFocus(id)
+      if (id !== 'region') setPerspectiveEditing(false)
     }}>{body}</InspectorSection>
   }
 
@@ -275,6 +278,18 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
   const live = clock.active || (doc.motion.kind === 'pointer' && pointer)
   const preview = live ? { progress: clock.time / doc.motion.duration, pointer } : undefined
   const fieldEditing = focus === 'fields' && expanded.fields
+  const perspectiveActive = perspectiveEditing && !!doc.region.perspective?.enabled
+  const canEditPerspective = !isImage || hasImage
+  const openPerspective = () => {
+    if (!canEditPerspective) return
+    if (!doc.region.perspective?.enabled) edit(doc => ({
+      ...doc, region: { ...doc.region, perspective: { enabled: true, corners: doc.region.perspective?.corners ?? defaultPerspective } },
+    }))
+    setImageView('matrix')
+    setPanel(null)
+    setPerspectiveEditing(true)
+  }
+  useEffect(() => { setPerspectiveEditing(false) }, [selected.id])
   const dirty = doc !== selected.document
   return <div className="app-shell texture-shell">
     <a className="skip-link" href="#texture-workspace">跳到纹理工作区</a>
@@ -324,6 +339,10 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
         <TextureCanvasBar sample={selected} doc={doc} onEdit={edit} panel={panel}
           canUndo={!!history?.past.length && !history.start} canRedo={!!history?.future.length && !history.start}
           onUndo={undo} onRedo={redo} onPresets={togglePresets}
+          perspectiveActive={perspectiveActive} onPerspective={canEditPerspective ? () => {
+            if (perspectiveActive) setPerspectiveEditing(false)
+            else openPerspective()
+          } : undefined}
           onProperties={() => setPanel(current => current === 'properties' ? null : 'properties')}/>
         <div className="texture-stage-area">
           {isImage && !doc.image ? <div className="canvas-viewport texture-image-empty">
@@ -331,8 +350,8 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
               <ImageSquare size={24}/><strong>{busy ? '正在读取图片…' : '上传或拖入图片'}</strong><small>JPG、PNG、WebP · 20 MB 以内</small>
             </button>
           </div> : <>
-            <TextureStage sample={selected} doc={doc} field={field} heatmap={!!fieldEditing && heatmap && field?.id !== presetFieldId}
-              tool={!showHandles || view === 'original' || (doc.seamless && view === 'split') ? 'clean' : fieldEditing ? 'field' : 'region'} mode={mode} lock={lock} snap={snap}
+            <TextureStage sample={selected} doc={doc} field={field} heatmap={!perspectiveActive && !!fieldEditing && heatmap && field?.id !== presetFieldId}
+              tool={perspectiveActive ? 'perspective' : !showHandles || view === 'original' || (doc.seamless && view === 'split') ? 'clean' : fieldEditing ? 'field' : 'region'} mode={mode} lock={lock} snap={snap}
               preview={preview} view={view} zoom={zoom} onPointer={setPointer} onChange={next => edit(() => next)} {...gesture}/>
             <span className="texture-render-status"><i/>实时预览</span>
           </>}
@@ -342,7 +361,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
           </div>}
         </div>
         {(!isImage || hasImage) && <TextureCanvasTools zoom={zoom} onZoom={setZoom} handles={showHandles} onHandles={() => setShowHandles(!showHandles)}
-          onPreview={() => setDialog('preview')} seamless={doc.seamless} view={view} hasImage={hasImage} onView={setImageView}/>}
+          onPreview={() => setDialog('preview')} seamless={doc.seamless} view={view} hasImage={hasImage} onView={next => { setPerspectiveEditing(false); setImageView(next) }}/>}
         <Timeline motion={doc.motion} defaults={selected.document.motion} clock={clock} onEdit={edit} gesture={gesture}/>
       </main>
       <aside className={'properties texture-properties' + (panel === 'properties' ? ' mobile-visible' : '')}
@@ -373,6 +392,7 @@ export default function TextureStudio({ active, onSelect, hasSaved, onBackToSave
             {section('geometry', '基础造型', <GridNine size={16}/>, <GeometryPanel sample={selected} doc={doc} onEdit={edit} gesture={gesture}/>)}
             {section('color', '色彩', <Palette size={16}/>, <ColorPanel doc={doc} onEdit={edit} gesture={gesture}/>)}
             {section('region', '范围与遮罩', <BoundingBox size={16}/>, <RegionPanel doc={doc} board={doc.board} defaultPitch={selected.document.params.pitch} mode={mode} lock={lock} snap={snap}
+              onPerspectiveEdit={canEditPerspective ? openPerspective : undefined} onPerspectiveExit={() => setPerspectiveEditing(false)}
               onMode={setMode} onLock={setLock} onSnap={setSnap} onEdit={edit} gesture={gesture}/>)}
             <div className="texture-fields-section">{section('fields', '渐变场', <Sliders size={16}/>,
               <FieldsPanel sample={selected} doc={doc} field={field} builtIn={builtIn} onField={setSelectedField} heatmap={heatmap} onHeatmap={setHeatmap}

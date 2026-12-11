@@ -9,6 +9,7 @@ import { EyeSlashIcon as EyeSlash } from '@phosphor-icons/react/EyeSlash'
 import { FrameCornersIcon as FrameCorners } from '@phosphor-icons/react/FrameCorners'
 import { MinusIcon as Minus } from '@phosphor-icons/react/Minus'
 import { PlusIcon as Plus } from '@phosphor-icons/react/Plus'
+import { GridFourIcon as GridFour } from '@phosphor-icons/react/GridFour'
 import { SidebarSimpleIcon as SidebarSimple } from '@phosphor-icons/react/SidebarSimple'
 import { SlidersHorizontalIcon as Sliders } from '@phosphor-icons/react/SlidersHorizontal'
 import { IconButton, NumberBox, Popover } from '../StudioControls'
@@ -24,9 +25,10 @@ const backgrounds = [
   { label: '透明', color: null },
 ] as const
 
-export function TextureCanvasBar({ sample, doc, onEdit, canUndo, canRedo, onUndo, onRedo, panel, onPresets, onProperties }: {
+export function TextureCanvasBar({ sample, doc, onEdit, canUndo, canRedo, onUndo, onRedo, panel, onPresets, onProperties, perspectiveActive, onPerspective }: {
   sample: TextureSample; doc: TextureDocument; onEdit: OnEdit
   canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void
+  perspectiveActive: boolean; onPerspective?: () => void
   panel: 'presets' | 'properties' | null; onPresets: () => void; onProperties: () => void
 }) {
   const { board } = doc
@@ -37,6 +39,11 @@ export function TextureCanvasBar({ sample, doc, onEdit, canUndo, canRedo, onUndo
         aria-controls="texture-presets" onClick={onPresets}><SidebarSimple size={18}/></IconButton>
       <div className="breadcrumb texture-stage-title"><strong>{sample.title}</strong></div>
       <div className="header-tools">
+        {onPerspective && <button type="button" className="top-control texture-perspective-tool"
+          aria-label={perspectiveActive ? '完成透视编辑' : '在画板编辑透视'}
+          aria-pressed={perspectiveActive} onClick={onPerspective}>
+          {perspectiveActive ? <Check size={15}/> : <GridFour size={15}/>}<span>{perspectiveActive ? '完成' : '透视'}</span>
+        </button>}
         <div className="history-buttons">
           <IconButton label="撤销" disabled={!canUndo} onClick={onUndo}><Undo size={16}/></IconButton>
           <IconButton label="重做" disabled={!canRedo} onClick={onRedo}><Redo size={16}/></IconButton>
