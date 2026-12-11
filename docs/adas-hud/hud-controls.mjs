@@ -2,6 +2,7 @@ import {hudModuleKey, readHudModuleSettings} from './hud-storage.mjs';
 import {bindHexColor, normalizeOpacity} from './hud-hex.mjs';
 import {blueRoadColor, waveguideView} from './hud-blue-road.mjs';
 import {bindHudRangeNumber} from './hud-range.mjs';
+import {departureWarningDefaults} from './hud-departure-warning.mjs';
 
 const cameraFields = [
   ['yaw', '水平角', -180, 180, 0, '°'],
@@ -38,7 +39,7 @@ function normalizeSettings(saved, linkedView = false) {
   const colors = {};
   const laneOpacity = {};
   for (const [key, value] of Object.entries(saved?.colors ?? {})) {
-    if (!/^\d{2}:\d:[0-5]$/.test(key) || !isHex(value)) continue;
+    if (!/^\d{2}:\d:(?:[0-9]|1[01])$/.test(key) || !isHex(value)) continue;
     colors[key] = value;
     laneOpacity[key] = normalizeOpacity(saved?.laneOpacity?.[key], defaultLaneOpacity);
   }
@@ -78,7 +79,12 @@ function normalizeSettings(saved, linkedView = false) {
     carpetFromRest: saved?.junction?.carpetFromRest === true,
     signalFromRest: saved?.junction?.signalFromRest === true
   };
-  return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, sameDirectionOnly: saved?.sameDirectionOnly === true, colors, laneOpacity, marking, view, guide, starts, junction};
+  const departureWarning = {...departureWarningDefaults};
+  for (const key of ['blue', 'yellow', 'red']) {
+    if (isHex(saved?.departureWarning?.[key])) departureWarning[key] = saved.departureWarning[key];
+  }
+  if (typeof saved?.departureWarning?.flash === 'boolean') departureWarning.flash = saved.departureWarning.flash;
+  return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, sameDirectionOnly: saved?.sameDirectionOnly === true, colors, laneOpacity, marking, view, guide, starts, junction, departureWarning};
 }
 
 function slider([key, name, min, max, fallback, unit, step = 1, labelText = name], values, prefix, change) {
@@ -140,12 +146,46 @@ export function createHudControls(onChange, onSave) {
     onSave();
   };
 
+  const departurePanel = byId('hud-departure-warning');
+  const departurePlay = byId('hud-departure-play');
+  const departureFlash = byId('hud-departure-flash');
+  const departureColors = [['blue', '正常颜色'], ['yellow', '靠近颜色'], ['red', '压线颜色']].map(([key, label]) => {
+    const row = document.createElement('div');
+    row.className = 'hud-color-setting';
+    const id = `hud-departure-${key}`;
+    row.innerHTML = `<div class="hud-color-field"><label for="${id}-hex">${label}</label>
+      <div class="hud-color-inputs"><input type="color" id="${id}" class="guidance-custom-color" aria-label="选择${label}">
+      <input id="${id}-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false"></div></div>`;
+    byId('hud-departure-colors').append(row);
+    const picker = row.querySelector('input[type="color"]');
+    const update = color => { settings.departureWarning[key] = color; sync(); change('departureWarning'); };
+    const syncHex = bindHexColor(row.querySelector('.hud-hex'), update);
+    function sync() {
+      picker.value = settings.departureWarning[key];
+      syncHex(picker.value);
+    }
+    picker.addEventListener('input', () => update(picker.value));
+    return sync;
+  });
+  function syncDepartureSettings() {
+    departureFlash.checked = settings.departureWarning.flash;
+    departureColors.forEach(sync => sync());
+  }
+  departureFlash.addEventListener('change', () => {
+    settings.departureWarning.flash = departureFlash.checked;
+    change('departureWarning');
+  });
+  syncDepartureSettings();
+
   function syncPreset() {
     byId('hud-ego').checked = settings.ego;
     byId('hud-beam-only').closest('label').hidden = settings.preset !== 'carpet';
     byId('hud-marking-highlight-row').hidden = settings.preset !== 'blueRoad';
   }
-  function syncLaneDemo({scene, presetDirection, presetRightTurn, status}, roadworks) {
+  function syncLaneDemo({scene, presetDirection, presetRightTurn, status, laneChange}, roadworks, ready) {
+    departurePanel.hidden = scene !== 'road' || Boolean(roadworks) || presetRightTurn ||
+      Boolean(laneChange && laneChange.direction !== 'straight');
+    departurePlay.disabled = !ready || status === 'playing' || status === 'paused';
     const note = byId('hud-lane-demo-note');
     const show = settings.preset && ['road', 'elevated', 'ramp'].includes(scene) && status === 'idle' && !presetDirection && !presetRightTurn;
     note.hidden = !show;
@@ -346,12 +386,17 @@ export function createHudControls(onChange, onSave) {
     startDistance.value = Math.min(startLayout.max, Math.max(startLayout.min, start?.distance ?? 0));
     if (startLayout.count) startLane.value = Math.min(start?.lane ?? startLayout.defaultLane, startLayout.count - 1);
   };
-  const applyStart = () => {
+  const applyStart = (force = false) => {
     if (!startLayout || !startDistance.reportValidity() || !Number.isFinite(startDistance.valueAsNumber)) return;
-    settings.starts[startLayout.key] = {distance: startDistance.valueAsNumber, lane: startLayout.count ? Number(startLane.value) : null};
+    const distance = startDistance.valueAsNumber;
+    const lane = startLayout.count ? Number(startLane.value) : null;
+    const previous = settings.starts[startLayout.key];
+    if (!force && previous?.distance === distance && previous.lane === lane) return;
+    settings.starts[startLayout.key] = {distance, lane};
     change('start');
   };
-  byId('hud-start-apply').addEventListener('click', applyStart);
+  byId('hud-start-apply').addEventListener('click', () => applyStart(true));
+  startDistance.addEventListener('change', () => applyStart());
   startDistance.addEventListener('keydown', event => {
     if (event.key === 'Enter') { event.preventDefault(); applyStart(); }
   });
@@ -366,7 +411,7 @@ export function createHudControls(onChange, onSave) {
   return {settings, syncLaneDemo,
   restore(saved, preset, guide) {
     const next = normalizeSettings(saved);
-    for (const key of ['view', 'guide', 'marking']) Object.assign(settings[key], next[key]);
+    for (const key of ['view', 'guide', 'marking', 'departureWarning']) Object.assign(settings[key], next[key]);
     for (const key of ['ego', 'follow', 'customCamera', 'beamOnly', 'sameDirectionOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
     settings.preset = preset;
     if (!saved?.guide) Object.assign(settings.guide, guide);
@@ -378,6 +423,7 @@ export function createHudControls(onChange, onSave) {
     syncCenterColor();
     markingWidth.sync();
     markingOpacity.forEach(control => control.sync());
+    syncDepartureSettings();
     if (laneGroup) syncColor();
     if (startLayout) syncStart();
     syncGuide();
@@ -420,7 +466,8 @@ export function createHudControls(onChange, onSave) {
     startPanel.hidden = !layout;
     if (!layout) return;
     byId('hud-start-lane-row').hidden = !layout.count;
-    byId('hud-start-note').textContent = ['junction', 'carpetJunction'].includes(layout.key) ? '从接近路口的位置算起，正值向前。' : '正值向前，负值向后。';
+    const directionNote = ['junction', 'carpetJunction'].includes(layout.key) ? '从接近路口的位置算起，正值向前。' : '正值向前，负值向后。';
+    byId('hud-start-note').textContent = `${directionNote}按 Enter 或离开输入框应用偏移。`;
     startDistance.min = layout.min;
     startDistance.max = layout.max;
     startLane.replaceChildren(...Array.from({length: layout.count ?? 0}, (_, i) => new Option(`第 ${i + 1} 车道（行驶方向）`, i)));

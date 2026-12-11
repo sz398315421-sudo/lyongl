@@ -1,17 +1,16 @@
 import {Color, DoubleSide, Mesh, ShaderMaterial} from 'three';
 import {laneWidth} from '../adas/road-assist.js';
-import {hudRoadLaneCount} from './hud-road-layout.mjs';
+import {hudRoadLaneColorIndex, hudRoadLaneCount, maxHudRoadLanes} from './hud-road-layout.mjs';
 
 export function hudLaneLayout(world) {
   const {id, laneCount} = world.state ?? {};
   if (id === '02' || id === '09') {
-    const selection = laneCount || (id === '09' ? 2 : 6);
+    const selection = laneCount || (id === '09' ? 2 : 3);
     const count = hudRoadLaneCount(selection);
     const half = count / 2;
     const lanes = Array.from({length: count}, (_, index) => {
       const opposite = index < half;
-      // Saved three-lane projects numbered the ego-direction lanes from 0.
-      const colorIndex = selection === 3 ? (index + half) % count : index;
+      const colorIndex = hudRoadLaneColorIndex(selection, index);
       return {opposite, colorIndex, number: opposite ? half - index : index - half + 1};
     });
     const turn = world.roadGuidePath?.rightTurn;
@@ -31,8 +30,8 @@ export function hudLaneLayout(world) {
 }
 
 export function createLaneColors(world) {
-  const colors = Array.from({length: 6}, () => new Color());
-  const enabled = Array(6).fill(0);
+  const colors = Array.from({length: maxHudRoadLanes}, () => new Color());
+  const enabled = Array(maxHudRoadLanes).fill(0);
   const material = new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -59,8 +58,8 @@ export function createLaneColors(world) {
         gl_Position = projectionMatrix * viewPoint;
       }`,
     fragmentShader: `
-      uniform vec3 colors[6];
-      uniform float enabled[6];
+      uniform vec3 colors[${maxHudRoadLanes}];
+      uniform float enabled[${maxHudRoadLanes}];
       uniform float laneCount, firstX, median, laneWidth;
       uniform float crossingZ, crossingWidth;
       varying vec2 roadPoint;

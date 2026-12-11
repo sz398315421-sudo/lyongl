@@ -1,12 +1,11 @@
 import {laneWidth} from '../adas/road-assist.js';
-import {hudRoadLaneCount} from './hud-road-layout.mjs';
 
 export const straightJunctionRoute = {startZ: 65, endZ: -75, durationMs: 14000};
 export const carpetJunctionStartZ = 8;
 
 export function startLayout(id, laneCount, carpetJunction = false) {
   if (id === '02' || id === '09') {
-    const count = hudRoadLaneCount(laneCount || (id === '09' ? 2 : 6)) / 2;
+    const count = laneCount || (id === '09' ? 2 : 3);
     return {key: 'road', count, first: .5 * laneWidth, defaultLane: laneCount === 3 ? 1 : 0, min: -45, max: 130};
   }
   if (['03', '06', '07'].includes(id)) {

@@ -6,7 +6,8 @@ function trafficContext(world,elapsedMs){
  const info=roadLaneState(world);
  const junction=info.scene==='junction'&&world.hudJunctionTraffic?.(elapsedMs);
  if(!junction&&!trafficScenes.includes(info.scene))return null;
- return {centers:info.centers,minZ:-238,maxZ:62,y:world.state.id==='03'?8.52:.02,...junction,
+ const road=info.scene==='road'&&world.hudRoadTraffic?.(info.centers);
+ return {centers:info.centers,minZ:-238,maxZ:62,y:world.state.id==='03'?8.52:.02,...junction,...road,
   ego:{x:world.car.position.x,z:junction?.egoZ??world.car.position.z,length:world.car.userData.vehicleSpec?.length||5.2},
   closure:world.state.roadworks?world.roadworkZone:null};
 }
@@ -55,14 +56,18 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
  const supported=()=>supports(scene);
  const running=()=>ready&&supported()&&simulation.settings.enabled&&simulation.settings.density>0&&!paused&&!document.hidden&&!world.suspended&&!exporting;
  const snapshot=()=>{const state=simulation.snapshot();return {...state,cars:state.cars.map(car=>({...car,modelId:fleet.modelId(car.id)})),fleet:fleet.audit(),settings:simulation.settings,paused,running:running(),scene};};
- function controlsSync(){controls.sync({supported:supported(),ready,interactive,paused,count:simulation.cars.length,
+ const visibleCars=()=>context?.hideOncoming?simulation.cars.filter(car=>context.directions[car.lane]!==1):simulation.cars;
+ function controlsSync(){controls.sync({supported:supported(),ready,interactive,paused,count:visibleCars().length,
   lanes:context?.directions?.filter(direction=>direction===-1).length??context?.centers.length??0,signal:context?.signal});}
  function syncWorld(){
+  const wasHidingOncoming=context?.hideOncoming===true;
   context=world.state?trafficContext(world):null;
   const next=context?JSON.stringify([world.state.id,context.centers,context.signal,world.state.roadworks,context.y]):null;
-  if(next!==key){key=next;simulation.reset(context);audit();}else if(context)simulation.updateContext(context);
+  const layoutChanged=next!==key,visibilityChanged=wasHidingOncoming!==(context?.hideOncoming===true);
+  if(layoutChanged){key=next;simulation.reset(context);}else if(context)simulation.updateContext(context);
   fleet.group.visible=!!context&&ready&&simulation.settings.enabled&&fleet.ready();
-  if(context)fleet.update(simulation.cars,context.y);
+  if(context)fleet.update(visibleCars(),context.y);
+  if(layoutChanged||visibilityChanged)audit();
  }
  function audit(){const value=snapshot();onAudit(value);controlsSync();}
  function tick(now){
