@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowBendUpLeft, ArrowBendUpRight, ArrowUpRight, Check, DownloadSimple, File as FileIcon, FloppyDisk, FolderOpen, GridFour, Info, Plus, SlidersHorizontal, Sphere, Stack, Trash, X } from '@phosphor-icons/react'
+import { ArrowBendUpLeft, ArrowBendUpRight, ArrowUpRight, Check, DownloadSimple, File as FileIcon, FloppyDisk, FolderOpen, GridFour, Info, SlidersHorizontal, Sphere, Stack, Trash, X } from '@phosphor-icons/react'
 import { numberResetHint } from '../StudioControls'
-import { GraphCanvas } from './GraphCanvas'
+import { NodeLibrary } from './NodeLibrary'
+import { GraphCanvas, placeNode } from './GraphCanvas'
 import { blankGraph, channelLabels, definitions, exampleProject, examples, orderedNodes, parseGraph, portLabels, type Graph, type Link, type Param } from './graph'
 import { renderObject, type MaterialMaps } from './render'
 import { bundledEnvironment, environments, HdriPreview, type Environment } from './HdriPreview'
@@ -306,8 +307,6 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
   const [port, setPort] = useState('')
   const [channel, setChannel] = useState('base_color')
   const [resetKey, setResetKey] = useState(0)
-  const [addKind, setAddKind] = useState('perlin_noise')
-  const [filter, setFilter] = useState('')
   const [error, setError] = useState('')
   const [preset, setPreset] = useState('blender')
   const [format, setFormat] = useState<TextureFormat>('png8')
@@ -350,10 +349,10 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
     } catch (e) { setError(e instanceof SyntaxError ? '工程数据格式无效。' : (e as Error).message) }
   }
 
-  function addNode() {
+  function addNode(addKind: string) {
     if (!Object.hasOwn(definitions, addKind) || Object.keys(graph.nodes).length >= 100) return
     const id = Math.max(-1, ...Object.keys(graph.nodes).map(Number)) + 1
-    const position: [number, number] = node ? [node.position[0] + 185, node.position[1] + 100] : [0, 0]
+    const position = placeNode(graph, selected, addKind)
     updateGraph(graph => ({ ...graph, nodes: { ...graph.nodes, [id]: { kind: addKind, params: structuredClone(definitions[addKind].params), position } } }))
     setSelected(id)
     setResetKey(key => key + 1)
@@ -398,7 +397,6 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
     } satisfies Job)
   }
 
-  const available = Object.entries(definitions).filter(([key, entry]) => (entry.label + entry.name + key).toLowerCase().includes(filter.toLowerCase()))
   return <>
     {headerActions && createPortal(<>
       <button className="button quiet mc-header-save" onClick={() => saveFile(new Blob([JSON.stringify(graph, null, 2)], { type: 'application/json' }), `${name}.mcgraph`)} title="保存工程"><FloppyDisk size={17}/>保存工程</button>
@@ -407,23 +405,15 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
     <input hidden ref={fileInput} type="file" accept=".mcgraph,.json,application/json" aria-label="打开材质工程文件" onChange={e => { const file = e.currentTarget.files?.[0]; if (file) void importGraph(file); e.currentTarget.value = '' }}/>
     <aside className={`library mc-library ${showLibrary ? 'mobile-visible' : ''}`} aria-label="材质面板">
         <div className="library-heading"><h1>材质</h1><button className="icon-button mobile-close" aria-label="关闭材质面板" onClick={closeLibrary}><X size={20}/></button></div>
-        <div className="library-section-heading"><h2>预设</h2></div>
-        <div className="preset-grid mc-examples">{examples.map(({ id, name, graph }, i) => <button className={`preset-card ${project.example === id ? 'selected' : ''}`} key={id} aria-pressed={project.example === id}
-          onClick={() => { open({ name, graph: exampleProject(graph), example: id }); closeLibrary() }}>
-          <div className="preset-art mc-swatch" style={{ '--swatch': exampleColors[i] } as CSSProperties}>{thumbnails[id] && <img src={thumbnails[id]} alt=""/>}
-            {project.example === id && <span className="preset-check"><Check size={12} weight="bold"/></span>}
-          </div>
-          <strong>{name}</strong>
-        </button>)}</div>
-        <div className="mc-add">
-          <div className="library-section-heading"><h2>节点库</h2></div>
-          <input className="text-input" placeholder="搜索节点" aria-label="搜索节点" value={filter} onChange={e => { setFilter(e.target.value); const match = Object.entries(definitions).find(([id, def]) => (def.label + def.name + id).toLowerCase().includes(e.target.value.toLowerCase())); setAddKind(match?.[0] ?? '') }}/>
-          <label className="select-label"><select value={addKind} aria-label="选择节点类型" onChange={e => setAddKind(e.target.value)}>
-            {!available.length && <option value="">无匹配节点</option>}
-            {available.map(([id, def]) => <option value={id} key={id}>{def.label}</option>)}
-          </select></label>
-          <button className="button quiet" disabled={!addKind || Object.keys(graph.nodes).length >= 100} onClick={() => { addNode(); closeLibrary() }}><Plus size={16}/>添加节点</button>
-        </div>
+        <NodeLibrary full={Object.keys(graph.nodes).length >= 100} onAdd={kind => { addNode(kind); closeLibrary() }}>
+          <div className="preset-grid mc-examples">{examples.map(({ id, name, graph }, i) => <button className={`preset-card ${project.example === id ? 'selected' : ''}`} key={id} aria-pressed={project.example === id}
+            onClick={() => { open({ name, graph: exampleProject(graph), example: id }); closeLibrary() }}>
+            <div className="preset-art mc-swatch" style={{ '--swatch': exampleColors[i] } as CSSProperties}>{thumbnails[id] && <img src={thumbnails[id]} alt=""/>}
+              {project.example === id && <span className="preset-check"><Check size={12} weight="bold"/></span>}
+            </div>
+            <strong>{name}</strong>
+          </button>)}</div>
+        </NodeLibrary>
       </aside>
       <main className="workspace mc-main" id="material-workspace" tabIndex={-1} aria-label="材质工作台" onKeyDown={e => {
         if (e.target instanceof HTMLElement && e.target.matches('input,select,textarea')) return
@@ -445,7 +435,7 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
           updateGraph(graph => ({ ...graph, nodes: { ...graph.nodes, [id]: { ...graph.nodes[id], position: safe } } }))
         }} onConnect={connect} onDisconnect={link => updateGraph(graph => ({ ...graph, connections: graph.connections.filter(l => l !== link) }))}/>
         <div className="canvas-toolbar mc-footer">
-          <span>拖动节点标题移动 · 点击输出再点击输入连线</span>
+          <span>拖动端口连线 · 点击已连接的输入断开</span>
           <div className="view-tools"><button className="icon-button" aria-label="撤销" title="撤销" disabled={!past.length} onClick={undo}><ArrowBendUpLeft size={16}/></button>
             <button className="icon-button" aria-label="重做" title="重做" disabled={!future.length} onClick={redo}><ArrowBendUpRight size={16}/></button></div>
         </div>

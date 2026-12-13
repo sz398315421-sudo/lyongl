@@ -58,7 +58,7 @@ const labels: Record<string, string> = {
 
 type Field = Param & { name: string; options?: string[] }
 export type Definition = { label: string; name: string; family: string; params: Record<string, Param>; fields: Record<string, Field>; inputs: string[]; outputs: string[] }
-const catalog = upstreamDefs as Record<string, { label: string; family: string; fields: Record<string, Field>; inputs: {id: string}[]; outputs: {id: string}[] }>
+const catalog = upstreamDefs as Record<string, { label: string; family: string; fields: Record<string, Field>; inputs: {id: string; type: string}[]; outputs: {id: string; type: string}[] }>
 export const definitions: Record<string, Definition> = Object.fromEntries(Object.entries(catalog).map(([kind, def]) => [
   kind, { name: def.label, label: labels[kind] ?? def.label, family: def.family, fields: def.fields, params: Object.fromEntries(Object.entries(def.fields).map(([key, { type, value }]) => [key, { type, value }])), inputs: def.inputs.map(p => p.id), outputs: def.outputs.map(p => p.id) },
 ]))
@@ -71,6 +71,35 @@ for (const { graph } of examples) {
       if (link.from_node === Number(id) && !definition.outputs.includes(link.from_port)) definition.outputs.push(link.from_port)
       if (link.to_node === Number(id) && !definition.inputs.includes(link.to_port)) definition.inputs.push(link.to_port)
     }
+  }
+}
+
+export type Socket = { id: number; side: 'inputs' | 'outputs'; port: string }
+
+export function socketLink(a: Socket, b: Socket): Link {
+  const [from, to] = a.side === 'outputs' ? [a, b] : [b, a]
+  return { from_node: from.id, from_port: from.port, to_node: to.id, to_port: to.port }
+}
+
+// Walking upstream from an output (downstream from an input) finds every
+// node that would close a cycle. Compute this once per gesture, not per frame.
+export function wireTargets(graph: Graph, origin: Socket) {
+  const forward = origin.side === 'outputs'
+  const blocked = new Set([origin.id])
+  for (const id of blocked) {
+    for (const link of graph.connections) {
+      if (forward && link.to_node === id) blocked.add(link.from_node)
+      if (!forward && link.from_node === id) blocked.add(link.to_node)
+    }
+  }
+  const isPath = (socket: Socket) => catalog[graph.nodes[socket.id].kind][socket.side]
+    .find(p => p.id === socket.port)?.type === 'Path'
+  const path = isPath(origin)
+  return (target: Socket) => {
+    if (target.side === origin.side) return forward ? '请连接输入端口' : '请连接输出端口'
+    if (blocked.has(target.id)) return '不能形成循环连线'
+    if (path !== isPath(target)) return '路径只能连接路径端口'
+    return ''
   }
 }
 
