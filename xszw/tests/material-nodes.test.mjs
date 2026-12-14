@@ -4,8 +4,10 @@ import { createServer } from 'vite'
 
 // Use the same TS and JSON resolution as the editor without starting HTTP.
 const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery: true }, server: { middlewareMode: true, hmr: false } })
-const { definitions, examples, wireTargets, socketLink } = await vite.ssrLoadModule('/src/material/graph.ts')
+const { definitions, examples, wireTargets, socketLink, parseGraph } = await vite.ssrLoadModule('/src/material/graph.ts')
 const { nodeGroups } = await vite.ssrLoadModule('/src/material/node-library.ts')
+const { controls, toggleEffect, simplePreset, setValue } = await vite.ssrLoadModule('/src/material/simple-material.ts')
+const { renderGraph } = await vite.ssrLoadModule('/src/material/render.ts')
 await vite.close()
 
 const input = (id, port = 'input') => ({ id, port, side: 'inputs' })
@@ -57,4 +59,35 @@ test('vector paths and preview masks use distinct ports', () => {
   assert.ok(pixels(input(1)))
   assert.ok(vector(input(2)))
   assert.equal(pixels(input(2)), '')
+})
+
+test('simple presets and effects round-trip as editable material graphs', () => {
+  for (const { id, graph } of examples) {
+    assert.equal(simplePreset(graph)?.id, id)
+    for (const field of controls[id]) {
+      const node = graph.nodes[field.id]
+      assert.ok(definitions[node.kind].params[field.key] || node.params[field.key], field.label)
+    }
+    const before = renderGraph(graph, 64).base_color
+    let edited = graph
+    for (const key of [104, 100, 102, 100, 104, 102]) {
+      edited = parseGraph(JSON.stringify(toggleEffect(edited, key)))
+      assert.equal(simplePreset(edited)?.id, id)
+      if (edited.nodes[key]) {
+        const after = renderGraph(edited, 64).base_color
+        assert.ok(before.some((v, i) => v !== after[i]), id)
+      }
+    }
+    assert.deepEqual(renderGraph(edited, 64).base_color, before)
+    assert.equal(simplePreset({ ...graph, connections: graph.connections.slice(1) }), undefined)
+  }
+})
+
+test('simple slider updates the same graph without mutating the preset', () => {
+  const graph = examples[0].graph
+  const edited = setValue(graph, 0, 'columns', 12)
+  assert.equal(graph.nodes[0].params.columns.value, 4)
+  assert.equal(edited.nodes[0].params.columns.value, 12)
+  assert.equal(edited.connections, graph.connections)
+  assert.equal(simplePreset(edited)?.id, 'bricks')
 })

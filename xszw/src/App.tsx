@@ -104,7 +104,7 @@ export default function App() {
           else select(next)
         }}/>
         <Suspense fallback={<p className="wave-loading" role="status">正在打开材质工作台…</p>}>
-          <MaterialStudio visible={view === 'material'} headerActions={materialActions} showLibrary={materialLibrary} closeLibrary={()=>setMaterialLibrary(false)} onUse={(file, asGlass)=>{
+          <MaterialStudio visible={view === 'material'} headerActions={materialActions} showLibrary={materialLibrary} openLibrary={()=>setMaterialLibrary(true)} closeLibrary={()=>setMaterialLibrary(false)} onUse={(file, asGlass)=>{
             setMaterialFile({file, asGlass})
             select('effects')
           }}/>

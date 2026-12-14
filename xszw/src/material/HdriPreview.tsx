@@ -40,10 +40,11 @@ function toTexture(bytes: MaterialMaps[string] | undefined, size: number, color 
   return texture
 }
 
-export function HdriPreview({ maps, size, shape, environment, exposure, showSky, directX, heightScale, onUnavailable }: {
-  maps: MaterialMaps; size: number; shape: string; environment: Environment; exposure: number; showSky: boolean;
-  directX: boolean; heightScale: number; onUnavailable: () => void
+export function HdriPreview({ readMaps, size, shape, environment, exposure, showSky, directX, heightScale, onUnavailable, capture }: {
+  readMaps: () => MaterialMaps; size: number; shape: string; environment: Environment; exposure: number; showSky: boolean;
+  directX: boolean; heightScale: number; onUnavailable: () => void; capture: { current: (() => HTMLCanvasElement) | null }
 }) {
+  const maps = readMaps()
   const host = useRef<HTMLDivElement>(null)
   const [error, setError] = useState('')
   const ready = useRef<{
@@ -81,13 +82,17 @@ export function HdriPreview({ maps, size, shape, environment, exposure, showSky,
       if (!clientWidth || !clientHeight) return
       renderer.setSize(clientWidth, clientHeight)
       camera.aspect = clientWidth / clientHeight
+      // Keep the model inside the shorter dimension of a portrait viewport.
+      camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(17)) / Math.min(1, camera.aspect)))
       camera.updateProjectionMatrix()
       render()
     })
     observer.observe(target)
+    capture.current = () => { render(); return renderer.domElement }
     ready.current = { renderer, material, mesh, scene, render, pmrem, environmentMap: null, sky: null }
     return () => {
       ready.current = null
+      capture.current = null
       observer.disconnect()
       orbit.dispose()
       mesh.geometry.dispose()

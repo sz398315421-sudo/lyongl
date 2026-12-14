@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowBendUpLeft, ArrowBendUpRight, ArrowUpRight, Check, DownloadSimple, File as FileIcon, FloppyDisk, FolderOpen, GridFour, Info, SlidersHorizontal, Sphere, Stack, Trash, X } from '@phosphor-icons/react'
 import { numberResetHint } from '../StudioControls'
+import { SimpleControls } from './SimpleControls'
+import { simplePreset } from './simple-material'
 import { NodeLibrary } from './NodeLibrary'
 import { GraphCanvas, placeNode } from './GraphCanvas'
 import { blankGraph, channelLabels, definitions, exampleProject, examples, orderedNodes, parseGraph, portLabels, type Graph, type Link, type Param } from './graph'
@@ -40,22 +42,30 @@ function initialProject(): Project {
 
 function useHistory() {
   const [history, setHistory] = useState<History>(() => ({ past: [], project: initialProject(), future: [] }))
-  const commit = (change: Project | ((project: Project) => Project)) => setHistory(prev => {
-    const project = typeof change === 'function' ? change(prev.project) : change
-    if (project === prev.project) return prev
-    return { project, past: [...prev.past.slice(-29), prev.project], future: [] }
-  })
+  const group = useRef<string | undefined>(undefined)
+  const endGesture = () => { group.current = undefined }
+  const commit = (change: Project | ((project: Project) => Project), key?: string) => {
+    const merge = key && group.current === key
+    group.current = key
+    setHistory(prev => {
+      const project = typeof change === 'function' ? change(prev.project) : change
+      if (project === prev.project) return prev
+      return { project, past: merge ? prev.past : [...prev.past.slice(-29), prev.project], future: [] }
+    })
+  }
   function undo() {
+    endGesture()
     setHistory(prev => prev.past.length ? {
       project: prev.past.at(-1)!, past: prev.past.slice(0, -1), future: [prev.project, ...prev.future],
     } : prev)
   }
   function redo() {
+    endGesture()
     setHistory(prev => prev.future.length ? {
       project: prev.future[0], past: [...prev.past, prev.project], future: prev.future.slice(1),
     } : prev)
   }
-  return { ...history, commit, undo, redo }
+  return { ...history, commit, undo, redo, endGesture }
 }
 
 function useThumbnails() {
@@ -77,12 +87,36 @@ function useThumbnails() {
   return thumbnails
 }
 
-function useMaps(graph: Graph, selected: number | null, port: string, visible: boolean, onError: (error: string) => void) {
-  const size = Object.values(graph.nodes).some(node => ['fabric_generator', 'thread_shape', 'image_trace'].includes(node.kind))
+function useMaps(graph: Graph, selected: number | null, port: string, visible: boolean, onError: (error: string) => void, simple: boolean, scrubbing: boolean) {
+  const size = simple ? Math.min(scrubbing ? 128 : 512, graph.settings.resolution) : Object.values(graph.nodes).some(node => ['fabric_generator', 'thread_shape', 'image_trace'].includes(node.kind))
     ? Math.max(1, Math.min(512, graph.settings.resolution)) : previewSize
   const [result, setResult] = useState<{ maps: MaterialMaps; size: number; revision: Graph; path?: VectorPath; selected?: number | null; engine?: 'gpu' | 'approximate' }>({ maps: {}, size, revision: blankGraph() })
+  // While a slider moves keep one render in flight and replace any queued
+  // frame with the latest edit. A full preview follows on release.
+  const submit = useRef<((graph: Graph, size: number) => void) | null>(null)
+  useEffect(() => {
+    if (!visible || !simple) return
+    const worker = new Worker(new URL('./material.worker.ts', import.meta.url), { type: 'module' })
+    let running: Graph | undefined
+    let queued: { graph: Graph; size: number } | undefined
+    function send(graph: Graph, size: number) {
+      if (running) { queued = { graph, size }; return }
+      running = graph
+      worker.postMessage({ id: 1, graph, size } satisfies Job)
+    }
+    submit.current = send
+    worker.onmessage = ({ data }: MessageEvent<Result>) => {
+      if (running && 'maps' in data) setResult({ maps: data.maps, size: data.size, revision: running, engine: data.engine, selected: null })
+      if (!queued && 'error' in data) onError(data.error)
+      running = undefined
+      if (queued) { send(queued.graph, queued.size); queued = undefined }
+    }
+    worker.onerror = () => { running = undefined; queued = undefined; onError('无法启动材质渲染。') }
+    return () => { worker.terminate(); submit.current = null }
+  }, [visible, simple, onError])
   useEffect(() => {
     if (!visible) return
+    if (simple) { submit.current?.(graph, size); return }
     let worker: Worker | undefined
     const timer = window.setTimeout(() => {
       worker = new Worker(new URL('./material.worker.ts', import.meta.url), { type: 'module' })
@@ -94,7 +128,7 @@ function useMaps(graph: Graph, selected: number | null, port: string, visible: b
       worker.postMessage({ id: 1, graph, size, selected: selected === null ? undefined : { id: selected, port } } satisfies Job)
     }, 95)
     return () => { window.clearTimeout(timer); worker?.terminate() }
-  }, [graph, selected, port, size, visible, onError])
+  }, [graph, selected, port, size, visible, onError, simple])
   return result
 }
 
@@ -196,11 +230,13 @@ function ParamField({ name, kind, param, change }: { name: string; kind: string;
   return null
 }
 
-function MaterialPreview({ maps, size, channel, setChannel, rendering, selected, directX, heightScale, engine }: {
-  maps: MaterialMaps; size: number; channel: string; setChannel: (channel: string) => void; rendering: boolean; selected: boolean; directX: boolean; heightScale: number; engine?: 'gpu' | 'approximate'
+function MaterialPreview({ simple, readMaps, size, channel, setChannel, rendering, selected, directX, heightScale, engine }: {
+  simple: boolean; readMaps: () => MaterialMaps; size: number; channel: string; setChannel: (channel: string) => void; rendering: boolean; selected: boolean; directX: boolean; heightScale: number; engine?: 'gpu' | 'approximate'
 }) {
+  const maps = readMaps()
   const texture = useRef<HTMLCanvasElement>(null)
   const object = useRef<HTMLCanvasElement>(null)
+  const capture = useRef<(() => HTMLCanvasElement) | null>(null)
   const drag = useRef<{ x: number; y: number } | null>(null)
   const [rotation, setRotation] = useState({ yaw: .45, pitch: -.18 })
   const [shape, setShape] = useState('sphere')
@@ -228,13 +264,13 @@ function MaterialPreview({ maps, size, channel, setChannel, rendering, selected,
   useEffect(() => {
     const canvas = texture.current
     if (!canvas) return
-    const count = tiling ? 2 : 1
+    const count = !simple && tiling ? 2 : 1
     canvas.width = canvas.height = size * count
     const ctx = canvas.getContext('2d')
     if (!ctx || !pixels) return
     const image = new ImageData(pixels, size, size)
     for (let y = 0; y < count; y++) for (let x = 0; x < count; x++) ctx.putImageData(image, x * size, y * size)
-  }, [pixels, size, tiling])
+  }, [pixels, size, tiling, simple])
   useEffect(() => {
     const ctx = object.current?.getContext('2d')
     if (!ctx) return
@@ -250,7 +286,7 @@ function MaterialPreview({ maps, size, channel, setChannel, rendering, selected,
   }
   return <section className="mc-preview">
     <div className="mc-panel-bar">
-      <h2>材质预览</h2>
+      <h2>{simple ? '效果预览' : '材质预览'}</h2>
       <span className="mc-render-status" role="status" title={engine === 'gpu' ? '使用原版纺织着色器' : engine === 'approximate' ? '当前浏览器使用兼容纺织预览' : undefined}>
         <i className={rendering ? 'busy' : ''}/>{rendering ? '渲染中' : '实时预览'}
       </span>
@@ -261,13 +297,17 @@ function MaterialPreview({ maps, size, channel, setChannel, rendering, selected,
     </div>
     <div className={`mc-views show-${mobileView}`}>
       <div className="mc-object-view">
-        <div className="mc-view-controls"><span><Sphere size={15}/>三维</span><select aria-label="预览形体" value={shape} onChange={e => setShape(e.target.value)}><option value="sphere">球体</option><option value="plane">平面</option>{!useFallback && <><option value="cube">立方体</option><option value="rounded">圆角立方体</option><option value="cylinder">圆柱体</option></>}</select></div>
+        <div className="mc-view-controls"><span><Sphere size={15}/>{simple ? '三维效果' : '三维'}</span><select aria-label="预览形体" value={shape} onChange={e => setShape(e.target.value)}><option value="sphere">球体</option><option value="plane">平面</option>{!useFallback && <><option value="cube">立方体</option><option value="rounded">圆角立方体</option><option value="cylinder">圆柱体</option></>}</select></div>
         {useFallback ? <canvas ref={object} width="288" height="288" role="img" aria-label="三维材质预览"
           onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY } }}
           onPointerMove={rotate} onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}/>
-          : <HdriPreview maps={maps} size={size} shape={shape} environment={environment} exposure={exposure}
+          : <HdriPreview capture={capture} readMaps={readMaps} size={size} shape={shape} environment={environment} exposure={exposure}
             showSky={showSky} heightScale={heightScale} directX={directX} onUnavailable={disableHdri}/>}
-        {!hasMaps && !rendering && <span className="mc-preview-empty">连接一个材质输出以预览</span>}
+        {!hasMaps && !rendering && <span className="mc-preview-empty">{simple ? '请选择材质' : '连接一个材质输出以预览'}</span>}
+        {simple && hasMaps && <button className="mc-save-view" disabled={rendering} onClick={() => {
+          const canvas = useFallback ? object.current : capture.current?.()
+          canvas?.toBlob(blob => { if (blob) saveFile(blob, '三维效果.png') })
+        }}><DownloadSimple size={14}/>保存三维效果</button>}
         {!useFallback && <details className="mc-environment">
           <summary>环境光照</summary>
           <label>环境贴图<select aria-label="环境贴图" value={environmentChoice} onChange={e => useEnvironment(e.target.value, bundledEnvironment(e.target.value))}>
@@ -287,10 +327,10 @@ function MaterialPreview({ maps, size, channel, setChannel, rendering, selected,
         </details>}
       </div>
       <div className="mc-map-view">
-        <div className="mc-view-controls"><span><GridFour size={15}/>二维</span><select aria-label="预览贴图通道" value={channel} onChange={e => setChannel(e.target.value)}>
+        <div className="mc-view-controls"><span><GridFour size={15}/>{simple ? '平面纹理' : '二维'}</span>{!simple && <select aria-label="预览贴图通道" value={channel} onChange={e => setChannel(e.target.value)}>
           {Object.entries(channelLabels).map(([key, value]) => <option value={key} key={key} disabled={!maps[key] && key !== channel}>{value}</option>)}
           {selected && <option value="node">选中节点</option>}
-        </select><button aria-pressed={tiling} onClick={() => setTiling(prev => !prev)} title="平铺预览">2×2</button></div>
+        </select>}{!simple && <button aria-pressed={tiling} onClick={() => setTiling(prev => !prev)} title="平铺预览">2×2</button>}</div>
         <canvas ref={texture} role="img" aria-label="二维贴图预览" hidden={!pixels}/>
         {!pixels && !rendering && <span className="mc-preview-empty">此通道没有贴图</span>}
       </div>
@@ -298,11 +338,14 @@ function MaterialPreview({ maps, size, channel, setChannel, rendering, selected,
   </section>
 }
 
-export default function MaterialStudio({ visible, headerActions, showLibrary, closeLibrary, onUse }: {
-  visible: boolean; headerActions: HTMLElement | null; showLibrary: boolean; closeLibrary: () => void; onUse: (file: File, asGlass: boolean) => void
+export default function MaterialStudio({ visible, headerActions, showLibrary, openLibrary, closeLibrary, onUse }: {
+  visible: boolean; headerActions: HTMLElement | null; showLibrary: boolean; openLibrary: () => void; closeLibrary: () => void; onUse: (file: File, asGlass: boolean) => void
 }) {
-  const { project, past, future, commit, undo, redo } = useHistory()
+  const { project, past, future, commit, undo, redo, endGesture } = useHistory()
   const { graph, name } = project
+  const template = useMemo(() => simplePreset(graph), [graph])
+  const [simple, setSimple] = useState(() => Boolean(template))
+  const [scrubbing, setScrubbing] = useState(false)
   const [selected, setSelected] = useState<number | null>(0)
   const [port, setPort] = useState('')
   const [channel, setChannel] = useState('base_color')
@@ -318,10 +361,13 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
   const node = selected === null ? undefined : graph.nodes[selected]
   const meta = node ? definitions[node.kind] : undefined
   const activePort = meta?.outputs.includes(port) ? port : meta?.outputs[0] ?? ''
-  const preview = useMaps(graph, node ? selected : null, activePort, visible, setError)
+  const previewId = !simple && node ? selected : null
+  const preview = useMaps(graph, previewId, simple ? '' : activePort, visible, setError, simple && !!template, scrubbing)
+  // Keep multi-megabyte typed arrays out of React's development prop diffs.
+  const readMaps = useCallback(() => preview.maps, [preview.maps])
   const vector = preview.revision === graph && preview.selected === selected ? preview.path : undefined
-  const viewChannel = !node && channel === 'node' ? 'base_color' : channel
-  const availableSizes = format === 'exr' ? sizes.filter(size => size <= 1024) : sizes
+  const viewChannel = simple ? 'base_color' : !node && channel === 'node' ? 'base_color' : channel
+  const availableSizes = !simple && format === 'exr' ? sizes.filter(size => size <= 1024) : sizes
   const resolution = availableSizes.includes(graph.settings.resolution) ? graph.settings.resolution : graph.settings.resolution > 1024 ? availableSizes.at(-1)! : 512
 
   useEffect(() => {
@@ -335,6 +381,9 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
   }
 
   function open(project: Project) {
+    if (!simplePreset(project.graph)) setSimple(false)
+    setScrubbing(false)
+    endGesture()
     commit(project)
     setSelected(Number(Object.keys(project.graph.nodes)[0] ?? 0))
     setChannel('base_color')
@@ -383,7 +432,7 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
     const finish = () => { worker.terminate(); exportWorker.current = null; setExporting(false) }
     worker.onmessage = ({ data }: MessageEvent<Result>) => {
       if ('file' in data) {
-        const filename = `${name || '材质'}${single ? '-' + viewChannel : ''}.${data.extension}`
+        const filename = simple && single ? name + '.png' : `${name || '材质'}${single ? '-' + viewChannel : ''}.${data.extension}`
         if (apply) onUse(new File([data.file], filename, { type: 'image/png' }), asGlass)
         else saveFile(data.file, filename)
       }
@@ -392,50 +441,60 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
     }
     worker.onerror = () => { setError('导出失败，请降低导出尺寸后重试。'); finish() }
     worker.postMessage({
-      id: 1, graph, size: apply ? Math.min(resolution, 1024) : resolution, export: { preset, format: apply ? 'png8' : format, channel: single ? viewChannel : undefined },
+      id: 1, graph, size: apply ? Math.min(resolution, 1024) : resolution, export: { preset, format: apply || simple ? 'png8' : format, channel: single ? viewChannel : undefined },
       selected: single && viewChannel === 'node' && selected !== null ? { id: selected, port: activePort } : undefined,
     } satisfies Job)
   }
 
+  const activeExample = simple ? template?.id : project.example
+  const gallery = <div className="preset-grid mc-examples">{examples.map(({ id, name, graph }, i) => <button className={`preset-card ${activeExample === id ? 'selected' : ''}`} key={id} aria-pressed={activeExample === id}
+      onClick={() => { open({ name, graph: exampleProject(graph), example: id }); closeLibrary() }}>
+      <div className="preset-art mc-swatch" style={{ '--swatch': exampleColors[i] } as CSSProperties}>{thumbnails[id] && <img src={thumbnails[id]} alt=""/>}
+        {activeExample === id && <span className="preset-check"><Check size={12} weight="bold"/></span>}
+      </div>
+      <strong>{name}</strong>
+    </button>)}</div>
+
   return <>
     {headerActions && createPortal(<>
       <button className="button quiet mc-header-save" onClick={() => saveFile(new Blob([JSON.stringify(graph, null, 2)], { type: 'application/json' }), `${name}.mcgraph`)} title="保存工程"><FloppyDisk size={17}/>保存工程</button>
-      <button className="button primary" disabled={exporting || !Object.keys(preview.maps).some(key => key !== 'node')} onClick={() => exportMaps(false)}><DownloadSimple size={18}/>{exporting ? '导出中…' : '导出贴图'}<ArrowUpRight size={16}/></button>
+      <button className="button primary" disabled={exporting || (simple ? !preview.maps.base_color : !Object.keys(preview.maps).some(key => key !== 'node'))} onClick={() => exportMaps(simple)}><DownloadSimple size={18}/>{exporting ? '导出中…' : simple ? '导出纹理图' : '导出贴图'}<ArrowUpRight size={16}/></button>
     </>, headerActions)}
     <input hidden ref={fileInput} type="file" accept=".mcgraph,.json,application/json" aria-label="打开材质工程文件" onChange={e => { const file = e.currentTarget.files?.[0]; if (file) void importGraph(file); e.currentTarget.value = '' }}/>
     <aside className={`library mc-library ${showLibrary ? 'mobile-visible' : ''}`} aria-label="材质面板">
         <div className="library-heading"><h1>材质</h1><button className="icon-button mobile-close" aria-label="关闭材质面板" onClick={closeLibrary}><X size={20}/></button></div>
-        <NodeLibrary full={Object.keys(graph.nodes).length >= 100} onAdd={kind => { addNode(kind); closeLibrary() }}>
-          <div className="preset-grid mc-examples">{examples.map(({ id, name, graph }, i) => <button className={`preset-card ${project.example === id ? 'selected' : ''}`} key={id} aria-pressed={project.example === id}
-            onClick={() => { open({ name, graph: exampleProject(graph), example: id }); closeLibrary() }}>
-            <div className="preset-art mc-swatch" style={{ '--swatch': exampleColors[i] } as CSSProperties}>{thumbnails[id] && <img src={thumbnails[id]} alt=""/>}
-              {project.example === id && <span className="preset-check"><Check size={12} weight="bold"/></span>}
-            </div>
-            <strong>{name}</strong>
-          </button>)}</div>
-        </NodeLibrary>
+        {simple ? <>
+          <div className="library-section-heading"><h2>选择材质</h2><span>{examples.length}</span></div>
+          <div className="mc-library-scroll">{gallery}</div>
+        </> : <NodeLibrary full={Object.keys(graph.nodes).length >= 100} onAdd={kind => { addNode(kind); closeLibrary() }}>{gallery}</NodeLibrary>}
       </aside>
-      <main className="workspace mc-main" id="material-workspace" tabIndex={-1} aria-label="材质工作台" onKeyDown={e => {
+      <main className={`workspace mc-main ${simple ? 'mc-simple' : ''}`} id="material-workspace" tabIndex={-1} aria-label="材质工作台" onKeyDown={e => {
         if (e.target instanceof HTMLElement && e.target.matches('input,select,textarea')) return
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo() }
-        if (e.key === 'Delete') deleteNode()
+        if (!simple && e.key === 'Delete') deleteNode()
       }}>
         <div className="workspace-bar">
           <div className="breadcrumb"><strong>{name}</strong></div>
+          <div className="mc-mode" role="group" aria-label="编辑模式">
+            <button aria-pressed={simple} onClick={() => { setSimple(true); setChannel('base_color') }}>简单模式</button>
+            <button aria-pressed={!simple} onClick={() => { setSimple(false); setShowProperties(false) }}>专业模式</button>
+          </div>
           <div className="workspace-actions mc-project-actions">
-            <button className="icon-button" onClick={() => { open({ name: '未命名材质', example: '', graph: blankGraph() }); closeLibrary() }} aria-label="新建工程" title="新建工程"><FileIcon size={17}/></button>
+            {!simple && <button className="icon-button" onClick={() => { open({ name: '未命名材质', example: '', graph: blankGraph() }); closeLibrary() }} aria-label="新建工程" title="新建工程"><FileIcon size={17}/></button>}
             <button className="icon-button" onClick={() => fileInput.current?.click()} aria-label="打开工程" title="打开工程"><FolderOpen size={17}/></button>
             <button className="icon-button mc-mobile-save" onClick={() => saveFile(new Blob([JSON.stringify(graph, null, 2)], { type: 'application/json' }), `${name}.mcgraph`)} aria-label="保存工程" title="保存工程"><FloppyDisk size={17}/></button>
-            <button className="icon-button mobile-properties" aria-label="打开材质参数" onClick={() => setShowProperties(true)}><SlidersHorizontal size={20}/></button>
+            <button className="icon-button mobile-properties" aria-label="打开材质参数" onClick={() => { closeLibrary(); setShowProperties(true) }}><SlidersHorizontal size={20}/></button>
           </div>
         </div>
-        <MaterialPreview maps={preview.maps} size={preview.size} channel={viewChannel} setChannel={setChannel} rendering={preview.revision !== graph || preview.selected !== (node ? selected : null)} selected={Boolean(node)} directX={graph.settings.normal_format === 'DirectX'} heightScale={graph.settings.height_scale ?? .05} engine={preview.engine}/>
-        <GraphCanvas graph={graph} selected={node ? selected : null} onSelect={setSelected} resetKey={resetKey} onMove={(id, position) => {
+        <MaterialPreview simple={simple} readMaps={readMaps} size={preview.size} channel={viewChannel} setChannel={setChannel} rendering={preview.revision !== graph || preview.selected !== previewId || (simple && !!template && preview.size !== Math.min(512, graph.settings.resolution))} selected={!simple && Boolean(node)} directX={graph.settings.normal_format === 'DirectX'} heightScale={graph.settings.height_scale ?? .05} engine={preview.engine}/>
+        {!simple && <GraphCanvas graph={graph} selected={node ? selected : null} onSelect={setSelected} resetKey={resetKey} onMove={(id, position) => {
           const safe = position.map(n => Math.round(Math.min(50000, Math.max(-50000, n)))) as [number, number]
           updateGraph(graph => ({ ...graph, nodes: { ...graph.nodes, [id]: { ...graph.nodes[id], position: safe } } }))
-        }} onConnect={connect} onDisconnect={link => updateGraph(graph => ({ ...graph, connections: graph.connections.filter(l => l !== link) }))}/>
+        }} onConnect={connect} onDisconnect={link => updateGraph(graph => ({ ...graph, connections: graph.connections.filter(l => l !== link) }))}/>}
         <div className="canvas-toolbar mc-footer">
-          <span>拖动端口连线 · 点击已连接的输入断开</span>
+          {simple && <button className="mc-choose" onClick={() => { setShowProperties(false); openLibrary() }}><GridFour size={15}/>选材质</button>}
+          {simple && <button className="mc-adjust" onClick={() => setShowProperties(v => !v)}><SlidersHorizontal size={15}/>调效果</button>}
+          <span>{simple ? '拖动模型旋转 · 滚轮缩放' : '拖动端口连线 · 点击已连接的输入断开'}</span>
           <div className="view-tools"><button className="icon-button" aria-label="撤销" title="撤销" disabled={!past.length} onClick={undo}><ArrowBendUpLeft size={16}/></button>
             <button className="icon-button" aria-label="重做" title="重做" disabled={!future.length} onClick={redo}><ArrowBendUpRight size={16}/></button></div>
         </div>
@@ -443,7 +502,16 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
       <aside className={`properties mc-inspector ${showProperties ? 'mobile-visible' : ''}`} aria-label="材质参数">
         <div className="properties-header"><div><Stack size={18}/><h2>材质参数</h2></div><button className="icon-button mobile-close" aria-label="关闭材质参数" onClick={() => setShowProperties(false)}><X size={20}/></button></div>
         <div className="properties-scroll">
-        <section className="control-section">
+        {simple ? template ? <div key={template.id}
+          onPointerDown={e => { if (e.target instanceof HTMLInputElement && e.target.type === 'range') setScrubbing(true) }}
+          onLostPointerCapture={() => { endGesture(); setScrubbing(false) }}>
+          <SimpleControls graph={graph} preset={template.id}
+            change={(next, group) => { commit(prev => ({ ...prev, graph: next }), group); setError('') }}
+            endGesture={() => { endGesture(); setScrubbing(false) }}
+            reset={() => open({ ...project, graph: { ...exampleProject(template.graph), settings: { ...template.graph.settings, resolution: graph.settings.resolution } } })}/>
+        </div> : <section className="control-section"><p>自定义工程已保留。请在专业模式编辑，或选择一款预设开始简单创作。</p>
+          <button className="button quiet mc-download-current" onClick={() => setSimple(false)}>返回专业模式</button>
+        </section> : <section className="control-section">
           <div className="mc-inspector-title"><h3>节点参数</h3>{node && <button className="icon-button" aria-label="删除选中节点" title="删除选中节点" onClick={deleteNode}><Trash size={17}/></button>}</div>
           {node && meta ? <>
             <button className="mc-node-chip" onClick={() => setChannel('node')}>{node.label ?? meta.label}<span>预览</span></button>
@@ -460,14 +528,14 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
                 if (vector) saveFile(new Blob([svgFromPath(vector, resolution)], { type: 'image/svg+xml' }), `${name || '材质'}-矢量路径.svg`)
               }}><DownloadSimple size={16}/>导出矢量路径</button>}
           </> : <p>在节点图中选择一个节点。</p>}
-        </section>
+        </section>}
         <section className="control-section">
-          <h3>贴图设置</h3>
+          <h3>{simple ? '图片设置' : '贴图设置'}</h3>
           <label className="select-label">导出尺寸<select value={resolution} onChange={e => {
             const resolution = Number(e.target.value)
             updateGraph(graph => ({ ...graph, settings: { ...graph.settings, resolution } }))
           }}>{availableSizes.map(size => <option key={size} value={size}>{size} × {size}</option>)}</select></label>
-          <label className="select-label">文件格式<select value={format} onChange={e => setFormat(e.target.value as TextureFormat)}>
+          {!simple && <><label className="select-label">文件格式<select value={format} onChange={e => setFormat(e.target.value as TextureFormat)}>
             <option value="png8">8 位无损图像</option><option value="png16">16 位无损图像</option><option value="exr">32 位高动态范围图像</option>
           </select></label>
           <label className="select-label">导出预设<select value={preset} onChange={e => setPreset(e.target.value)}>
@@ -477,7 +545,7 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, cl
             const normal_format = e.target.value
             updateGraph(graph => ({ ...graph, settings: { ...graph.settings, normal_format } }))
           }}><option value="OpenGl">纵向正向法线</option><option value="DirectX">纵向反向法线</option></select></label>
-          <button className="button quiet mc-download-current" disabled={exporting || !preview.maps[viewChannel]} onClick={() => exportMaps(true)}><DownloadSimple size={16}/>导出当前贴图</button>
+          <button className="button quiet mc-download-current" disabled={exporting || !preview.maps[viewChannel]} onClick={() => exportMaps(true)}><DownloadSimple size={16}/>导出当前贴图</button></>}
         </section>
         <section className="control-section">
           <h3>用于图像工作台</h3>
