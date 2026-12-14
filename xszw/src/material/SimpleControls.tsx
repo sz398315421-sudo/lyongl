@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { ArrowCounterClockwise, Shuffle } from '@phosphor-icons/react'
 import { definitions, type Graph } from './graph'
-import { controls, effects, setValue, toggleEffect } from './simple-material'
+import { presetControls, effects, setValue, toggleEffect } from './simple-material'
 
 type Stop = { position: number; color: number[] }
 
@@ -13,7 +13,7 @@ export function SimpleControls({ graph, preset, change, reset, endGesture }: {
   endGesture: () => void
 }) {
   function range(label: string, value: number, [min, max, step]: number[], update: (value: number) => void) {
-    const display = step === 1 ? value + (label === '拉丝方向' ? '°' : '') : Math.round(value / max * 100) + '%'
+    const display = step === 1 ? value + (label.endsWith('方向') ? '°' : '') : Math.round(value / max * 100) + '%'
     return <label key={label} className="mc-easy-range">
       <span>{label}{(label === '凹凸感' || label === '磨砂感') && <small>（仅三维）</small>}</span><span aria-hidden="true">{display}</span>
       <input style={{ '--amount': 100 * (value - min) / (max - min) + '%' } as CSSProperties} aria-label={label} type="range" min={min} max={max} step={step} value={value}
@@ -35,7 +35,7 @@ export function SimpleControls({ graph, preset, change, reset, endGesture }: {
         <button className="button quiet" onClick={randomize}><Shuffle size={15}/>换个纹理</button>
         <button className="button quiet" onClick={reset}><ArrowCounterClockwise size={15}/>恢复默认</button>
       </div>
-      {controls[preset].map(({ id, key, label, range: limits, options, gray, stop }) => {
+      {presetControls(preset, graph).map(({ id, key, label, range: limits, options, gray, stop }) => {
         const node = graph.nodes[id]
         const value = (node.params[key] ?? definitions[node.kind].params[key]).value
         const write = (v: unknown) => change(setValue(graph, id, key, v), options ? undefined : label)

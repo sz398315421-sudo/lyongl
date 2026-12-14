@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { ArrowBendUpLeft, ArrowBendUpRight, ArrowUpRight, Check, DownloadSimple, File as FileIcon, FloppyDisk, FolderOpen, GridFour, Info, SlidersHorizontal, Sphere, Stack, Trash, X } from '@phosphor-icons/react'
+import { ArrowBendUpLeft, ArrowBendUpRight, ArrowUpRight, DownloadSimple, File as FileIcon, FloppyDisk, FolderOpen, GridFour, Info, SlidersHorizontal, Sphere, Stack, Trash, X } from '@phosphor-icons/react'
 import { numberResetHint } from '../StudioControls'
+import { MaterialGallery } from './MaterialGallery'
+import { materialPresets } from './material-presets'
 import { SimpleControls } from './SimpleControls'
 import { simplePreset } from './simple-material'
 import { NodeLibrary } from './NodeLibrary'
@@ -17,7 +19,6 @@ import './material.css'
 const previewSize = 256
 const storageKey = 'pixel-material-workspace-v1'
 const sizes = [128, 256, 512, 1024, 2048]
-const exampleColors = ['#a95636', '#90989a', '#927763', '#68696d', '#946b43', '#657f84', '#b6755c']
 type Project = { graph: Graph; name: string; example: string }
 type History = { past: Project[]; project: Project; future: Project[] }
 const options: Record<string, string[]> = {
@@ -66,25 +67,6 @@ function useHistory() {
     } : prev)
   }
   return { ...history, commit, undo, redo, endGesture }
-}
-
-function useThumbnails() {
-  const [thumbnails, setThumbnails] = useState<Record<string, string>>({})
-  useEffect(() => {
-    const worker = new Worker(new URL('./material.worker.ts', import.meta.url), { type: 'module' })
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 72
-    const ctx = canvas.getContext('2d')
-    worker.onmessage = ({ data }: MessageEvent<Result>) => {
-      if (!('maps' in data) || !ctx || !data.maps.base_color) return
-      ctx.putImageData(new ImageData(data.maps.base_color, data.size, data.size), 0, 0)
-      const url = canvas.toDataURL()
-      setThumbnails(prev => ({ ...prev, [examples[data.id].id]: url }))
-    }
-    examples.forEach((example, id) => worker.postMessage({ id, size: 72, graph: example.graph } satisfies Job))
-    return () => worker.terminate()
-  }, [])
-  return thumbnails
 }
 
 function useMaps(graph: Graph, selected: number | null, port: string, visible: boolean, onError: (error: string) => void, simple: boolean, scrubbing: boolean) {
@@ -357,7 +339,6 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, op
   const [showProperties, setShowProperties] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
   const exportWorker = useRef<Worker | null>(null)
-  const thumbnails = useThumbnails()
   const node = selected === null ? undefined : graph.nodes[selected]
   const meta = node ? definitions[node.kind] : undefined
   const activePort = meta?.outputs.includes(port) ? port : meta?.outputs[0] ?? ''
@@ -446,14 +427,9 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, op
     } satisfies Job)
   }
 
-  const activeExample = simple ? template?.id : project.example
-  const gallery = <div className="preset-grid mc-examples">{examples.map(({ id, name, graph }, i) => <button className={`preset-card ${activeExample === id ? 'selected' : ''}`} key={id} aria-pressed={activeExample === id}
-      onClick={() => { open({ name, graph: exampleProject(graph), example: id }); closeLibrary() }}>
-      <div className="preset-art mc-swatch" style={{ '--swatch': exampleColors[i] } as CSSProperties}>{thumbnails[id] && <img src={thumbnails[id]} alt=""/>}
-        {activeExample === id && <span className="preset-check"><Check size={12} weight="bold"/></span>}
-      </div>
-      <strong>{name}</strong>
-    </button>)}</div>
+  const chosen = materialPresets.find(p => p.id === graph.xszw_preset && p.family === template?.id) ?? template
+  const gallery = <MaterialGallery simple={simple} active={simple ? chosen?.id : project.example}
+    choose={({ id, name, graph }) => { open({ name, graph: exampleProject(graph), example: id }); closeLibrary() }}/>
 
   return <>
     {headerActions && createPortal(<>
@@ -463,10 +439,7 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, op
     <input hidden ref={fileInput} type="file" accept=".mcgraph,.json,application/json" aria-label="打开材质工程文件" onChange={e => { const file = e.currentTarget.files?.[0]; if (file) void importGraph(file); e.currentTarget.value = '' }}/>
     <aside className={`library mc-library ${showLibrary ? 'mobile-visible' : ''}`} aria-label="材质面板">
         <div className="library-heading"><h1>材质</h1><button className="icon-button mobile-close" aria-label="关闭材质面板" onClick={closeLibrary}><X size={20}/></button></div>
-        {simple ? <>
-          <div className="library-section-heading"><h2>选择材质</h2><span>{examples.length}</span></div>
-          <div className="mc-library-scroll">{gallery}</div>
-        </> : <NodeLibrary full={Object.keys(graph.nodes).length >= 100} onAdd={kind => { addNode(kind); closeLibrary() }}>{gallery}</NodeLibrary>}
+        {simple ? gallery : <NodeLibrary full={Object.keys(graph.nodes).length >= 100} onAdd={kind => { addNode(kind); closeLibrary() }}>{gallery}</NodeLibrary>}
       </aside>
       <main className={`workspace mc-main ${simple ? 'mc-simple' : ''}`} id="material-workspace" tabIndex={-1} aria-label="材质工作台" onKeyDown={e => {
         if (e.target instanceof HTMLElement && e.target.matches('input,select,textarea')) return
@@ -502,13 +475,13 @@ export default function MaterialStudio({ visible, headerActions, showLibrary, op
       <aside className={`properties mc-inspector ${showProperties ? 'mobile-visible' : ''}`} aria-label="材质参数">
         <div className="properties-header"><div><Stack size={18}/><h2>材质参数</h2></div><button className="icon-button mobile-close" aria-label="关闭材质参数" onClick={() => setShowProperties(false)}><X size={20}/></button></div>
         <div className="properties-scroll">
-        {simple ? template ? <div key={template.id}
+        {simple ? template && chosen ? <div key={chosen.id}
           onPointerDown={e => { if (e.target instanceof HTMLInputElement && e.target.type === 'range') setScrubbing(true) }}
           onLostPointerCapture={() => { endGesture(); setScrubbing(false) }}>
           <SimpleControls graph={graph} preset={template.id}
             change={(next, group) => { commit(prev => ({ ...prev, graph: next }), group); setError('') }}
             endGesture={() => { endGesture(); setScrubbing(false) }}
-            reset={() => open({ ...project, graph: { ...exampleProject(template.graph), settings: { ...template.graph.settings, resolution: graph.settings.resolution } } })}/>
+            reset={() => open({ ...project, graph: { ...exampleProject(chosen.graph), settings: { ...chosen.graph.settings, resolution: graph.settings.resolution } } })}/>
         </div> : <section className="control-section"><p>自定义工程已保留。请在专业模式编辑，或选择一款预设开始简单创作。</p>
           <button className="button quiet mc-download-current" onClick={() => setSimple(false)}>返回专业模式</button>
         </section> : <section className="control-section">

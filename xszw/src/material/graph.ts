@@ -12,6 +12,7 @@ export type Param = { type: string; value: unknown }
 export type MaterialNode = { kind: string; params: Record<string, Param>; position: [number, number]; label?: string }
 export type Link = { from_node: number; from_port: string; to_node: number; to_port: string }
 export type Graph = {
+  xszw_preset?: string
   format_version: number
   settings: { resolution: number; seed: number; normal_format?: string; height_scale?: number }
   nodes: Record<string, MaterialNode>

@@ -7,6 +7,7 @@ const vite = await createServer({ configFile: false, optimizeDeps: { noDiscovery
 const { definitions, examples, wireTargets, socketLink, parseGraph } = await vite.ssrLoadModule('/src/material/graph.ts')
 const { nodeGroups } = await vite.ssrLoadModule('/src/material/node-library.ts')
 const { controls, toggleEffect, simplePreset, setValue } = await vite.ssrLoadModule('/src/material/simple-material.ts')
+const { materialPresets, materialCategories } = await vite.ssrLoadModule('/src/material/material-presets.ts')
 const { renderGraph } = await vite.ssrLoadModule('/src/material/render.ts')
 await vite.close()
 
@@ -90,4 +91,25 @@ test('simple slider updates the same graph without mutating the preset', () => {
   assert.equal(edited.nodes[0].params.columns.value, 12)
   assert.equal(edited.connections, graph.connections)
   assert.equal(simplePreset(edited)?.id, 'bricks')
+})
+
+test('all simple presets render distinct maps and retain their identity after editing and saving', () => {
+  const hashes = new Set()
+  const ids = new Set()
+  for (const category of materialCategories) {
+    assert.ok(materialPresets.filter(p => p.category === category).length >= 6)
+  }
+  for (const preset of materialPresets) {
+    const { graph, id, family } = preset
+    assert.ok(!ids.has(id), id)
+    ids.add(id)
+    const maps = renderGraph(graph, 48)
+    assert.equal(maps.base_color.length, 48 * 48 * 4)
+    const hash = Buffer.from(maps.base_color).toString('base64')
+    assert.ok(!hashes.has(hash), id)
+    hashes.add(hash)
+    const restored = parseGraph(JSON.stringify(toggleEffect(graph, 102)))
+    assert.equal(simplePreset(restored)?.id, family)
+    assert.equal(restored.xszw_preset ?? family, id)
+  }
 })

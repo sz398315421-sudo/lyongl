@@ -1,5 +1,7 @@
 .mc-library .mc-examples{flex-shrink:0}
-.mc-swatch{background:var(--swatch)}
+.mc-swatch{background:#292929}
+.mc-library .mc-material-types{grid-template-columns:repeat(3,1fr)}
+.mc-library .mc-examples{padding-top:3px}
 .mc-swatch img{display:block;width:100%;height:100%;object-fit:cover}
 .library.mc-library{overflow:hidden}
 .mc-library-switch{display:flex;flex:none;background:#181818;border:1px solid var(--line);border-radius:9px;padding:3px;margin-bottom:14px}

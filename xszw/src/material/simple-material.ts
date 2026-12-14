@@ -1,4 +1,5 @@
-import { definitions, examples, orderedNodes, type Graph, type MaterialNode } from './graph'
+import { templates } from './material-presets'
+import { definitions, orderedNodes, type Graph, type MaterialNode } from './graph'
 
 type Control = {
   label: string
@@ -51,12 +52,24 @@ export const controls: Record<string, Control[]> = {
     slider('分块密度', 0, 'grid_div', 4, 28, 1), slider('接缝宽度', 0, 'gap', 0, .05, .001),
     slider('铆钉大小', 4, 'head_radius', .002, .035, .0005), slider('磨损程度', 5, 'amount'), relief(6), matte(16),
   ],
+  nature: [
+    slider('纹理密度', 0, 'scale', 1, 32, 1), slider('扰动密度', 1, 'scale', 1, 32, 1),
+    slider('流动幅度', 2, 'amount', 0, 2, .01), slider('流动方向', 2, 'angle', 0, 180, 1),
+    relief(4), matte(5),
+  ],
   glitch: [
     tint('暗部颜色', 1, 0), tint('主色', 1, 1), tint('亮部颜色', 1, 2),
     slider('色块密度', 0, 'scale', 1, 24, 1), slider('错位比例', 2, 'amount'),
     slider('错位距离', 2, 'max_offset', 0, .4, .01), slider('彩边强度', 3, 'strength'),
     slider('颜色层次', 4, 'levels', 2, 16, 1), slider('颗粒感', 4, 'spread', 0, 2, .05),
   ],
+}
+
+export function presetControls(preset: string, graph: Graph) {
+  if (preset !== 'nature') return controls[preset]
+  const stops = graph.nodes[3].params.gradient?.value
+  const colors = Array.isArray(stops) ? stops.map((_, i) => tint('纹理色 ' + (i + 1), 3, i)) : []
+  return [...colors, ...controls.nature]
 }
 
 export function setValue(graph: Graph, id: number, key: string, value: unknown): Graph {
@@ -117,7 +130,7 @@ export function toggleEffect(graph: Graph, id: number): Graph {
 // Recognise saved projects by topology, never by filename or a stale preset id.
 export function simplePreset(graph: Graph) {
   const signature = (g: Graph) => g.connections.map(l => [l.from_node, l.from_port, l.to_node, l.to_port].join(':')).sort().join('|')
-  return examples.find(example => {
+  return templates.find(example => {
     if (Object.entries(example.graph.nodes).some(([id, n]) => graph.nodes[id]?.kind !== n.kind)) return false
     let expected = example.graph
     for (const e of effectOrder(graph)) {
@@ -125,7 +138,7 @@ export function simplePreset(graph: Graph) {
       expected = toggleEffect(expected, e.id)
     }
     if (Object.keys(graph.nodes).length !== Object.keys(expected.nodes).length || signature(graph) !== signature(expected)) return false
-    return controls[example.id].every(({ id, key, stop, gray }) => {
+    return presetControls(example.id, graph).every(({ id, key, stop, gray }) => {
       const v = graph.nodes[id].params[key]?.value ?? definitions[graph.nodes[id].kind].params[key]?.value
       if (stop !== undefined) return Array.isArray(v) && Array.isArray(v[stop]?.color) && v[stop].color.length === 4 && v[stop].color.every(Number.isFinite)
       if (key === 'color') return Array.isArray(v) && v.length === 4 && v.every(Number.isFinite)
