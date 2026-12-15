@@ -1,7 +1,7 @@
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
 import {arrivalColor, arrivalThickness, createArrivalScene} from './arrival-scene.bundle.mjs?v=8';
-import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=2';
+import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=3';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
 import {bindHudRange, bindHudRangeNumber} from './hud-range.mjs?v=4';

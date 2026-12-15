@@ -1,6 +1,8 @@
 export const maxSvgBytes = 256 * 1024;
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const rasterSize = 512;
+// Some icon exporters include a W3C SVG declaration. Drop it before XML parsing.
+const svgDoctype = /^(\uFEFF?(?:<\?xml\s[^?]*\?>)?\s*)<!DOCTYPE\s+svg\s+PUBLIC\s+["']-\/\/W3C\/\/DTD SVG 1\.1\/\/EN["']\s+["']https?:\/\/www\.w3\.org\/Graphics\/SVG\/1\.1\/DTD\/svg11\.dtd["']\s*>/;
 
 function canvas2d(width, height) {
   const canvas = document.createElement('canvas');
@@ -41,7 +43,7 @@ function svgLengths(root) {
 export async function loadArrivalSvg(source) {
   const svg = new Blob([source], {type: 'image/svg+xml'});
   if (svg.size > maxSvgBytes) throw Error('SVG 最大支持 256 KB。');
-  const parsed = new DOMParser().parseFromString(source, svg.type);
+  const parsed = new DOMParser().parseFromString(source.replace(svgDoctype, '$1'), svg.type);
   const root = parsed.documentElement;
   if (parsed.doctype || parsed.querySelector('parsererror') || root.localName !== 'svg' ||
       (root.namespaceURI && root.namespaceURI !== svgNamespace)) {
