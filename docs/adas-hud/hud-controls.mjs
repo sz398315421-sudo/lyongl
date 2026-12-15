@@ -3,6 +3,7 @@ import {bindHexColor, normalizeOpacity} from './hud-hex.mjs';
 import {blueRoadColor, waveguideView} from './hud-blue-road.mjs';
 import {bindHudRangeNumber} from './hud-range.mjs';
 import {departureWarningDefaults} from './hud-departure-warning.mjs';
+import {bindSavedViews} from './hud-saved-views.mjs';
 
 const cameraFields = [
   ['yaw', '水平角', -180, 180, 0, '°'],
@@ -147,6 +148,7 @@ export function createHudControls(onChange, onSave) {
 
   const change = (key, value) => {
     onChange(key, value);
+    if (['view', 'customCamera', 'follow', 'presetCamera'].includes(key)) savedViews.sync();
     onSave();
   };
 
@@ -228,6 +230,10 @@ export function createHudControls(onChange, onSave) {
   cameraReset.before(...cameraSliders.map(control => control.label));
   byId('hud-preset-camera').addEventListener('click', () => change('presetCamera', 'dualFocal'));
   byId('hud-preset-camera-waveguide').addEventListener('click', () => change('presetCamera', 'waveguide'));
+  const savedViews = bindSavedViews(settings, cameraFields, saved => {
+    byId('hud-follow').checked = settings.follow = saved.follow;
+    change('presetCamera', saved);
+  });
 
   cameraReset.addEventListener('click', () => {
     Object.assign(settings.view, defaultView);
@@ -441,6 +447,7 @@ export function createHudControls(onChange, onSave) {
 
   syncPreset();
   return {settings, syncLaneDemo,
+  syncSceneView: savedViews.sceneChanged,
   restore(saved, preset, guide) {
     const next = normalizeSettings(saved);
     for (const key of ['view', 'guide', 'marking', 'departureWarning']) Object.assign(settings[key], next[key]);
@@ -460,6 +467,7 @@ export function createHudControls(onChange, onSave) {
     if (startLayout) syncStart();
     syncGuide();
     syncPreset();
+    savedViews.sync();
   },
   syncJunction(active) {
     junctionPanel.hidden = !active;
@@ -484,6 +492,7 @@ export function createHudControls(onChange, onSave) {
     input.checked = false;
     settings.customCamera = false;
     panel.hidden = true;
+    savedViews.sync();
     onSave();
   },
   applyRoadPreset(key, guide) {

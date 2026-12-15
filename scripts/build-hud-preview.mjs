@@ -213,6 +213,12 @@ roadGuidanceColor=world.roadGuidance.setColor(query.has('guideColor')?roadGuidan
         contents = replace(contents, "'鸣谢与授权 · 自动驾驶道路场景':'自动驾驶道路场景'", `'鸣谢与授权 · ${siteTitle}':'${siteTitle}'`);
         contents = replace(contents, 'const sceneMotionControls=initScenePlaybackControls', `world.hudPlayback=scenePlayback;
 world.hudSaveScene=()=>updateURL(true);
+world.hudSetSceneView=view=>{
+ const preference=preferences.get(selected);
+ if(preference.cameraView===view)return;
+ preference.cameraView=view;
+ requestRender('camera');
+};
 const resetHudButton=$('hud-reset-settings');
 resetHudButton.disabled=false;
 resetHudButton.addEventListener('click',()=>{

@@ -26,7 +26,12 @@ export const World = {
       if (!world.state || world.suspended) return;
       if (key === 'presetCamera') {
         const preset = controls.settings.preset === 'carpet' ? carpetPreset : blueRoadPreset;
-        controls.usePresetCamera(value === 'waveguide' ? waveguideView : preset.view);
+        if (typeof value === 'string') controls.usePresetCamera(value === 'waveguide' ? waveguideView : preset.view);
+        else if (value.view) controls.usePresetCamera(value.view);
+        else {
+          controls.useSceneCamera();
+          world.hudSetSceneView(value.sceneView);
+        }
       }
       if (key === 'start') {
         world.hudPlayback.reset({render: false});
@@ -93,6 +98,7 @@ export const World = {
     world.hudPresetTraffic = traffic;
     world.scene.add(traffic);
     world.composer.render = (...frame) => {
+      controls.syncSceneView(world.state.cameraView);
       const supportsGuidance = guidanceSceneIds.includes(world.state.id);
       const blueRoad = controls.settings.preset === 'blueRoad';
       const straightJunction = world.state.id === '05';

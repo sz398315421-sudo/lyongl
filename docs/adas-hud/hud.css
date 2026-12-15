@@ -172,6 +172,12 @@
 #hud-guide-reset, #hud-marking-reset, #hud-lane-reset { margin: 7px 0 0; }
 .hud-camera-presets { flex-wrap: wrap; margin: 0 0 8px; }
 .workspace .hud-camera-presets button { flex-basis: 120px; }
+#hud-saved-views:not(:empty) { display: grid; gap: 6px; margin-bottom: 8px; }
+#hud-saved-views .scene-motion-buttons { margin: 0; gap: 4px; }
+#hud-saved-views button { min-width: 0; padding: 6px 8px; }
+#hud-saved-views button:first-child { flex: 1; text-align: left; }
+#hud-saved-views button[aria-pressed="true"] { color: var(--accent, #398cff); background: var(--selected); box-shadow: inset 0 0 0 1px currentColor; }
+#hud-saved-views button:last-child { flex: 0 0 34px; font-size: 17px; }
 .workspace .hud-settings button:is(
   #hud-reset-settings, #hud-marking-reset, #hud-marking-center-reset, #hud-lane-reset, #hud-edge-reset, #hud-guide-reset
 ) {
