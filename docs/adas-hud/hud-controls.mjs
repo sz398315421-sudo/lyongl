@@ -1,3 +1,5 @@
+import {carpetView} from './hud-camera-view.mjs';
+import {cameraLimits, readCarpetCamera, saveCarpetCamera, watchCarpetCamera} from './hud-carpet-camera.mjs';
 import {hudModuleKey, readHudModuleSettings} from './hud-storage.mjs';
 import {bindHexColor, normalizeOpacity} from './hud-hex.mjs';
 import {blueRoadColor, waveguideView} from './hud-blue-road.mjs';
@@ -123,9 +125,12 @@ function slider([key, name, min, max, fallback, unit, step = 1, labelText = name
 export function createHudControls(onChange, onSave) {
   const byId = id => document.getElementById(id);
   const query = new URLSearchParams(location.search);
-  const stored = readHudModuleSettings(hudModuleKey(query));
+  const moduleKey = hudModuleKey(query);
+  const startsOnCarpet = ['elevated', 'carpet-junction'].includes(moduleKey);
+  const stored = readHudModuleSettings(moduleKey);
   const linkedView = stored.query && query.has('view') && query.get('view') !== new URLSearchParams(stored.query).get('view');
   const settings = normalizeSettings(stored.controls, linkedView);
+  if (startsOnCarpet) Object.assign(settings, readCarpetCamera());
   const panel = byId('hud-camera-controls');
   const junctionPanel = byId('hud-junction-controls');
   const lanePanel = byId('hud-lane-controls');
@@ -148,7 +153,10 @@ export function createHudControls(onChange, onSave) {
 
   const change = (key, value) => {
     onChange(key, value);
-    if (['view', 'customCamera', 'follow', 'presetCamera'].includes(key)) savedViews.sync();
+    if (['view', 'customCamera', 'follow', 'presetCamera'].includes(key)) {
+      savedViews.sync();
+      if (settings.preset === 'carpet') saveCarpetCamera(settings);
+    }
     onSave();
   };
 
@@ -226,19 +234,41 @@ export function createHudControls(onChange, onSave) {
     });
   }
 
-  const cameraSliders = cameraFields.map(field => slider(field, settings.view, 'hud-camera', () => change('view')));
+  const cameraSliders = cameraFields.map(([key, label, min, max, fallback, unit]) =>
+    slider([key, label, min, max, () => settings.preset === 'carpet' ? carpetView[key] : fallback, unit],
+      settings.view, 'hud-camera', () => change('view')));
+  function syncCameraRanges(carpet) {
+    cameraFields.forEach(([key, , min, max, , , step = 1], index) => {
+      const input = cameraSliders[index].input;
+      [input.min, input.max, input.step] = carpet ? cameraLimits[key] : [min, max, step];
+      cameraSliders[index].sync();
+    });
+  }
+  syncCameraRanges(startsOnCarpet);
   cameraReset.before(...cameraSliders.map(control => control.label));
   byId('hud-preset-camera').addEventListener('click', () => change('presetCamera', 'dualFocal'));
   byId('hud-preset-camera-waveguide').addEventListener('click', () => change('presetCamera', 'waveguide'));
-  const savedViews = bindSavedViews(settings, cameraFields, saved => {
+  const savedViews = bindSavedViews(settings, cameraFields.map(([key, label, , , fallback, unit]) =>
+    [key, label, cameraLimits[key][0], cameraLimits[key][1], fallback, unit]), saved => {
     byId('hud-follow').checked = settings.follow = saved.follow;
     change('presetCamera', saved);
   });
 
   cameraReset.addEventListener('click', () => {
-    Object.assign(settings.view, defaultView);
+    Object.assign(settings.view, settings.preset === 'carpet' ? carpetView : defaultView);
     cameraSliders.forEach(control => control.sync());
     change('view');
+  });
+
+  watchCarpetCamera(camera => {
+    if (settings.preset !== 'carpet') return;
+    Object.assign(settings.view, camera.view);
+    byId('hud-camera').checked = settings.customCamera = camera.customCamera;
+    byId('hud-follow').checked = settings.follow = camera.follow;
+    panel.hidden = !settings.customCamera;
+    cameraSliders.forEach(control => control.sync());
+    savedViews.sync();
+    onChange('follow');
   });
 
   const selectedLane = () => `${laneGroup}:${laneSelect.value}`;
@@ -450,6 +480,7 @@ export function createHudControls(onChange, onSave) {
   syncSceneView: savedViews.sceneChanged,
   restore(saved, preset, guide) {
     const next = normalizeSettings(saved);
+    if (preset === 'carpet') Object.assign(next, readCarpetCamera());
     for (const key of ['view', 'guide', 'marking', 'departureWarning']) Object.assign(settings[key], next[key]);
     for (const key of ['ego', 'follow', 'customCamera', 'beamOnly', 'sameDirectionOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
     settings.preset = preset;
@@ -457,7 +488,7 @@ export function createHudControls(onChange, onSave) {
     for (const [id, key] of controls) byId(id).checked = settings[key];
     for (const [id, key] of junctionControls) byId(id).checked = settings.junction[key];
     panel.hidden = !settings.customCamera;
-    cameraSliders.forEach(control => control.sync());
+    syncCameraRanges(preset === 'carpet');
     markingColors.forEach(sync => sync());
     syncCenterColor();
     markingWidth.sync();
@@ -491,6 +522,7 @@ export function createHudControls(onChange, onSave) {
     if (!input.checked) return;
     input.checked = false;
     settings.customCamera = false;
+    if (settings.preset === 'carpet') saveCarpetCamera(settings);
     panel.hidden = true;
     savedViews.sync();
     onSave();

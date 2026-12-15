@@ -5,7 +5,7 @@ import {initArArrowExport} from './ar-arrow-export.mjs?v=18';
 import {carpetView} from './hud-camera-view.mjs';
 import {hudPreferences} from './hud-storage.mjs';
 import {bindHudRange, bindHudRangeNumber} from './hud-range.mjs?v=4';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=7';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=8';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');

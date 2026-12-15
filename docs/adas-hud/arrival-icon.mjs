@@ -1,3 +1,4 @@
+import {cameraLimits, readCarpetCamera, saveCarpetCamera, watchCarpetCamera} from './hud-carpet-camera.mjs';
 import {initHudSceneExport} from './hud-scene-export.mjs';
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
@@ -5,9 +6,9 @@ import {arrivalColor, arrivalThickness, defaultDepthColor, createArrivalScene} f
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=3';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
-import {bindHudRange, bindHudRangeNumber} from './hud-range.mjs?v=4';
+import {bindHudRange, bindHudRangeNumber} from './hud-range.mjs?v=5';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=7';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=8';
 
 const get = id => document.getElementById(id);
 const canvas = get('scene-canvas');
@@ -142,19 +143,29 @@ function save() {
 }
 
 function updateView() {
+  saveCarpetCamera({view, customCamera: true, follow: readCarpetCamera().follow});
   renderer?.setView(view);
   draw();
   save();
 }
 
-const cameraFields = [...get('arrival-camera-controls').querySelectorAll('input')].map(input => {
+const sharedCamera = readCarpetCamera();
+const cameraInputs = [...get('arrival-camera-controls').querySelectorAll('[data-camera]')];
+const cameraFields = cameraInputs.map(input => {
   const setting = input.dataset.camera;
+  [input.min, input.max, input.step] = cameraLimits[setting];
   return bindHudRange(input, {
-    saved: saved?.view?.[setting],
+    saved: sharedCamera.customCamera ? sharedCamera.view[setting] : carpetView[setting],
     fallback: carpetView[setting],
     update: value => { view[setting] = value; },
     change: updateView
   });
+});
+watchCarpetCamera(camera => {
+  const values = camera.customCamera ? camera.view : carpetView;
+  cameraFields.forEach((apply, index) => apply(values[cameraInputs[index].dataset.camera]));
+  renderer?.setView(view);
+  draw();
 });
 get('arrival-camera-reset').addEventListener('click', () => {
   for (const reset of cameraFields) reset();

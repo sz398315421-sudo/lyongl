@@ -1,6 +1,6 @@
 import {bindHexColor} from './hud-hex.mjs';
 import {hudPreferences} from './hud-storage.mjs';
-import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=7';
+import {initHudSubpageFormats, initHudSubpageHeader, initHudSubpageImmersive} from './hud-subpage.mjs?v=8';
 import {initLaneCamera} from './lane-camera.mjs?v=2';
 import {bindHudRangeNumber} from './hud-range.mjs?v=4';
 import {initLaneExport} from './lane-export.mjs?v=3';

@@ -43,7 +43,7 @@ export function createHudCamera(world, settings) {
   }
 
   function withView(draw) {
-    const view = settings.customCamera ? settings.view : world.hudCarpetJunction ? carpetView : null;
+    const view = settings.customCamera ? settings.view : settings.preset === 'carpet' ? carpetView : null;
     if (!world.root || !anchor && !view) return draw();
     const savedPosition = camera.position.clone(), savedOrientation = camera.quaternion.clone();
     const savedFov = camera.fov, savedView = camera.view ? {...camera.view} : null;

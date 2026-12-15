@@ -99,8 +99,8 @@ export function bindHudRange(input, {saved, fallback = input.defaultValue, signe
     change();
   });
   sync();
-  return () => {
-    input.value = fallback;
+  return (value = fallback) => {
+    input.value = Number.isFinite(value) ? value : fallback;
     sync();
   };
 }

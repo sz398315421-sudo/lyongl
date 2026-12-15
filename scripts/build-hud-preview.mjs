@@ -61,8 +61,7 @@ html = replace(html, /车道数/g, '单向车道数');
 html = replace(html, '</head>', '<link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=6">'+standardStyles.replace('href="', 'href="../adas/')+'</head>');
 const laneNavigation = '<section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section>';
 const arrowNavigation = '<section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section>';
-const iconNavigation = '<section class="scene-group"><h2 class="structure-heading">3D图标状态</h2><div class="structure-items"><a class="scene" href="./arrival-icon.html">到达图标模块</a></div></section>';
-html = replace(html, '<nav aria-label="场景列表" id="scenes"></nav>', `<nav aria-label="场景列表" id="scenes">${laneNavigation}${arrowNavigation}${iconNavigation}</nav>`);
+html = replace(html, '<nav aria-label="场景列表" id="scenes"></nav>', `<nav aria-label="场景列表" id="scenes"><a class="scene" id="hud-arrival-link" href="./arrival-icon.html">到达图标模块</a>${laneNavigation}${arrowNavigation}</nav>`);
 html = replace(html, '</aside>', '<div id="hud-vehicle-dock" hidden></div></aside>');
 const controls = await readFile(path.join(hud, 'hud-controls.html'), 'utf8');
 html = replace(html, /<div class="environment-control" aria-label="场景元素">.*?<\/label><\/div><\/div>(?=<\/div><p id="status")/g, `\n${controls}`);
@@ -80,7 +79,7 @@ html = replace(html, '<div class="preview-settings">', `<div class="preview-sett
 html = replace(html, '<p id="status" role="status"></p>', '');
 html = replace(html, '</div><div class="preview-settings" role=', '<p id="status" role="status"></p></div><div class="preview-settings" role=');
 html = replace(html, /<script src="startup\.js[^"]*"><\/script>(?:<script type="module">[^<]*<\/script>)?<\/body>/g, `<dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-<script type="module" src="./hud.mjs?v=6"></script><script src="./hud-startup.js"></script></body>`);
+<script type="module" src="./hud.mjs?v=7"></script><script src="./hud-startup.js"></script></body>`);
 
 const startup = (await readFile(path.join(adas, 'startup.js'), 'utf8')).replaceAll('\r\n', '\n');
 
@@ -202,6 +201,8 @@ function syncHudJunctionScene(){
         contents = replace(contents, 'world.initializingScene=true;', "world.initializingScene=true;syncHudJunctionScene();");
         contents = replace(contents, "function requestRender(motion='scene'){", `function requestRender(motion='scene'){
  syncHudJunctionScene();`);
+        contents = replace(contents, 'section.append(heading,items);', `if(key==='carpet')items.append($('hud-arrival-link'));
+ section.append(heading,items);`);
         contents = replace(contents, "$('scenes').append(section);", "$('scenes').insertBefore(section,$('hud-lane-navigation'));");
         contents = replace(contents, "const environmentIds=optionIds.filter(key=>key!=='vehicle');", "const environmentIds=optionIds.filter(key=>key!=='vehicle');\nfor(const preference of preferences.values())for(const key of environmentIds)preference[key]=false;");
         contents = replace(contents, /^ for\(const key of environmentIds\)\{const available=.*\r?\n.*\$\('buildings'\)\.closest\('\.environment-control'\).*\r?\n/gm, '');

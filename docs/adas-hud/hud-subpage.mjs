@@ -1,6 +1,6 @@
 import {setScreenFormat, sizeLabel} from '../adas/screen-format.js';
 import {hudPreferences, readHudLastSettings, saveHudLastSettings} from './hud-storage.mjs';
-import {createHudProjectControls} from './hud-project-controls.mjs?v=2';
+import {createHudProjectControls} from './hud-project-controls.mjs?v=3';
 
 export function initHudSubpageHeader(projectOptions) {
   const themeButton = document.getElementById('theme-toggle');

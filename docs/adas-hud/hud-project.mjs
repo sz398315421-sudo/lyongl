@@ -59,7 +59,7 @@ const strings = {
   'lane-line-width-v1': value => Number.isFinite(Number(value)) && Number(value) > 0
 };
 const objects = [
-  'preview-controls', 'sr-traffic', 'png-sequence',
+  'carpet-camera-v1', 'preview-controls', 'sr-traffic', 'png-sequence',
   'lane-line-colors-v1', 'lane-camera-departure-v1', 'lane-camera-curve-v1', 'lane-departure-demo-v1',
   'ar-arrow-camera-v1', 'ar-arrow-position-v1', 'ar-arrow-position-v1-left', 'ar-arrow-position-v1-u-turn',
   'ar-arrow-guide-timing-v1', 'arrival-icon-v1', 'arrival-icon-v2'
@@ -117,6 +117,7 @@ export function parseHudProject(text, readCurrentSettings = () => ({})) {
       throw Error('旧版图标预设缺少有效的设置。');
     }
     const settings = {...readCurrentSettings(), 'arrival-icon-v2': {aspect, view, appearance}};
+    settings['carpet-camera-v1'] = {view, customCamera: true, follow: true};
     if (svg === null) delete settings['arrival-icon-svg-v1'];
     else settings['arrival-icon-svg-v1'] = svg;
     project = {type, version, page: 'arrival', settings};
