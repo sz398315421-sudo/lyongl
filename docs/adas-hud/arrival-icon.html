@@ -154,6 +154,10 @@
               <button type="button" data-arrival-size="50">50%</button>
               <button type="button" data-arrival-size="100">100%</button>
             </div>
+            <label class="traffic-field" for="arrival-start-distance">
+              <span>图标起始距离</span><output for="arrival-start-distance"></output>
+              <input type="range" id="arrival-start-distance" min="5" max="120" step="0.5" value="35.5" data-unit=" 米">
+            </label>
             <div class="traffic-field arrival-rotation-field">
               <label for="arrival-rotation-x">X 轴旋转</label>
               <span class="hud-range-value">
@@ -271,6 +275,6 @@
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./arrival-icon.mjs?v=21"></script>
+  <script type="module" src="./arrival-icon.mjs?v=22"></script>
 </body>
 </html>

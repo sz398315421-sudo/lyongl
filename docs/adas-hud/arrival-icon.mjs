@@ -1,8 +1,8 @@
 import {cameraLimits, readCarpetCamera, saveCarpetCamera, watchCarpetCamera} from './hud-carpet-camera.mjs';
 import {initHudSceneExport} from './hud-scene-export.mjs';
 import {exportSize} from '../adas/screen-format.js';
-import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
-import {arrivalColor, arrivalThickness, defaultDepthColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=11';
+import {arrivalDuration, defaultStartDistance, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=3';
+import {arrivalColor, arrivalThickness, defaultDepthColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=12';
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=3';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
@@ -38,7 +38,7 @@ const svgColor = get('arrival-svg-color');
 const svgReset = get('arrival-svg-reset');
 const sideButtons = [...document.querySelectorAll('[data-arrival-side]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaults = {color: arrivalColor, depthColor: null, glowColor: null, size: 100, rotationX: 0, rotationY: 0, rotation: 0,
+const defaults = {color: arrivalColor, depthColor: null, glowColor: null, size: 100, startDistance: defaultStartDistance, rotationX: 0, rotationY: 0, rotation: 0,
   thickness: arrivalThickness, side: 'right', showRoad: false, steadyGlow: false, flash: true, jump: true, originalColor: false};
 const view = {...carpetView};
 const appearance = {...defaults};
@@ -239,7 +239,11 @@ function bindIconField(input, setting, number) {
         for (const button of sizeButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.arrivalSize) === value));
       }
     },
-    change: () => { draw(); save(); }
+    change: () => {
+      if (setting === 'startDistance') seek(0);
+      else draw();
+      save();
+    }
   });
 }
 
@@ -254,6 +258,7 @@ for (const button of sizeButtons) {
 }
 
 const iconFields = [
+  bindIconField(get('arrival-start-distance'), 'startDistance'),
   ...['size', 'thickness'].map(setting => bindIconField(get(`arrival-${setting}`), setting)),
   ...[...document.querySelectorAll('[data-arrival-rotation]')].map(input =>
     bindIconField(input, input.dataset.arrivalRotation, get(`${input.id}-angle`)))

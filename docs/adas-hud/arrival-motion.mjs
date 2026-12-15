@@ -1,3 +1,4 @@
+export const defaultStartDistance = 35.5;
 export const arrivalDuration = 8000;
 export const arrivalStages = Object.freeze([
   {id: 'approach', label: '驶向目的地', start: 0, preview: 0},
@@ -8,7 +9,7 @@ export const arrivalStages = Object.freeze([
 const clamp = value => Math.max(0, Math.min(1, value));
 const smooth = value => value * value * (3 - 2 * value);
 
-export function sampleArrival(elapsed, reducedMotion = false, {flash = true, jump = true} = {}) {
+export function sampleArrival(elapsed, reducedMotion = false, {flash = true, jump = true, startDistance = defaultStartDistance} = {}) {
   const time = Math.max(0, Math.min(arrivalDuration, elapsed));
   const nearbyTime = time - arrivalStages[1].start;
   const arrivedTime = time - arrivalStages[2].start;
@@ -20,5 +21,7 @@ export function sampleArrival(elapsed, reducedMotion = false, {flash = true, jum
   const pulse = flash ? Math.sin(Math.PI * (time + 520) / 1450) ** 2 * envelope : 0;
   const bounce = jump ? .52 * Math.sin(Math.PI * time / 1200) ** 2 * envelope : 0;
   const confirmation = reducedMotion ? Number(arrivedTime >= 0) : smooth(clamp(arrivedTime / 390));
-  return {stage, travel: move * 25, pulse, bounce, confirmation};
+  // Keep a little extra clearance at the shortest starting distances.
+  const stopDistance = Math.min(10.5, Math.max(4, startDistance / 2));
+  return {stage, startDistance, travel: move * (startDistance - stopDistance), pulse, bounce, confirmation};
 }

@@ -65,7 +65,7 @@ export function createArrivalScene(canvas, {transparent = false} = {}) {
       camera.lookAt(target[0] + startX, target[1] + height, target[2] + z);
       const scene = reference ? road.scene : black;
       if (marker.root.parent !== scene) scene.add(marker.root);
-      marker.root.position.set(appearance.side === 'left' ? -roadEdge : roadEdge, height, startZ - 35.5);
+      marker.root.position.set(appearance.side === 'left' ? -roadEdge : roadEdge, height, startZ - frame.startDistance);
       marker.draw(frame, appearance);
       if (reference) road.draw(camera, marker.root, black.background);
       else renderer.render(scene, camera);
