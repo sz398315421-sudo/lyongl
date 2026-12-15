@@ -4,12 +4,12 @@ import {carpetView, hudCameraPose} from './hud-camera-view.mjs';
 
 export {arrivalColor, arrivalThickness, defaultDepthColor} from './arrival-marker.mjs';
 
-export function createArrivalScene(canvas) {
-  const renderer = new WebGLRenderer({canvas, antialias: true});
+export function createArrivalScene(canvas, {transparent = false} = {}) {
+  const renderer = new WebGLRenderer({canvas, antialias: true, alpha: transparent});
   const black = new Scene();
-  black.background = new Color(0x000000);
+  if (!transparent) black.background = new Color(0x000000);
   const camera = new PerspectiveCamera(carpetView.fov, 1, .1, 1500);
-  const marker = createArrivalMarker();
+  const marker = createArrivalMarker(transparent);
   let pose = hudCameraPose(carpetView);
   let road;
   let roadRequest;
@@ -36,6 +36,10 @@ export function createArrivalScene(canvas) {
         throw error;
       });
       return roadRequest;
+    },
+    dispose() {
+      renderer.dispose();
+      renderer.forceContextLoss();
     },
     resize(width, height) {
       camera.aspect = width / height;

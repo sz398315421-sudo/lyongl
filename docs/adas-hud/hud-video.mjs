@@ -1,4 +1,4 @@
-import {recordCanvasVideo} from '../adas/video-export.js';
+import {recordCanvasVideo} from '../adas/video-export.js?v=hud-alpha';
 
 const codecs = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8'];
 const width = 96;

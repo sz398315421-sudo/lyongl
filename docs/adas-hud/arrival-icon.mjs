@@ -1,6 +1,7 @@
+import {initHudSceneExport} from './hud-scene-export.mjs';
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
-import {arrivalColor, arrivalThickness, defaultDepthColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=9';
+import {arrivalColor, arrivalThickness, defaultDepthColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=10';
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=3';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
@@ -363,6 +364,31 @@ const setFormat = initHudSubpageFormats(get('arrival-dimensions'), format => {
 });
 setFormat(saved?.aspect);
 initHudSubpageImmersive(get('arrival-frame'));
+initHudSceneExport(get('download'), () => {
+  seek(elapsed);
+  return {
+    clip: {name: '到达图标', durationMs: arrivalDuration},
+    elapsed, appearance: {...appearance}, view: {...view}, picture: uploadedSvg?.picture,
+    theme: document.documentElement.dataset.theme, reduced: reducedMotion.matches
+  };
+}, {
+  subject: '图标',
+  imageDetail: '当前画面 · 含已开启的道路参考',
+  fileName: () => 'HUD-到达图标',
+  createRenderer(canvas, snapshot, transparent) {
+    const scene = createArrivalScene(canvas, {transparent});
+    const {appearance, picture, view, theme, reduced} = snapshot;
+    scene.setView(view);
+    scene.setAppearance(appearance);
+    if (picture) scene.setIcon(picture);
+    return {
+      resize: scene.resize,
+      prepare: () => appearance.showRoad && !transparent ? scene.prepareRoad(theme) : undefined,
+      draw: time => scene.draw(sampleArrival(time, reduced, appearance), appearance),
+      dispose: scene.dispose
+    };
+  }
+});
 new ResizeObserver(resizePreview).observe(canvas);
 sync();
 
@@ -376,7 +402,7 @@ function init() {
     renderer.setAppearance(appearance);
     resizePreview();
     loadMessage.parentElement.hidden = true;
-    for (const id of ['arrival-playback', 'arrival-appearance', 'arrival-camera-controls', 'arrival-scene-controls', 'hud-immersive']) get(id).disabled = false;
+    for (const id of ['arrival-playback', 'arrival-appearance', 'arrival-camera-controls', 'arrival-scene-controls', 'hud-immersive', 'download']) get(id).disabled = false;
     updateRoad();
     pendingSvg = applySvg(() => {
       const stored = JSON.parse(hudPreferences.getItem(svgKey));

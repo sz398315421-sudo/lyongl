@@ -9,8 +9,8 @@ export function videoFormat(){
  return mimeType?{mimeType,extension:mimeType.startsWith('video/mp4')?'mp4':'webm'}:null;
 }
 
-export async function recordCanvasVideo({canvas,durationMs,renderFrame,onProgress=()=>{},signal}){
- const format=videoFormat();if(!format)throw new Error('此浏览器暂不支持视频导出，请使用新版 Chrome、Edge 或 Safari。');
+export async function recordCanvasVideo({canvas,durationMs,renderFrame,onProgress=()=>{},signal,format}){
+ const candidates=format?[format.mimeType]:supportedVideoFormats();if(!candidates?.length)throw new Error('此浏览器暂不支持视频导出，请使用新版 Chrome、Edge 或 Safari。');
  signal?.throwIfAborted();
  renderFrame(0);
  const stream=canvas.captureStream(0),track=stream.getVideoTracks()[0];
@@ -18,7 +18,7 @@ export async function recordCanvasVideo({canvas,durationMs,renderFrame,onProgres
  try{
   if(!track?.requestFrame)throw new Error('此浏览器暂不支持视频逐帧导出，请使用新版 Chrome 或 Edge。');
   let mimeType;
-  for(const candidate of supportedVideoFormats()){
+  for(const candidate of candidates){
    try{
     recorder=new MediaRecorder(stream,{mimeType:candidate,videoBitsPerSecond:12000000});
     recorder.start();mimeType=candidate;started=true;break;

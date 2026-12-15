@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, BackSide, BufferGeometry, CanvasTexture, Color, DoubleSide, ExtrudeGeometry,
+  AdditiveBlending, NormalBlending, BackSide, BufferGeometry, CanvasTexture, Color, DoubleSide, ExtrudeGeometry,
   Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Path, PlaneGeometry, Shape, Sprite, SpriteMaterial, SRGBColorSpace
 } from 'three';
 import {svgSideWalls} from './arrival-svg-depth.mjs';
@@ -43,7 +43,7 @@ function pinShapes() {
   return [outline, dot];
 }
 
-function makeHalo() {
+function makeHalo(transparent) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 96;
   const context = canvas.getContext('2d');
@@ -54,7 +54,7 @@ function makeHalo() {
   context.fillStyle = gradient;
   context.fillRect(0, 0, 96, 96);
   const halo = new Sprite(new SpriteMaterial({
-    map: new CanvasTexture(canvas), transparent: true, blending: AdditiveBlending,
+    map: new CanvasTexture(canvas), transparent: true, blending: transparent ? NormalBlending : AdditiveBlending,
     depthWrite: false, toneMapped: false
   }));
   halo.position.z = -.19;
@@ -76,7 +76,7 @@ function makeSvgWalls(canvas, width, height) {
     .setAttribute('color', new Float32BufferAttribute(edges.colors, 3));
 }
 
-export function createArrivalMarker() {
+export function createArrivalMarker(transparent = false) {
   const root = new Group();
   const content = new Group();
   const icon = new Group();
@@ -106,7 +106,7 @@ export function createArrivalMarker() {
   const caps = [front, back];
   for (const cap of caps) cap.renderOrder = 1;
   svg.add(walls, ...caps);
-  const halo = makeHalo();
+  const halo = makeHalo(transparent);
   content.add(halo);
   const tint = new Color(arrivalColor);
   let custom;
