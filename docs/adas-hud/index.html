@@ -95,6 +95,10 @@ globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-enviro
       <div id="hud-guide-values" class="hud-camera-controls"></div>
       <p class="hud-control-note">起点偏移为 0 时使用默认位置。负值拉近，正值推远。</p>
       <div class="switches hud-switches">
+        <label class="toggle" hidden>
+          <span class="setting-title">延长显示（2 倍长度）</span>
+          <input id="hud-guide-extended" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+        </label>
         <label class="toggle">
           <span class="setting-title">启用渐变</span>
           <input id="hud-guide-gradient" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
@@ -241,4 +245,4 @@ globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-enviro
 if(cachedPreviewScroll>0)window.scrollTo({top:cachedPreviewScroll,behavior:'instant'});
 })();
 </script><dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-<script type="module" src="./hud.mjs?v=6"></script><script src="./hud-startup.js?v=f0e0e84168b6"></script></body></html>
+<script type="module" src="./hud.mjs?v=6"></script><script src="./hud-startup.js?v=c67afec18eae"></script></body></html>

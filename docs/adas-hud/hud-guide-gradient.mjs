@@ -16,6 +16,8 @@ const fragmentShader = `
   uniform float dark, guideGradient, displayOpacity, guideVisibility;
   uniform vec3 guideColor, guideFar;
   uniform vec4 leftEdge, rightEdge;
+  uniform bool extendedCarpet;
+  uniform float nearFade;
   uniform vec2 guideOpacity, guideStops;
   varying vec2 vUv;
   varying float vGuideProgress;
@@ -35,8 +37,10 @@ const fragmentShader = `
       vec4 edge = vUv.x < .5 ? leftEdge : rightEdge;
       vec3 automatic = mix(color, vec3(.56,.96,1.), .53 * (1. - blend));
       color = mix(color, mix(automatic, edge.rgb, edge.a), outline);
-      float fade = mix(1. - smoothstep(.30, 1., vUv.y), cap, guideGradient);
-      alpha = smoothstep(0., .032, vUv.y) * fade;
+      float fade = extendedCarpet
+        ? 1. - smoothstep(.93, 1., mix(vUv.y, progress, guideGradient))
+        : mix(1. - smoothstep(.30, 1., vUv.y), cap, guideGradient);
+      alpha = smoothstep(0., nearFade, vUv.y) * fade;
     } else if (displayOpacity > 1.) {
       float fade = mix(1. - smoothstep(.74, 1., vUv.y), cap, guideGradient);
       alpha = (1. - smoothstep(.90, .99, side)) * smoothstep(0., .014, vUv.y) * fade;
@@ -65,6 +69,8 @@ export function installHudGuideGradient(world) {
     leftEdge: {value: new Vector4(0, 0, 0, 0)},
     rightEdge: {value: new Vector4(0, 0, 0, 0)},
     guideGradient: {value: 0},
+    extendedCarpet: {value: false},
+    nearFade: {value: .032},
     guideVisibility: {value: 1},
     guideOpacity: {value: new Vector2(1, 1)},
     guideStops: {value: new Vector2(0, 1)},
@@ -91,6 +97,10 @@ export function installHudGuideGradient(world) {
       setHudDisplayColor(uniforms.guideFar.value, farColor);
     }
     if (preset === 'carpet') {
+      uniforms.extendedCarpet.value = !!guide.extended;
+      // Preserve the physical length of the fade at the vehicle.
+      uniforms.nearFade.value = guide.extended
+        ? .032 * (guide.length - guide.startOffset) / (2 * guide.length - guide.startOffset) : .032;
       for (const key in edgeColors) {
         if (edgeColors[key] === guide[key]) continue;
         edgeColors[key] = guide[key];

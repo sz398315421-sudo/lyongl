@@ -379,7 +379,8 @@ world.onLayoutFrame=moving=>`);
 export function sampleDrivingGuidance(world,ahead){`);
         contents = replace(contents, 'const near=(car.userData.vehicleSpec.length||4.85)*.40;let far=34;', `const effect=getEffect?.(),defaultNear=(car.userData.vehicleSpec.length||4.85)*.40;
   let near=Math.max(0,defaultNear+(effect?.startOffset??0));
-  let far=effect?defaultNear+effect.length:34;`);
+  const extended=world.hudSettings?.preset==='carpet'&&effect?.extended;
+  let far=effect?defaultNear+effect.length*(extended?2:1):34;`);
         contents = replace(contents, 'if(far<=near+.3){mesh.visible=false;return;}', `let opacity=1;
   if(world.hudSignalJunction&&state.id==='05'&&world.junctionDimensions){
    ({near,far,opacity}=signalGuideRange({

@@ -20,7 +20,7 @@ const guideFields = [
   guideStartField
 ];
 const opacityField = (key, name) => [key, name, 0, 100, 100, '%', 1, '不透明度'];
-const defaultGuide = {width: 1.4, length: 32, startOffset: 0, gradient: false, far: '#72eaff', leftEdge: null, rightEdge: null,
+const defaultGuide = {width: 1.4, length: 32, startOffset: 0, extended: false, gradient: false, far: '#72eaff', leftEdge: null, rightEdge: null,
   nearOpacity: 100, farOpacity: 100, nearPosition: 0, farPosition: 100, gradientSpace: 'screen'};
 const maxGuideStartOffset = guide => Math.min(guideStartField[3], guide.length - 1);
 const defaultLaneColor = '#48a9ff';
@@ -57,7 +57,7 @@ function normalizeSettings(saved, linkedView = false) {
   const oldDefaultStops = savedGuide?.gradientSpace !== 'screen' && savedGuide?.nearPosition === 6 && savedGuide.farPosition === 55;
   const nearPosition = Math.min(99, normalizeOpacity(oldDefaultStops ? null : savedGuide?.nearPosition, defaultGuide.nearPosition));
   const farPosition = Math.max(nearPosition + 1, normalizeOpacity(oldDefaultStops ? null : savedGuide?.farPosition, defaultGuide.farPosition));
-  const guide = {...defaultGuide, gradient: saved?.guide?.gradient === true, nearPosition, farPosition,
+  const guide = {...defaultGuide, extended: savedGuide?.extended === true, gradient: saved?.guide?.gradient === true, nearPosition, farPosition,
     nearOpacity: normalizeOpacity(saved?.guide?.nearOpacity), farOpacity: normalizeOpacity(saved?.guide?.farOpacity)};
   for (const [key, , min, max] of guideFields) {
     const value = saved?.guide?.[key];
@@ -134,6 +134,7 @@ export function createHudControls(onChange, onSave) {
   const cameraReset = byId('hud-camera-reset');
   const guidePanel = byId('hud-guide-controls');
   const gradient = byId('hud-guide-gradient');
+  const extended = byId('hud-guide-extended');
   const farColor = byId('hud-guide-far');
   const farRow = byId('hud-guide-far-row');
   const startPanel = byId('hud-start-controls');
@@ -181,6 +182,7 @@ export function createHudControls(onChange, onSave) {
   syncDepartureSettings();
 
   function syncPreset() {
+    extended.closest('label').hidden = settings.preset !== 'carpet';
     byId('hud-guide-edges').hidden = settings.preset !== 'carpet';
     byId('hud-ego').checked = settings.ego;
     byId('hud-beam-only').closest('label').hidden = settings.preset !== 'carpet';
@@ -385,6 +387,7 @@ export function createHudControls(onChange, onSave) {
     byId('hud-guide-nearOpacity').setAttribute('aria-label', settings.guide.gradient ? '近端不透明度' : '引导线不透明度');
   };
   const syncGuide = () => {
+    extended.checked = settings.guide.extended;
     gradient.checked = settings.guide.gradient;
     syncGradient();
     syncGuideStart();
@@ -394,6 +397,10 @@ export function createHudControls(onChange, onSave) {
     guideSliders.forEach(control => control.sync());
   };
   syncGuide();
+  extended.addEventListener('change', () => {
+    settings.guide.extended = extended.checked;
+    change('guide');
+  });
   gradient.addEventListener('change', () => {
     settings.guide.gradient = gradient.checked;
     syncGradient();
