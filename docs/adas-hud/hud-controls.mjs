@@ -20,7 +20,8 @@ const guideFields = [
   guideStartField
 ];
 const opacityField = (key, name) => [key, name, 0, 100, 100, '%', 1, '不透明度'];
-const defaultGuide = {width: 1.4, length: 32, startOffset: 0, gradient: false, far: '#72eaff', nearOpacity: 100, farOpacity: 100, nearPosition: 0, farPosition: 100, gradientSpace: 'screen'};
+const defaultGuide = {width: 1.4, length: 32, startOffset: 0, gradient: false, far: '#72eaff', leftEdge: null, rightEdge: null,
+  nearOpacity: 100, farOpacity: 100, nearPosition: 0, farPosition: 100, gradientSpace: 'screen'};
 const maxGuideStartOffset = guide => Math.min(guideStartField[3], guide.length - 1);
 const defaultLaneColor = '#48a9ff';
 const defaultLaneOpacity = 38;
@@ -63,7 +64,9 @@ function normalizeSettings(saved, linkedView = false) {
     if (Number.isFinite(value)) guide[key] = Math.min(max, Math.max(min, value));
   }
   guide.startOffset = Math.min(guide.startOffset, maxGuideStartOffset(guide));
-  if (typeof saved?.guide?.far === 'string' && /^#[\da-f]{6}$/i.test(saved.guide.far)) guide.far = saved.guide.far;
+  for (const key of ['far', 'leftEdge', 'rightEdge']) {
+    if (typeof savedGuide?.[key] === 'string' && /^#[\da-f]{6}$/i.test(savedGuide[key])) guide[key] = savedGuide[key];
+  }
   const starts = {};
   for (const key of ['road', 'elevated', 'ramp', 'junction', 'carpetJunction', 'parking']) {
     const start = saved?.starts?.[key];
@@ -178,6 +181,7 @@ export function createHudControls(onChange, onSave) {
   syncDepartureSettings();
 
   function syncPreset() {
+    byId('hud-guide-edges').hidden = settings.preset !== 'carpet';
     byId('hud-ego').checked = settings.ego;
     byId('hud-beam-only').closest('label').hidden = settings.preset !== 'carpet';
     byId('hud-marking-highlight-row').hidden = settings.preset !== 'blueRoad';
@@ -353,6 +357,26 @@ export function createHudControls(onChange, onSave) {
     change('guide');
   };
   const syncFarHex = bindHexColor(byId('hud-guide-far-hex'), updateFarColor);
+  const edgeControls = ['leftEdge', 'rightEdge'].map(key => {
+    const picker = byId('hud-guide-' + key);
+    const update = color => {
+      settings.guide[key] = color;
+      sync();
+      change('guide');
+    };
+    const syncHex = bindHexColor(byId(picker.id + '-hex'), update);
+    picker.addEventListener('input', () => update(picker.value));
+    function sync() {
+      picker.value = settings.guide[key] ?? '#8ff5ff';
+      syncHex(settings.guide[key] ?? '');
+    }
+    return sync;
+  });
+  byId('hud-edge-reset').addEventListener('click', () => {
+    settings.guide.leftEdge = settings.guide.rightEdge = null;
+    edgeControls.forEach(sync => sync());
+    change('guide');
+  });
   const syncGradient = () => {
     farRow.hidden = !settings.guide.gradient;
     byId('hud-guide-position-note').hidden = !settings.guide.gradient;
@@ -366,6 +390,7 @@ export function createHudControls(onChange, onSave) {
     syncGuideStart();
     farColor.value = settings.guide.far;
     syncFarHex(settings.guide.far);
+    edgeControls.forEach(sync => sync());
     guideSliders.forEach(control => control.sync());
   };
   syncGuide();

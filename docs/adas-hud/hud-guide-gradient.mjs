@@ -15,6 +15,7 @@ const vertexShader = `
 const fragmentShader = `
   uniform float dark, guideGradient, displayOpacity, guideVisibility;
   uniform vec3 guideColor, guideFar;
+  uniform vec4 leftEdge, rightEdge;
   uniform vec2 guideOpacity, guideStops;
   varying vec2 vUv;
   varying float vGuideProgress;
@@ -31,7 +32,9 @@ const fragmentShader = `
     if (displayOpacity > 1.5) {
       float aa = min(fwidth(side) * .5, .012);
       float outline = smoothstep(.956 - aa, .956 + aa, side);
-      color = mix(color, vec3(.56,.96,1.), outline * .53 * (1. - blend));
+      vec4 edge = vUv.x < .5 ? leftEdge : rightEdge;
+      vec3 automatic = mix(color, vec3(.56,.96,1.), .53 * (1. - blend));
+      color = mix(color, mix(automatic, edge.rgb, edge.a), outline);
       float fade = mix(1. - smoothstep(.30, 1., vUv.y), cap, guideGradient);
       alpha = smoothstep(0., .032, vUv.y) * fade;
     } else if (displayOpacity > 1.) {
@@ -59,6 +62,8 @@ export function installHudGuideGradient(world) {
   const uniforms = material.uniforms;
   Object.assign(uniforms, {
     guideFar: {value: new Vector3()},
+    leftEdge: {value: new Vector4(0, 0, 0, 0)},
+    rightEdge: {value: new Vector4(0, 0, 0, 0)},
     guideGradient: {value: 0},
     guideVisibility: {value: 1},
     guideOpacity: {value: new Vector2(1, 1)},
@@ -72,6 +77,7 @@ export function installHudGuideGradient(world) {
   const clip = new Vector4();
   const matrix = new Matrix4();
   let farColor;
+  const edgeColors = {leftEdge: null, rightEdge: null};
 
   return function updateGuideGradient(guide, preset) {
     if (!mesh.visible) return;
@@ -83,6 +89,15 @@ export function installHudGuideGradient(world) {
     if (farColor !== guide.far) {
       farColor = guide.far;
       setHudDisplayColor(uniforms.guideFar.value, farColor);
+    }
+    if (preset === 'carpet') {
+      for (const key in edgeColors) {
+        if (edgeColors[key] === guide[key]) continue;
+        edgeColors[key] = guide[key];
+        const edge = uniforms[key].value;
+        if (guide[key]) setHudDisplayColor(edge, guide[key]);
+        edge.w = guide[key] ? 1 : 0;
+      }
     }
     if (!guide.gradient) return;
 
