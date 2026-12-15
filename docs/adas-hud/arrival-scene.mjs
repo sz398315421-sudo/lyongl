@@ -2,7 +2,7 @@ import {Color, PerspectiveCamera, Scene, WebGLRenderer} from 'three';
 import {createArrivalMarker} from './arrival-marker.mjs';
 import {carpetView, hudCameraPose} from './hud-camera-view.mjs';
 
-export {arrivalColor, arrivalThickness} from './arrival-marker.mjs';
+export {arrivalColor, arrivalThickness, defaultDepthColor} from './arrival-marker.mjs';
 
 export function createArrivalScene(canvas) {
   const renderer = new WebGLRenderer({canvas, antialias: true});
@@ -21,8 +21,8 @@ export function createArrivalScene(canvas) {
       camera.fov = view.fov;
       camera.updateProjectionMatrix();
     },
-    setAppearance({color, showRoad: visible, originalColor, glowColor}) {
-      marker.setColor(color, originalColor, glowColor);
+    setAppearance({color, showRoad: visible, originalColor, glowColor, depthColor}) {
+      marker.setColor(color, originalColor, glowColor, depthColor);
       showRoad = visible;
     },
     setIcon(picture) {

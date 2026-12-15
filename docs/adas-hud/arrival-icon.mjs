@@ -1,6 +1,6 @@
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
-import {arrivalColor, arrivalThickness, createArrivalScene} from './arrival-scene.bundle.mjs?v=8';
+import {arrivalColor, arrivalThickness, defaultDepthColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=9';
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=3';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
@@ -22,6 +22,8 @@ const road = get('arrival-road');
 const roadStatus = get('arrival-road-status');
 const colorInput = get('arrival-color');
 const colorHex = get('arrival-color-hex');
+const depthInput = get('arrival-depth-color');
+const depthActions = get('arrival-depth-actions');
 const glowInput = get('arrival-glow-color');
 const glowActions = get('arrival-glow-actions');
 const steadyGlow = get('arrival-steady-glow');
@@ -34,7 +36,7 @@ const svgColor = get('arrival-svg-color');
 const svgReset = get('arrival-svg-reset');
 const sideButtons = [...document.querySelectorAll('[data-arrival-side]')];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const defaults = {color: arrivalColor, glowColor: null, size: 100, rotationX: 0, rotationY: 0, rotation: 0,
+const defaults = {color: arrivalColor, depthColor: null, glowColor: null, size: 100, rotationX: 0, rotationY: 0, rotation: 0,
   thickness: arrivalThickness, side: 'right', showRoad: false, steadyGlow: false, flash: true, jump: true, originalColor: false};
 const view = {...carpetView};
 const appearance = {...defaults};
@@ -54,6 +56,7 @@ try {
 } catch {}
 const savedAppearance = saved?.appearance;
 if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.color)) appearance.color = savedAppearance.color;
+if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.depthColor)) appearance.depthColor = savedAppearance.depthColor;
 if (/^#[0-9a-f]{6}$/i.test(savedAppearance?.glowColor)) appearance.glowColor = savedAppearance.glowColor;
 if (savedAppearance?.side === 'left') appearance.side = 'left';
 for (const setting of ['showRoad', 'steadyGlow', 'flash', 'jump', 'originalColor']) {
@@ -161,6 +164,10 @@ const syncHex = bindHexColor(colorHex, value => {
   appearance.color = value;
   updateAppearance();
 });
+const syncDepthHex = bindHexColor(get('arrival-depth-color-hex'), value => {
+  appearance.depthColor = value;
+  updateAppearance();
+});
 const syncGlowHex = bindHexColor(get('arrival-glow-color-hex'), value => {
   appearance.glowColor = value;
   updateAppearance();
@@ -169,6 +176,10 @@ const syncGlowHex = bindHexColor(get('arrival-glow-color-hex'), value => {
 function syncAppearance() {
   colorInput.value = appearance.color;
   syncHex(appearance.color);
+  const depthColor = appearance.depthColor ?? defaultDepthColor(appearance.color);
+  depthInput.value = depthColor;
+  syncDepthHex(depthColor);
+  depthActions.hidden = appearance.depthColor === null;
   const glowColor = appearance.glowColor ?? appearance.color;
   glowInput.value = glowColor;
   syncGlowHex(glowColor);
@@ -223,6 +234,15 @@ const iconFields = [
 colorInput.addEventListener('input', () => {
   appearance.color = colorInput.value;
   updateAppearance();
+});
+depthInput.addEventListener('input', () => {
+  appearance.depthColor = depthInput.value;
+  updateAppearance();
+});
+get('arrival-depth-follow').addEventListener('click', () => {
+  appearance.depthColor = null;
+  updateAppearance();
+  depthInput.focus();
 });
 glowInput.addEventListener('input', () => {
   appearance.glowColor = glowInput.value;

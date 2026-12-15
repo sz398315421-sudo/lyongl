@@ -44,7 +44,7 @@
 
 .arrival-svg-controls { display: grid; gap: 8px; }
 #arrival-svg-pick { flex: 1; }
-#arrival-glow-actions { margin-top: 8px; }
+#arrival-depth-actions, #arrival-glow-actions { margin-top: 8px; }
 .arrival-svg-controls [hidden], .arrival-setting-status:empty { display: none; }
 .arrival-setting-status {
   margin: 0;

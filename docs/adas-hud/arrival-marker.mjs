@@ -6,6 +6,12 @@ import {svgSideWalls} from './arrival-svg-depth.mjs';
 
 export const arrivalColor = '#1ecfff';
 export const arrivalThickness = .16;
+const sideShade = .59;
+
+export function defaultDepthColor(color) {
+  return '#' + new Color(color).multiplyScalar(sideShade).getHexString();
+}
+
 const pinDepth = .11;
 const bevelThickness = .025;
 const radians = Math.PI / 180;
@@ -104,11 +110,13 @@ export function createArrivalMarker() {
   content.add(halo);
   const tint = new Color(arrivalColor);
   let custom;
+  let depthColor;
   let originalColor = false;
 
   function syncColor() {
     face.color.copy(tint);
-    bevel.color.copy(tint).multiplyScalar(.59);
+    if (depthColor) bevel.color.set(depthColor);
+    else bevel.color.copy(tint).multiplyScalar(sideShade);
     for (const {material} of caps) {
       if (originalColor) material.color.set(0xffffff);
       else material.color.copy(tint);
@@ -117,17 +125,19 @@ export function createArrivalMarker() {
       material.map = map;
     }
     const {material} = walls;
-    if (material.vertexColors !== originalColor) {
-      material.vertexColors = originalColor;
+    const useSvgColors = originalColor && !depthColor;
+    if (material.vertexColors !== useSvgColors) {
+      material.vertexColors = useSvgColors;
       material.needsUpdate = true;
     }
-    if (originalColor) material.color.setScalar(.59);
+    if (useSvgColors) material.color.setScalar(sideShade);
     else material.color.copy(bevel.color);
   }
 
   return {
     root,
-    setColor(color, preserveColor, glowColor) {
+    setColor(color, preserveColor, glowColor, sideColor) {
+      depthColor = sideColor;
       tint.set(color);
       halo.material.color.set(glowColor ?? color);
       originalColor = preserveColor;

@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1">
   <link rel="stylesheet" href="./hud.css?v=2ce91d0eb942">
   <link rel="stylesheet" href="./ar-arrow.css?v=5">
-  <link rel="stylesheet" href="./arrival-icon.css?v=7">
+  <link rel="stylesheet" href="./arrival-icon.css?v=18">
   <script>
     try {
       if (localStorage.getItem('hud:sr-theme') === 'light') document.documentElement.dataset.theme = 'light';
@@ -191,6 +191,18 @@
             </div>
             <div>
               <div class="arrival-field">
+                <label for="arrival-depth-color">厚度颜色</label>
+                <div class="hud-color-inputs">
+                  <input id="arrival-depth-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                  <input id="arrival-depth-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="厚度十六进制颜色">
+                </div>
+              </div>
+              <div class="scene-motion-buttons" id="arrival-depth-actions" hidden>
+                <button type="button" id="arrival-depth-follow">恢复自动配色</button>
+              </div>
+            </div>
+            <div>
+              <div class="arrival-field">
                 <label for="arrival-glow-color">外发光颜色</label>
                 <div class="hud-color-inputs">
                   <input id="arrival-glow-color" class="guidance-custom-color" type="color" value="#1ecfff">
@@ -253,6 +265,6 @@
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./arrival-icon.mjs?v=17"></script>
+  <script type="module" src="./arrival-icon.mjs?v=18"></script>
 </body>
 </html>
