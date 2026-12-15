@@ -215,7 +215,10 @@ roadGuidanceColor=world.roadGuidance.setColor(query.has('guideColor')?roadGuidan
 world.hudSaveScene=()=>updateURL(true);
 const resetHudButton=$('hud-reset-settings');
 resetHudButton.disabled=false;
-resetHudButton.addEventListener('click',()=>selectHudEntry(hudNavigationKey(),true));
+resetHudButton.addEventListener('click',()=>{
+ if(!window.confirm('确定恢复当前场景的默认设置吗？当前场景的自定义设置将被覆盖。'))return;
+ selectHudEntry(hudNavigationKey(),true);
+});
 world.hudRefreshStart=()=>{
  if(selected==='junction')preferences.get(selected).junctionPosition='approaching';
  render(false);rememberPreview();
