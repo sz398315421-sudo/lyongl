@@ -1,3 +1,4 @@
+import {withHudLayers} from './hud-layers.mjs';
 import {BoxGeometry, Mesh, MeshBasicMaterial} from 'three';
 import {World} from '../adas/world.js';
 
@@ -10,11 +11,18 @@ export function createArrivalRoad(canvas, renderer, mode) {
     renderer, width: canvas.width, height: canvas.height, aspectRatio: canvas.width / canvas.height
   });
   world.update({
-    id: '09', laneCount: 2, mode, vehicle: false, parkedCars: false, buildings: true, trees: true
+    id: '03', laneCount: 3, mode, vehicle: false, parkedCars: false, buildings: false, trees: false
   }, {deferRender: true});
   world.egoContact.visible = false;
   world.tailReflection.visible = false;
   world.roadGuidance.mesh.visible = false;
   renderer.shadowMap.needsUpdate = true;
-  return world.scene;
+  world.hudSettings = {ego: false};
+  return {
+    scene: world.scene,
+    origin: world.car.position.clone(),
+    draw(camera, marker, background) {
+      withHudLayers(world, () => renderer.render(world.scene, camera), background, marker);
+    }
+  };
 }

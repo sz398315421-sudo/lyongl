@@ -2,7 +2,7 @@ import {cameraLimits, readCarpetCamera, saveCarpetCamera, watchCarpetCamera} fro
 import {initHudSceneExport} from './hud-scene-export.mjs';
 import {exportSize} from '../adas/screen-format.js';
 import {arrivalDuration, arrivalStages, sampleArrival} from './arrival-motion.mjs?v=2';
-import {arrivalColor, arrivalThickness, defaultDepthColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=10';
+import {arrivalColor, arrivalThickness, defaultDepthColor, createArrivalScene} from './arrival-scene.bundle.mjs?v=11';
 import {loadArrivalSvg, maxSvgBytes} from './arrival-svg.mjs?v=3';
 import {carpetView} from './hud-camera-view.mjs';
 import {bindHexColor} from './hud-hex.mjs';
@@ -210,7 +210,7 @@ function syncAppearance() {
 async function updateRoad() {
   roadStatus.textContent = '';
   if (!appearance.showRoad || !renderer) return;
-  roadStatus.textContent = '正在加载 ADAS 道路…';
+  roadStatus.textContent = '正在加载 光毯道路…';
   try {
     await renderer.prepareRoad(document.documentElement.dataset.theme);
     roadStatus.textContent = '';
@@ -220,7 +220,7 @@ async function updateRoad() {
     console.error('Could not load the ADAS reference road', error);
     appearance.showRoad = false;
     updateAppearance();
-    roadStatus.textContent = 'ADAS 道路加载失败，可重新打开试一次。';
+    roadStatus.textContent = '光毯道路加载失败，可重新打开试一次。';
   }
 }
 
@@ -233,9 +233,24 @@ function updateAppearance() {
 function bindIconField(input, setting, number) {
   return bindHudRange(input, {
     saved: savedAppearance?.[setting], fallback: defaults[setting], signed: Boolean(number), number,
-    update: value => { appearance[setting] = value; },
+    update: value => {
+      appearance[setting] = value;
+      if (setting === 'size') {
+        for (const button of sizeButtons) button.setAttribute('aria-pressed', String(Number(button.dataset.arrivalSize) === value));
+      }
+    },
     change: () => { draw(); save(); }
   });
+}
+
+const sizeInput = get('arrival-size');
+const sizeButtons = [...document.querySelectorAll('[data-arrival-size]')];
+function setSize(value) {
+  sizeInput.value = value;
+  sizeInput.dispatchEvent(new Event('input', {bubbles: true}));
+}
+for (const button of sizeButtons) {
+  button.addEventListener('click', () => setSize(button.dataset.arrivalSize));
 }
 
 const iconFields = [
@@ -316,7 +331,9 @@ async function applySvg(read, persist) {
     const {name, source} = svg;
     const picture = await loadArrivalSvg(source);
     if (revision !== svgRevision) return;
+    const firstUpload = persist && !uploadedSvg && appearance.size === defaults.size;
     uploadedSvg = {name, source, picture};
+    if (firstUpload) setSize(50);
     syncSvg();
     draw();
     if (persist && !saveSvg()) {

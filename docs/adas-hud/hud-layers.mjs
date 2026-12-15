@@ -4,14 +4,14 @@ function isMarking(object) {
 }
 
 // Filter the final frame without changing the ADAS geometry, animation or reflections.
-export function withHudLayers(world, draw, background) {
+export function withHudLayers(world, draw, background, overlay) {
   if (!world.root) return draw();
   const transparent = world.hudTransparency?.value;
   const settings = world.hudSettings;
   const beamOnly = settings?.preset === 'carpet' && settings.beamOnly;
 
   const {scene, root} = world;
-  const sceneObjects = [world.car, root, world.roadGuidance.mesh, world.traffic?.group, world.hudPresetTraffic, world.hudJunctionStopLine];
+  const sceneObjects = [world.car, root, world.roadGuidance.mesh, world.traffic?.group, world.hudPresetTraffic, world.hudJunctionStopLine, overlay];
   const hidden = [];
   const hide = object => {
     if (!object.visible) return;

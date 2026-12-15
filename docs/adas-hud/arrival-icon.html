@@ -146,8 +146,14 @@
             </div>
             <label class="traffic-field" for="arrival-size">
               <span>图标大小</span><output for="arrival-size"></output>
-              <input type="range" id="arrival-size" min="25" max="200" step="5" value="100">
+              <input type="range" id="arrival-size" min="1" max="200" step="1" value="100">
             </label>
+            <div class="scene-motion-buttons arrival-sides" role="group" aria-label="图标大小预设">
+              <button type="button" data-arrival-size="10">10%</button>
+              <button type="button" data-arrival-size="25">25%</button>
+              <button type="button" data-arrival-size="50">50%</button>
+              <button type="button" data-arrival-size="100">100%</button>
+            </div>
             <div class="traffic-field arrival-rotation-field">
               <label for="arrival-rotation-x">X 轴旋转</label>
               <span class="hud-range-value">
@@ -254,7 +260,7 @@
           <fieldset class="ar-camera-controls hud-camera-controls" id="arrival-scene-controls" aria-label="道路参照" disabled>
             <div class="switches hud-switches arrival-road-setting">
               <label class="toggle">
-                <span class="setting-title">显示 ADAS 道路参照</span>
+                <span class="setting-title">显示光毯变道道路参照</span>
                 <input id="arrival-road" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
               </label>
             </div>
@@ -265,6 +271,6 @@
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./arrival-icon.mjs?v=20"></script>
+  <script type="module" src="./arrival-icon.mjs?v=21"></script>
 </body>
 </html>
