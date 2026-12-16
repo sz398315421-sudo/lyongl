@@ -20,6 +20,7 @@ import {savePreviewSnapshot,savePreviewSnapshotAsync,previewSnapshotKey,previewS
 import {vehicleFrame} from './framing.js';
 import {createVehicleCache} from './vehicle-cache.js';
 import {prepareVehicleChoice} from './prepare-vehicle-choice.js';
+import {mountInteractions} from './interaction/controller.js';
 import {createScenePlayback,initScenePlaybackControls} from './scene-playback.js';
 import {initRoadAssistControls,roadLaneState,guidanceScenes,normalizeGuidanceColor,defaultGuidanceColor,normalizeJunctionLane,junctionDirection} from './road-assist.js';
 import {initParkingHmi} from './parking-maneuver.js';
@@ -122,7 +123,7 @@ function previewResolution(){const mobile=matchMedia('(max-width:760px)').matche
 const vehiclePromise=vehicleCache.get(selectedVehicle).then(car=>{vehicleCache.activate(selectedVehicle);return {car};},error=>({error}));
 await new Promise(resolve=>setTimeout(resolve,0));
 performance.mark('studio-renderer-start');
-let world;
+let world,interaction;
 try{world=await World.create($('scene-canvas'),createVehicleProxy(),{width:previewResolution()[0],height:previewResolution()[1],aspectRatio:selectedFormat.width/selectedFormat.height,measure:query.has("perf")});}
 catch(error){error.code='renderer';throw error;}
 $('scene-canvas').addEventListener('webglcontextlost',()=>{
@@ -166,13 +167,13 @@ const trafficFlow=initTrafficFlow(world,{settings:initialTrafficSettings,onSetti
 },onAudit:snapshot=>{preview.dataset.traffic=JSON.stringify(snapshot);}});
 world.traffic=trafficFlow;
 roadAssistControls=initRoadAssistControls({guidance:roadGuidanceEnabled,color:roadGuidanceColor,onLaneChange:direction=>{
- if(!guidanceScenes.includes(selected)||selected==='junction'||!vehicleFullReady||vehicleChanging||world.suspended||exporting||preview.dataset.renderPending==='true')return;
+ if(world.interactionActive||!guidanceScenes.includes(selected)||selected==='junction'||!vehicleFullReady||vehicleChanging||world.suspended||exporting||preview.dataset.renderPending==='true')return;
  cruise.reset();
  world.finishLayoutTransition();world.finishCameraMotion();world.finishEnvironmentMotion();world.finishLayoutMotion();
  document.querySelectorAll('.frame-cover').forEach(element=>element.remove());activeCover=null;
  if(direction===0)scenePlayback.goStraight();else scenePlayback.changeLane(direction);
 },onRampExit:()=>{
- if(selected!=='ramp'||!vehicleFullReady||vehicleChanging||world.suspended||exporting||preview.dataset.renderPending==='true')return;
+ if(world.interactionActive||selected!=='ramp'||!vehicleFullReady||vehicleChanging||world.suspended||exporting||preview.dataset.renderPending==='true')return;
  cruise.reset();
  world.finishLayoutTransition();world.finishCameraMotion();world.finishEnvironmentMotion();world.finishLayoutMotion();
  document.querySelectorAll('.frame-cover').forEach(element=>element.remove());activeCover=null;
@@ -191,9 +192,9 @@ function syncScenePlayback(snapshot=scenePlayback.snapshot()){
  const ready=vehicleFullReady&&!vehicleChanging&&!world.suspended&&!exporting&&preview.dataset.renderPending!=='true'&&nearbyModelsReady();
  const parking=selected==='parking'||selected==='outdoor',junction=selected==='junction';
  const switching=!vehicleFullReady||vehicleChanging||preview.dataset.renderPending==='true'||!nearbyModelsReady();
- const allowCruise=ready&&!parking&&!junction&&studioLoop&&snapshot.status==='idle'&&!world.state?.roadworks&&!world.cameraMotion&&!world.layoutTransition&&!world.environmentMotion&&!$('export-dialog')?.open&&!$('vehicle-picker')?.open;
+ const allowCruise=!world.interactionActive&&ready&&!parking&&!junction&&studioLoop&&snapshot.status==='idle'&&!world.state?.roadworks&&!world.cameraMotion&&!world.layoutTransition&&!world.environmentMotion&&!$('export-dialog')?.open&&!$('vehicle-picker')?.open;
  cruise.sync(allowCruise);
- world.roadGuidance.enabled=roadGuidanceEnabled&&(snapshot.status!=='idle'||drivingAssist||junction);
+ world.roadGuidance.enabled=roadGuidanceEnabled&&(world.interactionActive||snapshot.status!=='idle'||drivingAssist||junction);
  workbench.syncTransport({ready,busy:switching,parking,junction,assisted:parking?snapshot.status==='playing':drivingAssist,looping:studioLoop});
  for(const button of document.querySelectorAll('button[data-screen-format]'))button.disabled=!ready;
  sceneMotionControls.sync(selected,ready,snapshot);roadAssistControls?.sync(selected,ready,snapshot,world);
@@ -201,10 +202,11 @@ function syncScenePlayback(snapshot=scenePlayback.snapshot()){
  signalSound.sync(snapshot,exporting);
  parkingHmi.sync(selected,snapshot);
  trafficFlow.externalAnimation=snapshot.status==='playing'||cruise.running;
- trafficFlow.setExporting(exporting||!!$('export-dialog')?.open);
+ trafficFlow.setExporting(!!world.interactionActive||exporting||!!$('export-dialog')?.open);
  trafficFlow.sync(selected,vehicleFullReady&&!vehicleChanging&&!world.suspended&&preview.dataset.renderPending!=='true'&&nearbyModelsReady(),{interactive:vehicleFullReady&&!vehicleChanging&&!world.suspended});
  const download=$('download');
- if(download.disabled===ready)download.disabled=!ready;
+ interaction?.sync(ready,exporting||!!$('export-dialog')?.open||!!$('vehicle-picker')?.open);
+ download.disabled=!ready||!!interaction?.loading;
 }
 const vehiclePreview=createVehiclePreview(()=>world);
 const vehicleSelector=initVehicleSelector({selected:selectedVehicle,settings:vehicleSettings,getPreview:settings=>vehiclePreview.render(settings),onClose:()=>vehiclePreview.dispose(),canCustomize:()=>supportsVehiclePaint(world.car),onSettingsChange:settings=>{
@@ -247,7 +249,7 @@ function currentFrame(){return $('scene-canvas');}
 let previewSaveTimer=0,previewSaveIdle=false,previewSaveRevision=0;
 function rememberPreview(immediate=false){
  const revision=++previewSaveRevision;if(previewSaveTimer){if(previewSaveIdle)cancelIdleCallback(previewSaveTimer);else clearTimeout(previewSaveTimer);previewSaveTimer=0;}
- if(!vehicleReady||world.suspended)return;
+ if(!vehicleReady||world.suspended||world.interactionActive)return;
  const save=()=>{previewSaveTimer=0;try{const offset={x:world.camera.view?.offsetX||0,y:world.camera.view?.offsetY||0};if(immediate)savePreviewSnapshot(currentFrame(),location.search,sessionStorage,offset,scrollY);else void savePreviewSnapshotAsync(currentFrame(),location.search,sessionStorage,offset,()=>revision===previewSaveRevision&&!world.suspended,scrollY);}catch{}};
  if(immediate){save();return;}previewSaveIdle=typeof requestIdleCallback==='function';previewSaveTimer=previewSaveIdle?requestIdleCallback(save,{timeout:1000}):setTimeout(save,200);
 }
@@ -272,7 +274,7 @@ for(const [key,title]of [['open','行驶场景'],['closed','泊车场景']]){
   button.type='button';button.className='scene';button.dataset.structure=scene.key;
   image.className='scene-thumbnail';image.alt='';image.width=240;image.height=135;image.decoding='async';
   label.className='scene-label';label.textContent=scene.name;button.append(image,label);
-  button.addEventListener('click',()=>{if(selected===scene.key)return;selected=scene.key;requestRender();});items.append(button);sceneButtons.set(scene.key,button);
+  button.addEventListener('click',()=>{closeSceneSheet();if(selected===scene.key)return;selected=scene.key;requestRender();});items.append(button);sceneButtons.set(scene.key,button);
  }
  section.append(heading,items);sceneGroups.set(key,section);$('scenes').append(section);
 }
@@ -358,6 +360,7 @@ document.querySelector('.wordmark').addEventListener('click',event=>{
  event.preventDefault();selected='road';window.scrollTo({top:0,behavior:'instant'});requestRender();
 });
 function requestRender(motion='scene'){
+ interaction?.stop(false);
  cruise.reset();
  scenePlayback.reset({render:false});
  ++renderRevision;
@@ -475,6 +478,7 @@ function render(animate=false,themeWipe=false,motion='scene',preservePlayback=fa
 
  const revealPlayback=()=>{if(revision!==renderRevision)return;revealFrame();syncScenePlayback();studioExport.refresh();};
  if(deferred){world.prepareScene().then(revealPlayback).catch(error=>{console.error(error);revealPlayback();});}else revealPlayback();
+ if(interaction?.active)interaction.draw();
 }
 function updateSegmentIndicators(){
  for(const group of document.querySelectorAll('.view-segments')){if(group.hidden||group.closest('[hidden]'))continue;const active=group.querySelector('[aria-pressed=true]');if(!active)continue;group.style.setProperty('--selection-x',active.offsetLeft+'px');group.style.setProperty('--selection-width',active.offsetWidth+'px');}
@@ -495,7 +499,7 @@ window.addEventListener('resize',()=>{
   if(world.suspended||exporting)return;
   const [w,h]=previewResolution();if(world.width===w&&world.height===h)return;
   world.finishLayoutTransition();world.finishCameraMotion();world.finishEnvironmentMotion();world.finishLayoutMotion();
-  world.setResolution(w,h);requestRender();
+  world.setResolution(w,h);if(interaction?.active)interaction.draw();else requestRender();
  },120);
 });
 new ResizeObserver(()=>{moveSelection();}).observe($('scenes'));
@@ -512,7 +516,7 @@ for(const button of document.querySelectorAll('[data-junction-lane]'))button.add
 });
 
 $('junction-play').addEventListener('click',()=>{
- if(junctionRequested||world.cameraMotion)return;
+ if(world.interactionActive||junctionRequested||world.cameraMotion)return;
  // Settle a type change before resetting the camera for an approach replay.
  world.finishLayoutTransition();
  const preference=preferences.get('junction');
@@ -553,7 +557,7 @@ function changeTheme(theme){
 $('theme-toggle').addEventListener('click',()=>changeTheme(requestedTheme==='dark'?'light':'dark'));
 const scenePage=document.querySelector('main'),creditsPage=$('credits-view');let sceneScroll=0;
 function showCredits(open,push=false){
- if(open)scenePlayback.pause();
+ if(open){interaction?.stop();scenePlayback.pause();}
  if(open){sceneScroll=scrollY;closeSceneSheet();}
  scenePage.hidden=open;creditsPage.hidden=!open;siteHeader.classList.toggle('credits-open',open);scenePicker.hidden=open;
  document.title=open?'鸣谢与授权 · 自动驾驶道路场景':'自动驾驶道路场景';
@@ -610,7 +614,7 @@ const studioExport=mountStudioExport(document.querySelector('.preview-settings')
   context.putImageData(image,0,0);
  }
 });
-$('export-dialog').addEventListener('close',()=>trafficFlow.setExporting(exporting));
+$('export-dialog').addEventListener('close',()=>trafficFlow.setExporting(exporting||!!world.interactionActive));
 for(const button of document.querySelectorAll('button[data-screen-format]'))button.addEventListener('click',()=>{
  if(button.disabled||exporting||button.dataset.screenFormat===selectedFormat.id)return;
  cruise.reset();
@@ -624,7 +628,7 @@ async function exportAnimation(){
  cruise.reset();
  if(!videoFormat())throw new Error('此浏览器暂不支持视频导出，请使用新版 Chrome、Edge 或 Safari。');
  const original=scenePlayback.snapshot(),wasActive=scenePlayback.active,originalPose=world.captureCamera(),originalRotation=world.car.quaternion.clone(),originalFraming=world.framing;
- const trafficState=trafficFlow.capture(),animateTraffic=trafficFlow.settings.enabled&&!trafficFlow.snapshot().paused;let trafficTime=0;
+ const trafficState=trafficFlow.capture(),animateTraffic=!interaction.active&&trafficFlow.settings.enabled&&!trafficFlow.snapshot().paused;let trafficTime=0;
  const preference=preferences.get(selected),originalPreference={...preference},controller=new AbortController();
  const cancel=()=>controller.abort(new DOMException('已取消动画导出。','AbortError'));
  const onHidden=()=>{if(document.hidden)controller.abort(new DOMException('导出已中断，请保持页面在前台后重试。','AbortError'));};
@@ -635,7 +639,9 @@ async function exportAnimation(){
  try{
   world.setResolution(exportSize.width,exportSize.height);
   let durationMs,sample;
-  if(selected==='junction'){
+  if(interaction.active){
+   durationMs=interaction.duration*1000;sample=elapsed=>interaction.draw(elapsed/1000,false);
+  }else if(selected==='junction'){
    // Reuse the exact approach/lift choreography shown by the junction Play button.
    Object.assign(preference,{junctionPosition:'approaching',cameraView:'low'});world.update(state());const from=world.captureCamera();
    Object.assign(preference,{junctionPosition:'near',cameraView:'high'});world.update(state());world.startCameraMotion(from);
@@ -661,16 +667,16 @@ async function exportAnimation(){
   downloadFile(result.blob,name+'-demo.'+result.extension);exportControls.announce('演示动画已下载。');
  }finally{
   document.removeEventListener('visibilitychange',onHidden);
-  if(selected==='junction'){world.stopCameraMotion();Object.assign(preference,originalPreference);world.update(state());}
+  if(!interaction.active&&selected==='junction'){world.stopCameraMotion();Object.assign(preference,originalPreference);world.update(state());}
   world.setResolution(...previewResolution());
   if(wasActive)scenePlayback.seek(original.elapsedMs,{status:original.status});else scenePlayback.reset({render:false});
   world.applyCamera(originalPose);world.car.quaternion.copy(originalRotation);world.framing=originalFraming;
   trafficFlow.restore(trafficState);
-  if(!world.suspended)world.renderFrame();syncScenePlayback();syncSelectedControls();exportControls.hideVideoProgress();
+  if(!world.suspended){if(interaction.active)interaction.draw();else world.renderFrame();}syncScenePlayback();syncSelectedControls();exportControls.hideVideoProgress();
  }
 }
 async function exportAssets(format='image',scale=1){
- if(exporting||!vehicleFullReady||vehicleChanging||world.initializingScene||world.suspended||preview.dataset.renderPending==='true'||!nearbyModelsReady())return;
+ if(exporting||interaction.loading||!vehicleFullReady||vehicleChanging||world.initializingScene||world.suspended||preview.dataset.renderPending==='true'||!nearbyModelsReady())return;
  scenePlayback.pause();exporting=true;syncScenePlayback();exportControls.setBusy(true);exportControls.announce('正在准备导出…');
  const previousSize=[world.width,world.height],baseSize={...exportSize};let captured;
  Object.assign(exportSize,exportDimensions(baseSize,scale===2&&format!=='video'));
@@ -679,20 +685,21 @@ async function exportAssets(format='image',scale=1){
   if(format==='video'){await exportAnimation();return;}
   const name=frameName(),exportScene=selected,exportTheme=mode;
   try{
-   world.setResolution(exportSize.width,exportSize.height);world.update(state());
+   world.setResolution(exportSize.width,exportSize.height);if(interaction.active)interaction.draw();else world.update(state());
    const metadata=cameraMetadata(world,{sceneName:exportScene,sourceUrl:location.href});metadata.scene.vehicleModel=selectedVehicle;metadata.scene.vehicleSettings={...vehicleSettings};metadata.scene.vehicleAttribution={...vehicleSpec(selectedVehicle)};metadata.scene.parkedVehicles=world.state.parkedCars?world.parkedVehicles:[];metadata.scene.parkedVehicleAttributions=[...new Set(metadata.scene.parkedVehicles.map(car=>car.modelId))].map(id=>({...nearbyVehicleSpec(id)}));metadata.image.file=format==='kit'?'scene.png':name+'.png';metadata.depth.file=format==='kit'?'depth.png':name+'-depth.png';
-   if(scenePlayback.active)metadata.scene.animation=scenePlayback.snapshot();
+   if(interaction.active)metadata.scene.animation=interaction.snapshot();
+   else if(scenePlayback.active)metadata.scene.animation=scenePlayback.snapshot();
    metadata.scene.weather=selected==='parking'?'clear':weather;
-   metadata.scene.traffic=trafficFlow.snapshot();
-   metadata.scene.trafficVehicleAttributions=needsTrafficModels()?metadata.scene.traffic.fleet.models.map(model=>({...nearbyVehicleSpec(model.id)})):[];
+   metadata.scene.traffic=interaction.active?metadata.scene.animation.frame:trafficFlow.snapshot();
+   metadata.scene.trafficVehicleAttributions=interaction.active||needsTrafficModels()?metadata.scene.traffic.fleet.models.map(model=>({...nearbyVehicleSpec(model.id)})):[];
    if(guidanceScenes.includes(selected))metadata.scene.roadAssist={guidance:roadGuidanceEnabled,color:roadGuidanceColor,lane:roadLaneState(world).index+1,lanesPerDirection:roadLaneState(world).count,laneChange:scenePlayback.snapshot().laneChange};
    const canvas=document.createElement('canvas');canvas.width=exportSize.width;canvas.height=exportSize.height;
    if(format==='image'||format==='kit'){
     const context=canvas.getContext('2d');context.drawImage(currentFrame(),0,0);
-    sceneWeather.draw(context,canvas.width,canvas.height,performance.now());
+    sceneWeather.draw(context,canvas.width,canvas.height,interaction.active?interaction.weatherMs:performance.now());
    }
    captured={name,exportScene,exportTheme,canvas,metadata,guide:format==='kit'?perspectiveSvg(world):null,pixels:format==='depth'||format==='kit'?renderDepth(world):null};
-  }finally{world.setResolution(...previousSize);render(false,false,'scene',true);}
+  }finally{world.setResolution(...previousSize);if(interaction.active)interaction.draw();else render(false,false,'scene',true);}
   const cameraJson=JSON.stringify(captured.metadata,null,2)+'\n';let blob,filename;
   if(format==='camera'){blob=new Blob([cameraJson],{type:'application/json'});filename=captured.name+'-camera.json';}
   else if(format==='depth'){blob=await depthPng(captured.pixels,exportSize.width,exportSize.height);filename=captured.name+'-depth.png';}
@@ -707,6 +714,32 @@ async function exportAssets(format='image',scale=1){
  finally{Object.assign(exportSize,baseSize);exporting=false;exportControls.setBusy(false);$('download').disabled=!vehicleFullReady||vehicleChanging||world.suspended||preview.dataset.renderPending==='true';syncScenePlayback();studioExport.refresh();}
 }
 
+interaction=mountInteractions({
+ world,current:()=>({scene:selected,state:state()}),sync:()=>syncScenePlayback(),refresh:()=>studioExport.refresh(),
+ traffic:()=>trafficFlow.snapshot(),settings:()=>trafficFlow.settings,weather:ms=>sceneWeather.setInteractionTime(ms),
+ async prepare(scene,event,valid,replay){
+  if(replay){
+   const pref=preferences.get(scene);
+   if(scene==='road')pref.laneCount=replay.lanes;
+   if(scene==='junction')pref.id=replay.tee?'08':'05';
+   if(['parking','outdoor'].includes(scene))pref.parkedCars=replay.parkedCars;
+  }
+  if(['parking','outdoor'].includes(scene)&&preferences.get(scene).parkedCars){
+   await prepareParkingModels(selectedVehicle);
+   if(!valid())return;
+   refreshParkedVehicleModels(world);
+  }
+  if(!valid())return;
+  cancelAnimationFrame(pendingRender);
+  cruise.reset();scenePlayback.reset({render:false});
+  world.finishLayoutTransition();world.finishCameraMotion();world.finishEnvironmentMotion();world.finishLayoutMotion();
+  const preference=preferences.get(scene);
+  if(scene==='ramp')preference.id=event==='exit'?'06':'07';
+  if(scene==='road'){if(preference.laneCount===2)preference.laneCount=6;preference.roadworks=false;}
+  if(scene==='junction')preference.junctionLanes[preference.id]='left';
+  selected=scene;render();syncSelectedControls();closeSceneSheet();
+ }
+});
 try{render();}catch(e){$('status').textContent='此预览需要 WebGL 支持，请使用新版浏览器打开。';throw e;}
 
 initContinuousCorners({forceFallback:query.has('corner-fallback')});

@@ -60,6 +60,7 @@ export function initTrafficFlow(world,{settings,onSettingsChange=()=>{},onAudit=
  function controlsSync(){controls.sync({supported:supported(),ready,interactive,paused,count:visibleCars().length,
   lanes:context?.directions?.filter(direction=>direction===-1).length??context?.centers.length??0,signal:context?.signal});}
  function syncWorld(){
+  if(world.interactionActive){fleet.group.visible=false;return;}
   const wasHidingOncoming=context?.hideOncoming===true;
   context=world.state?trafficContext(world):null;
   const next=context?JSON.stringify([world.state.id,context.centers,context.signal,world.state.roadworks,context.y]):null;

@@ -5,6 +5,7 @@ import {createTrafficContactShadows} from './contact-shadows.js';
 // Each instance reuses the traffic template's geometry and material.
 export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
  const group=new THREE.Group();group.name='Dynamic traffic';group.visible=false;scene.add(group);
+ const tint=new THREE.Color(),white=new THREE.Color(),amber=new THREE.Color(1.95,.84,.085),red=new THREE.Color(2,.085,.035);
  const pose=new THREE.Object3D(),matrix=new THREE.Matrix4(),contactPose=new THREE.Object3D();
  const contact=createTrafficContactShadows(maxTrafficVehicles);
  group.add(contact);
@@ -59,6 +60,7 @@ export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
    const batch=buckets[index];
    contactPose.scale.set(template.width*1.2,1,template.length*1.08);
    for(const car of batch){
+    contactPose.scale.set(template.width*1.2,1,template.length*1.08).multiplyScalar(car.growth??1);
     contactPose.position.set(car.x,.014,car.z);
     contactPose.rotation.y=car.yaw;
     contactPose.updateMatrix();
@@ -67,9 +69,15 @@ export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
    for(const {mesh,local,morph}of template.parts){
     mesh.count=batch.length;
     batch.forEach((car,i)=>{
-     pose.position.set(car.x,0,car.z);pose.rotation.set(0,car.yaw,0);pose.updateMatrix();
+     pose.scale.setScalar(car.growth??1);pose.position.set(car.x,0,car.z);pose.rotation.set(0,car.yaw,0);pose.updateMatrix();
+     if(car.trafficFeedback||mesh.instanceColor){
+      const {yellow:y=0,red:r=0}=car.trafficFeedback||{};
+      tint.copy(white).lerp(amber,y).lerp(red,r);
+      mesh.setColorAt(i,tint);
+     }
      matrix.multiplyMatrices(pose.matrix,local);mesh.setMatrixAt(i,matrix);if(morph)mesh.setMorphAt(i,morph);
     });
+    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     mesh.instanceMatrix.needsUpdate=true;if(mesh.morphTexture)mesh.morphTexture.needsUpdate=true;
    }
   });

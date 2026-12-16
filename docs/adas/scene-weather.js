@@ -24,6 +24,7 @@ export function initSceneWeather(preview,onChange){
  const particles=Array.from({length:168},(_,i)=>({
   x:(i*.61803398875)%1,y:(i*.41421356237)%1,weight:.28+((i*.72654)%1)*.72
  }));
+ let interactionTime=null;
  let active='clear',dark=false,frame=0,last=0;
  function draw(target,w,h,ms){
   if(active==='clear')return;
@@ -62,7 +63,7 @@ export function initSceneWeather(preview,onChange){
   const height=Math.max(1,Math.round(width*preview.clientHeight/Math.max(1,preview.clientWidth)));
   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
   context.clearRect(0,0,width,height);
-  draw(context,width,height,ms);
+  draw(context,width,height,interactionTime??ms);
  }
  function tick(now){
   frame=0;
@@ -74,13 +75,14 @@ export function initSceneWeather(preview,onChange){
   cancelAnimationFrame(frame);frame=0;
   if(active==='clear'||!context)return;
   paint(reduced.matches?0:performance.now());
-  if(!document.hidden&&!reduced.matches)frame=requestAnimationFrame(tick);
+  if(interactionTime===null&&!document.hidden&&!reduced.matches)frame=requestAnimationFrame(tick);
  }
  document.addEventListener('visibilitychange',schedule);
  reduced.addEventListener('change',schedule);
  new ResizeObserver(()=>{if(active!=='clear'&&context)paint(reduced.matches?0:performance.now());}).observe(preview);
  return {
   block,draw,
+  setInteractionTime(ms){interactionTime=ms;schedule()},
   sync(value,{outdoor,mode,ready}){
    block.hidden=!outdoor;
    for(const button of options.children){

@@ -75,6 +75,7 @@ function sampleJunctionGuidance(id,lane,x,z,ahead){
 }
 
 export function sampleDrivingGuidance(world,ahead){
+ if(world.interactionPath)return world.interactionPath(ahead);
  const {car,state,roadGuidePath:plan}=world;
  if(plan&&guidanceSceneIds.includes(state?.id)){
   const distance=(plan.travelled||0)+ahead;
@@ -100,7 +101,7 @@ export function createRoadGuidance(){
  },update(world){
   const {car,state}=world,driving=guidanceSceneIds.includes(state?.id);
   mesh.visible=api.enabled&&driving&&!!state.vehicle;if(!mesh.visible)return;
-  const near=(car.userData.vehicleSpec.length||4.85)*.40;let far=34;
+  const near=(car.userData.vehicleSpec.length||4.85)*.40;let far=world.interactionRange??34;
   const zone=world.roadworkZone;
   if(state.roadworks&&zone&&car.position.x+1.05>=zone.left&&car.position.x-1.05<=zone.right&&car.position.z>zone.front)far=Math.min(far,car.position.z-zone.front-3.5);
   if(far<=near+.3){mesh.visible=false;return;}
