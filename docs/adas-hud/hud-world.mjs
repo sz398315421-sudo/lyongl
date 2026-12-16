@@ -45,7 +45,6 @@ export const World = {
         return;
       }
       if (key === 'ego') world.renderer.shadowMap.needsUpdate = true;
-      if (key === 'colors' || key === 'ego' && controls.settings.ego) controls.showSceneLayers();
       if (key === 'follow' || key === 'presetCamera') camera.reset();
       world.renderFrame();
     }, () => world.hudSaveScene?.());
@@ -170,9 +169,6 @@ export const World = {
       finally { world.car.visible = visible; }
     };
 
-    document.querySelector('.preview-settings').addEventListener('change', event => {
-      if (event.target.matches('#traffic-enabled:checked')) controls.showSceneLayers();
-    }, {capture: true});
     document.querySelector('.preview-settings').addEventListener('click', event => {
       const button = event.target.closest('[data-road="cameraView"], [data-ramp-view], [data-junction-view], [data-view]');
       if (button && !button.disabled && controls.settings.customCamera) {

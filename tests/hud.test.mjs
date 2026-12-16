@@ -1,3 +1,4 @@
+import {withHudLayers} from '../docs/adas-hud/hud-layers.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -457,5 +458,25 @@ test('linked arrival brakes only after the carpet lane change is complete', () =
     const motion = planJunctionMotion(distance, cruise, 0, cruise ** 2 / (2 * brakeDistance));
     assert.ok(motion.brakeAt > carpetTurnStart + carpetTurnDuration);
     assert.equal(sampleJunctionMotion(motion, 10), distance);
+  }
+});
+
+test('hiding the scene keeps independent carpet and arrival visibility, including current-frame export', () => {
+  const root = {visible:true, children:[]}, car = {visible:true}, traffic = {visible:true};
+  const beam = {name:'beam', visible:true}, icon = {name:'icon', visible:true};
+  const scene = {children:[root, car, traffic, beam, icon]};
+  const world = {scene, root, car, traffic:{group:traffic}, hudSettings:{preset:'carpet', hideScene:true},
+    roadGuidance:{mesh:beam}, hudArrival:{root:icon}};
+  const visible = () => scene.children.filter(object => object.visible);
+  for (const layer of [null, 'scene', 'beam', 'icon', 'both']) {
+    world.hudExportLayer = layer;
+    for (const showBeam of [false,true]) for (const showIcon of [false,true]) {
+      beam.visible = showBeam;
+      icon.visible = showIcon;
+      const before = visible();
+      const expected = [showBeam && layer !== 'icon' && beam, showIcon && layer !== 'beam' && icon].filter(Boolean);
+      assert.deepEqual(withHudLayers(world, visible), expected);
+      assert.deepEqual(visible(), before);
+    }
   }
 });

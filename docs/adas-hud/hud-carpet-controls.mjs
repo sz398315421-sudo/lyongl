@@ -43,15 +43,6 @@ export function initCarpetControls(world) {
   const arrive = get('carpet-arrive');
   const icon = get('carpet-icon');
   const directions = [...document.querySelectorAll('[data-carpet-direction]')];
-  const beamOnly = get('hud-beam-only');
-  beamOnly.addEventListener('change', () => {
-    const guidance = get('road-guidance');
-    if (beamOnly.checked && !guidance.checked) guidance.click();
-    icon.disabled = beamOnly.checked;
-  });
-  document.addEventListener('change', event => {
-    if (event.target.id === 'road-guidance' && !event.target.checked && beamOnly.checked) beamOnly.click();
-  });
   change.onchange = () => {
     settings.route.change = change.checked;
     restart();
@@ -62,7 +53,6 @@ export function initCarpetControls(world) {
   };
   icon.onchange = () => {
     settings.route.icon = icon.checked;
-    if (icon.checked) settings.beamOnly = get('hud-beam-only').checked = false;
     draw();
     world.hudSaveScene?.();
   };
@@ -97,7 +87,6 @@ export function initCarpetControls(world) {
       button.setAttribute('aria-pressed', String(button.dataset.carpetDirection === plan.direction));
     }
     for (const input of [time, change, arrive, icon, stop]) input.disabled = !ready;
-    icon.disabled = !ready || settings.beamOnly;
     time.max = state.durationMs / 1000;
     time.value = state.elapsedMs / 1000;
     time.style.setProperty('--range-fill', (state.progress * 100) + '%');

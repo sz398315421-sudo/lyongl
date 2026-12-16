@@ -8,7 +8,7 @@ export function withHudLayers(world, draw, background, overlay) {
   if (!world.root) return draw();
   const transparent = world.hudTransparency?.value;
   const settings = world.hudSettings;
-  const beamOnly = settings?.preset === 'carpet' && settings.beamOnly;
+  const hideScene = settings?.preset === 'carpet' && settings.hideScene;
 
   const {scene, root} = world;
   const sceneObjects = [world.car, root, world.roadGuidance.mesh, world.traffic?.group, world.hudPresetTraffic, world.hudJunctionStopLine, world.hudArrival?.root, overlay];
@@ -29,17 +29,11 @@ export function withHudLayers(world, draw, background, overlay) {
 
   try {
     const layer = world.hudExportLayer;
-    if (layer && layer !== 'scene') {
+    if (hideScene || (layer && layer !== 'scene')) {
       for (const object of scene.children) {
         if (object === world.roadGuidance.mesh && layer !== 'icon') continue;
-        if (object === world.hudArrival.root && layer !== 'beam') continue;
+        if (object === world.hudArrival?.root && layer !== 'beam') continue;
         hide(object);
-      }
-      return draw();
-    }
-    if (beamOnly) {
-      for (const object of scene.children) {
-        if (object !== world.roadGuidance.mesh) hide(object);
       }
       return draw();
     }

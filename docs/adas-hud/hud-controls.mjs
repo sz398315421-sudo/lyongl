@@ -95,7 +95,7 @@ function normalizeSettings(saved, linkedView = false) {
     arrive: saved?.route?.arrive === true, icon: saved?.route?.icon === true,
     stop: Number.isFinite(saved?.route?.stop) ? Math.max(3, Math.min(30, saved.route.stop)) : 10.5
   };
-  return {route, ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, sameDirectionOnly: saved?.sameDirectionOnly === true, colors, laneOpacity, marking, view, guide, starts, junction, departureWarning};
+  return {route, ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, hideScene: (saved?.hideScene ?? saved?.beamOnly) === true, sameDirectionOnly: saved?.sameDirectionOnly === true, colors, laneOpacity, marking, view, guide, starts, junction, departureWarning};
 }
 
 function slider([key, name, min, max, fallback, unit, step = 1, labelText = name], values, prefix, change) {
@@ -200,7 +200,7 @@ export function createHudControls(onChange, onSave) {
     extended.closest('label').hidden = settings.preset !== 'carpet';
     byId('hud-guide-edges').hidden = settings.preset !== 'carpet';
     byId('hud-ego').checked = settings.ego;
-    byId('hud-beam-only').closest('label').hidden = settings.preset !== 'carpet';
+    byId('hud-hide-scene').closest('label').hidden = settings.preset !== 'carpet';
     byId('hud-marking-highlight-row').hidden = settings.preset !== 'blueRoad';
   }
   function syncLaneDemo({scene, presetDirection, presetRightTurn, status, laneChange}, roadworks, ready) {
@@ -217,7 +217,7 @@ export function createHudControls(onChange, onSave) {
     }
   }
 
-  const controls = [['hud-ego', 'ego'], ['hud-follow', 'follow'], ['hud-camera', 'customCamera'], ['hud-beam-only', 'beamOnly'],
+  const controls = [['hud-ego', 'ego'], ['hud-follow', 'follow'], ['hud-camera', 'customCamera'], ['hud-hide-scene', 'hideScene'],
     [sameDirection.id, 'sameDirectionOnly']];
   const junctionControls = [['hud-junction-three-lanes', 'threeLanes'], ['hud-junction-truck', 'truck']];
   for (const [id, key] of controls) {
@@ -487,7 +487,7 @@ export function createHudControls(onChange, onSave) {
     const next = normalizeSettings(saved);
     if (preset === 'carpet') Object.assign(next, readCarpetCamera());
     for (const key of ['view', 'guide', 'marking', 'departureWarning']) Object.assign(settings[key], next[key]);
-    for (const key of ['route', 'ego', 'follow', 'customCamera', 'beamOnly', 'sameDirectionOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
+    for (const key of ['route', 'ego', 'follow', 'customCamera', 'hideScene', 'sameDirectionOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
     settings.preset = preset;
     if (!saved?.guide) Object.assign(settings.guide, guide);
     for (const [id, key] of controls) byId(id).checked = settings[key];
@@ -512,10 +512,6 @@ export function createHudControls(onChange, onSave) {
     if (defaultCenterColor === color) return;
     defaultCenterColor = color;
     syncCenterColor();
-  },
-  showSceneLayers() {
-    if (!settings.beamOnly || settings.preset !== 'carpet') return;
-    byId('hud-beam-only').checked = settings.beamOnly = false;
   },
   usePresetCamera(view) {
     Object.assign(settings.view, view);
