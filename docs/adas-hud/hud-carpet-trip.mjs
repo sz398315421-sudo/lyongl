@@ -1,3 +1,4 @@
+import {carpetApproach, carpetTurnStart, carpetTurnDuration} from './hud-carpet-lane.mjs';
 import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from './hud-junction-motion.mjs';
 import {laneWidth, roadLaneState} from '../adas/road-assist.js';
 import {crossroadsRightTurn, roadEdgeInset} from './hud-right-turn-geometry.mjs';
@@ -26,19 +27,21 @@ export function createCarpetTrip(world, base) {
   const route = carpetRoute(world, base.carPosition);
   const {direction, from, target, distance, rightTurn, cornerEnd} = route;
   // Cruise through the lane change or turn, then brake on the final straight.
-  const brakeDistance = Math.min(distance / 6, (distance - cornerEnd) * .75);
-  const cruise = Math.min(14, (distance + brakeDistance) / 7);
+  const straightBrake = Math.min(distance / 6, (distance - cornerEnd) * .75);
+  const {cruise, brakeDistance} = direction ? carpetApproach(distance) :
+    {cruise: Math.min(14, (distance + straightBrake) / 7), brakeDistance: straightBrake};
   const launch = rightTurn && world.hudSettings.junction.carpetFromRest;
   const arrival = planJunctionMotion(distance, cruise, launch ? junctionStartAcceleration : 0,
     cruise ** 2 / (2 * brakeDistance));
   const trip = {hudRightPass: true, arrival, distance, rightTurn,
     durationMs: Math.ceil((arrival.seconds + 2) * 1000)};
   if (!rightTurn) {
-    const lead = distance * .24;
-    trip.turnStart = lead / arrival.speed;
+    trip.carpetLane = Boolean(direction);
+    trip.turnStart = direction ? carpetTurnStart : 0;
+    const lead = arrival.speed * trip.turnStart;
     trip.laneChange = {
       startX: base.carPosition.x, startZ: base.carPosition.z - lead, targetX: (target - 1) * laneWidth,
-      distance: distance * .50, fromLane: from + 1, toLane: target + 1, direction: direction ?? 'straight'
+      distance: direction ? arrival.speed * carpetTurnDuration : distance, fromLane: from + 1, toLane: target + 1, direction: direction ?? 'straight'
     };
   }
   return trip;

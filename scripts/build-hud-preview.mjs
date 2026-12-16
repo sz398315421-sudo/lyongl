@@ -540,7 +540,7 @@ export function sampleDrivingGuidance(world,ahead){`);
    else if(key==='road'&&wantsRightTurn())trip=createPresetRightTurn(world,base);
    else {
     const direction=presetDirection();
-    if(direction)trip=createPresetLaneChange(base,roadLaneState(world),direction);
+    if(direction)trip=createPresetLaneChange(base,roadLaneState(world),direction,world.hudSettings.preset==='carpet');
    }
    //`);
         contents = replace(contents, 'if(trip.parking)apply();notify();frame=', 'if(trip.parking||trip.hudRightPass||trip.signalWait||trip.junctionLaunch)apply();notify();frame=');

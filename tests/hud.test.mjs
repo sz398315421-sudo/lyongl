@@ -11,6 +11,7 @@ import {arrivalDuration, arrivalStages, sampleArrival} from '../docs/adas-hud/ar
 import {svgSideWalls} from '../docs/adas-hud/arrival-svg-depth.mjs';
 import {collectHudProject, hudProjectPage, parseHudProject, restoreHudProject} from '../docs/adas-hud/hud-project.mjs';
 import {planSignalJunction, sampleSignalCycle, sampleSignalJunction, signalGuideRange} from '../docs/adas-hud/hud-signal-junction.mjs';
+import {carpetApproach, carpetLaneGuide, carpetTurnStart, carpetTurnDuration} from '../docs/adas-hud/hud-carpet-lane.mjs';
 import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from '../docs/adas-hud/hud-junction-motion.mjs';
 import {crossroadsRightTurn, junctionPaintWidth, roadEdgeInset, rightTurnGuideWidth, sampleRightTurnArc} from '../docs/adas-hud/hud-right-turn-geometry.mjs';
 import {createTrafficSimulation, trafficVehicleLength} from '../docs/adas/traffic-simulation.js';
@@ -435,4 +436,26 @@ test('arrival animation follows the selected trip stop time, including long appr
     assert.equal(sampleArrival(stop + 500, false, {}, stop).confirmation, 1);
   }
   assert.ok(sampleArrival(9200, false, {}, Infinity).pulse > 0);
+});
+
+test('carpet sweeps ahead, holds for 1.5 seconds and then follows the lane change', () => {
+  assert.equal(carpetLaneGuide(0, -20, 0).preview, 0);
+  assert.equal(carpetLaneGuide(1, -15, -5).preview, .5);
+  for (const seconds of [1.6, 2.5, carpetTurnStart]) {
+    const guide = carpetLaneGuide(seconds, (seconds - carpetTurnStart) * 7.5, -seconds * 7.5);
+    assert.equal(guide.preview, 1);
+    assert.equal(guide.travelled, 0);
+    assert.equal(guide.startZ, -seconds * 7.5);
+  }
+  assert.equal(carpetLaneGuide(4.1, 7.5, -30.75).startZ, -23.25);
+  assert.equal(carpetTurnStart - 1.6, 1.5);
+});
+
+test('linked arrival brakes only after the carpet lane change is complete', () => {
+  for (const distance of [22, 25, 117]) {
+    const {cruise, brakeDistance} = carpetApproach(distance);
+    const motion = planJunctionMotion(distance, cruise, 0, cruise ** 2 / (2 * brakeDistance));
+    assert.ok(motion.brakeAt > carpetTurnStart + carpetTurnDuration);
+    assert.equal(sampleJunctionMotion(motion, 10), distance);
+  }
 });
