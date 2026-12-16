@@ -1,3 +1,4 @@
+import {initCarpetControls} from './hud-carpet-controls.mjs';
 import {Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry} from 'three';
 import {World as AdasWorld} from '../adas/world.js';
 import {withHudLayers} from './hud-layers.mjs';
@@ -49,6 +50,7 @@ export const World = {
       world.renderFrame();
     }, () => world.hudSaveScene?.());
     world.hudSettings = controls.settings;
+    world.hudArrival = initCarpetControls(world);
     world.hudRoadTraffic = centers =>
       hudRoadTrafficContext(centers, world.car.position.z, controls.settings.sameDirectionOnly);
     world.hudRestoreModule = (key, saved) => {
@@ -82,15 +84,20 @@ export const World = {
       camera.reset();
       return preset.color;
     };
-    world.hudSyncLaneDemo = (scene, snapshot, ready) =>
+    world.hudSyncLaneDemo = (scene, snapshot, ready) => {
       controls.syncLaneDemo({...snapshot, scene}, world.state?.roadworks, ready);
+      world.hudArrival.sync(scene, snapshot, ready);
+    };
     const camera = createHudCamera(world, controls.settings);
     world.hudCamera = camera;
     const drawLanes = createLaneColors(world);
     const blueMarkings = createBlueRoadMarkings(world);
     const drawJunction = createHudPresetJunction(world);
     const renderFrame = world.renderFrame.bind(world);
-    world.renderFrame = (...frame) => drawJunction(() => renderFrame(...frame));
+    world.renderFrame = (...frame) => {
+      world.hudArrival.update();
+      return drawJunction(() => renderFrame(...frame));
+    };
     const render = world.composer.render.bind(world.composer);
     let junctionLock;
     const traffic = new Group();

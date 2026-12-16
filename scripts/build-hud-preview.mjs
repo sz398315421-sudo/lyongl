@@ -48,7 +48,7 @@ let saved;try`);
 html = replace(html, '["2","4","6"].includes(q.get("lanes"))', '["2","3","4","6"].includes(q.get("lanes"))');
 html = replace(html, 'known=["01","02","03","05","06","07","08","09","10","12","13","14","16","17","18","19"],scene=aliases[raw]||(known.includes(raw)?raw:"02")', 'known=["01","02","03","05","09","12"],mapped=aliases[raw]||raw,scene=known.includes(mapped)?mapped:"02"');
 html = replace(html, 'scene==="09"?"2":"6"', 'scene==="09"?"2":"3"');
-html = replace(html, "road:'普通道路',elevated:'高架道路',junction:'交叉路口'", "road:'车道变道',elevated:'光毯变道',junction:q.get('carpet')==='1'?'十字路口右转':q.get('signal')==='1'?'路口等红绿灯':'十字路口'");
+html = replace(html, "road:'普通道路',elevated:'高架道路',junction:'交叉路口'", "road:'车道变道',elevated:'直行与变道',junction:q.get('carpet')==='1'?'十字路口右转':q.get('signal')==='1'?'路口等红绿灯':'十字路口'");
 html = replace(html, 'view=junction?(q.get("position")==="approaching"?"low":q.get("position")==="near"?"high":q.get("view")==="low"?"low":"high"):', 'view=junction?"low":');
 html = replace(html, "layouts=junction?[['05','十字路口'],['08','丁字路口']]:ramp?", "layouts=ramp?");
 html = replace(html, "show('junction-position-control',junction);show('junction-lane-control',junction);", "show('junction-position-control',false);show('junction-lane-control',false);");
@@ -58,10 +58,10 @@ html = replace(html, '${posterScene}-${lanes}-${view}', '${junction||road?"02":p
 html = replace(html, 'if(snapshotSearch(cached?.search)===snapshotSearch(location.search)', 'if(!junction&&snapshotSearch(cached?.search)===snapshotSearch(location.search)');
 html = replace(html, '<button type="button" data-road="laneCount" data-value="4"', '<button type="button" data-road="laneCount" data-value="3" aria-label="3 车道" aria-pressed="false">3</button><button type="button" data-road="laneCount" data-value="4"');
 html = replace(html, /车道数/g, '单向车道数');
-html = replace(html, '</head>', '<link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=6">'+standardStyles.replace('href="', 'href="../adas/')+'</head>');
+html = replace(html, '</head>', '<link rel="stylesheet" href="./arrival-icon.css?v=18"><link rel="stylesheet" href="./hud.css"><link rel="stylesheet" href="./hud-workbench.css?v=6">'+standardStyles.replace('href="', 'href="../adas/')+'</head>');
 const laneNavigation = '<section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section>';
 const arrowNavigation = '<section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section>';
-html = replace(html, '<nav aria-label="场景列表" id="scenes"></nav>', `<nav aria-label="场景列表" id="scenes"><a class="scene" id="hud-arrival-link" href="./arrival-icon.html">到达图标模块</a>${laneNavigation}${arrowNavigation}</nav>`);
+html = replace(html, '<nav aria-label="场景列表" id="scenes"></nav>', `<nav aria-label="场景列表" id="scenes">${laneNavigation}${arrowNavigation}</nav>`);
 html = replace(html, '</aside>', '<div id="hud-vehicle-dock" hidden></div></aside>');
 const controls = await readFile(path.join(hud, 'hud-controls.html'), 'utf8');
 html = replace(html, /<div class="environment-control" aria-label="场景元素">.*?<\/label><\/div><\/div>(?=<\/div><p id="status")/g, `\n${controls}`);
@@ -132,7 +132,7 @@ await build({
         contents = replace(contents, `||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')`, `||'dark'`);
         contents = replace(contents, '`assets/', '`../adas/assets/');
         contents = replace(contents, "['2','4','6'].includes(query.get('lanes'))", "['2','3','4','6'].includes(query.get('lanes'))");
-        contents = replace(contents, 'const first=structures.find(s=>s.layouts.some(([id])=>id===initial))||structures[0];', `const hudPresets={road:{key:'blueRoad',name:'车道变道'},elevated:{key:'carpet',name:'光毯变道'},junction:{key:'blueRoad',name:'十字路口'}};
+        contents = replace(contents, 'const first=structures.find(s=>s.layouts.some(([id])=>id===initial))||structures[0];', `const hudPresets={road:{key:'blueRoad',name:'车道变道'},elevated:{key:'carpet',name:'直行与变道'},junction:{key:'blueRoad',name:'十字路口'}};
 const hudSceneGroups=[['open','ADAS场景'],['carpet','HUD光毯']];
 const hudScenes=structures.filter(s=>Object.hasOwn(hudPresets,s.key)).map(s=>({
  ...s,entry:s.key,preset:hudPresets[s.key].key,name:hudPresets[s.key].name,
@@ -201,8 +201,6 @@ function syncHudJunctionScene(){
         contents = replace(contents, 'world.initializingScene=true;', "world.initializingScene=true;syncHudJunctionScene();");
         contents = replace(contents, "function requestRender(motion='scene'){", `function requestRender(motion='scene'){
  syncHudJunctionScene();`);
-        contents = replace(contents, 'section.append(heading,items);', `if(key==='carpet')items.append($('hud-arrival-link'));
- section.append(heading,items);`);
         contents = replace(contents, "$('scenes').append(section);", "$('scenes').insertBefore(section,$('hud-lane-navigation'));");
         contents = replace(contents, "const environmentIds=optionIds.filter(key=>key!=='vehicle');", "const environmentIds=optionIds.filter(key=>key!=='vehicle');\nfor(const preference of preferences.values())for(const key of environmentIds)preference[key]=false;");
         contents = replace(contents, /^ for\(const key of environmentIds\)\{const available=.*\r?\n.*\$\('buildings'\)\.closest\('\.environment-control'\).*\r?\n/gm, '');
@@ -214,6 +212,7 @@ roadGuidanceColor=world.roadGuidance.setColor(query.has('guideColor')?roadGuidan
         contents = replace(contents, "'鸣谢与授权 · 自动驾驶道路场景':'自动驾驶道路场景'", `'鸣谢与授权 · ${siteTitle}':'${siteTitle}'`);
         contents = replace(contents, 'const sceneMotionControls=initScenePlaybackControls', `world.hudPlayback=scenePlayback;
 world.hudSaveScene=()=>updateURL(true);
+world.hudRefreshPlayback=()=>syncScenePlayback();
 world.hudSetSceneView=view=>{
  const preference=preferences.get(selected);
  if(preference.cameraView===view)return;
@@ -288,8 +287,19 @@ world.onLayoutFrame=moving=>`);
         contents = replace(contents, "preview.dataset.cameraMoving=String(moving);", "preview.dataset.cameraMoving=String(moving);if(!moving)refreshRightTurnPreview();");
         contents = replace(contents, ' sceneMotionControls.sync(selected,ready,snapshot);', ' world.hudSyncLaneDemo(selected,snapshot,ready);sceneMotionControls.sync(selected,ready,snapshot);');
         contents = replace(contents, "if(['parking','outdoor'].includes(selected)&&pose)", "if(!transparent&&['parking','outdoor'].includes(selected)&&pose)");
+        contents = replace(contents, 'scenePlayback.pause();exporting=true;syncScenePlayback();exportControls.setBusy(true);', `scenePlayback.pause();exporting=true;syncScenePlayback();exportControls.setBusy(true);
+ const layer=$('carpet-export-layer');
+ const previousGuidance=world.roadGuidance.enabled;
+ if(world.hudSettings.preset==='carpet'&&['image','transparent','video','transparent-video','png-sequence'].includes(format)){
+  world.hudExportLayer=layer.value;
+  if(['beam','both'].includes(layer.value))world.roadGuidance.enabled=true;
+ }`);
+        contents = replace(contents, 'finally{Object.assign(exportSize,baseSize);exporting=false;', `finally{
+  world.hudExportLayer=null;world.roadGuidance.enabled=previousGuidance;
+  Object.assign(exportSize,baseSize);exporting=false;
+  if(!world.suspended)world.renderFrame();`);
         contents = replace(contents, 'async function exportAnimation(){', 'async function exportAnimation(transparent, sequence){');
-        contents = replace(contents, '${selected}-${st.id}', '${world.hudCarpetJunction?"carpet-junction":selected}-${st.id}');
+        contents = replace(contents, '${selected}-${st.id}', '${(world.hudExportLayer&&world.hudExportLayer!=="scene"?world.hudExportLayer+"-":"")+(world.hudCarpetJunction?"carpet-junction":selected)}-${st.id}');
         contents = replace(contents, ' const name=frameName();', ` const animation=original.departureWarning?'lane-departure':original.presetRightTurn||original.junctionMovement==='right'?'right-turn':original.presetDirection==='right'?'lane-change':'';
  const name=frameName()+(animation?'-'+animation:'');`);
         contents = replace(contents, 'if(!videoFormat())throw', 'if(!transparent&&!videoFormat())throw');
@@ -394,6 +404,10 @@ export function sampleDrivingGuidance(world,ahead){`);
     carZ:car.position.z,stopLineZ:world.junctionDimensions.markingEnd,bodyStart:defaultNear,near,far
    },world.hudPlayback?.signalFrame));
   }
+  if(world.hudArrivalRange){
+   far=Math.min(far,world.hudArrivalRange.far);
+   opacity*=world.hudArrivalRange.opacity;
+  }
   material.uniforms.guideVisibility.value=opacity;
   if(far<=near+.3||opacity===0){mesh.visible=false;return;}`);
         contents = replace(contents, '  for(let i=0;i<=segments;i++){', `  const width=effect?.width??1.4;
@@ -410,6 +424,7 @@ export function sampleDrivingGuidance(world,ahead){`);
         contents = replace(contents, 'return {sync(scene,ready,snapshot,world){', 'return {setGuideAppearance(enabled,color){input.checked=enabled;selectedColor=color;syncColor();},sync(scene,ready,snapshot,world){');
         contents = replace(contents, "Math.max(1,Math.floor((world.state?.laneCount||(world.state?.id==='09'?2:6))/2))", "(world.state?.laneCount||(world.state?.id==='09'?2:3))");
         contents = replace(contents, 'const info=roadLaneState(world),busy=', "const turnPreview=snapshot.status==='planned'&&snapshot.presetRightTurn&&world.hudPlayback?.basePose;\n  const info=roadLaneState(world,turnPreview?.carPosition),busy=");
+        contents = replace(contents, 'block.hidden=!guidanceScenes.includes(scene);if(block.hidden)return;', "block.hidden=scene==='elevated'||!guidanceScenes.includes(scene);if(!guidanceScenes.includes(scene))return;");
         contents = replace(contents, 'export function roadLaneState(world){', 'export function roadLaneState(world,position=world.car.position){');
         contents = replace(contents, / const index=centers\.reduce[^\r\n]+\r?\n const distanceAvailable=[^\r\n]+\r?\n const ended=[^\r\n]+\r?\n const blocked=target=>\{\r?\n  if\(target<0[^\r\n]+\r?\n  const zone=[^\r\n]+/g, source=>source.replaceAll('world.car.position','position'));
       }
@@ -421,7 +436,13 @@ export function sampleDrivingGuidance(world,ahead){`);
         contents = replace(contents, ' const video=videoFormat();', ' const video=videoFormat();\n const sequence=createSequenceFields();');
         contents = replace(contents, "if(input.checked){submit.textContent=", "if(input.checked){sequence.fields.hidden=format!=='png-sequence';submit.textContent=");
         contents = replace(contents, "const sized=format==='image'||format==='video'", "const sized=['image','transparent','video','transparent-video','png-sequence'].includes(format)");
-        contents = replace(contents, 'dialog.append(header,size,choices,submit);', 'dialog.append(header,size,choices,sequence.fields,submit);');
+        contents = replace(contents, 'dialog.append(header,size,choices,submit);', `const layer=document.createElement('label');
+ layer.className='hud-value-row carpet-export';layer.hidden=true;
+ layer.innerHTML='<span>导出图层</span><select id="carpet-export-layer"><option value="scene">当前画面</option><option value="both">光毯 + 到达图标</option><option value="beam">仅光毯</option><option value="icon">仅到达图标</option></select>';
+ const syncLayer=()=>{layer.hidden=document.getElementById('carpet-marker').hidden||['camera','kit','depth'].includes(choices.querySelector('input:checked')?.value);};
+ download.addEventListener('click',()=>{layer.querySelector('select').value='scene';syncLayer();});
+ choices.addEventListener('change',syncLayer);
+ dialog.append(header,size,layer,choices,sequence.fields,submit);`);
         contents = replace(contents, 'await close();onExport(format);', "const sequenceOptions=format==='png-sequence'?sequence.read():undefined;if(sequenceOptions===null)return;await close();onExport(format,sequenceOptions);");
       }
       if (args.path === path.join(adas, 'export-files.js')) {
@@ -432,12 +453,13 @@ export function sampleDrivingGuidance(world,ahead){`);
         contents = replace(contents, ' const end=new Uint8Array(22)', " if(offset+centralSize+22>0xffffffff)throw new Error('ZIP 超过容量上限，请减少帧数。');\n const end=new Uint8Array(22)");
       }
       if (args.path === path.join(adas, 'scene-playback.js')) {
-        contents = `import {applyRightPassFrame, canTurnAtJunction, createCrossroadsRightTurn, createPresetLaneChange, createPresetRightTurn, junctionDuration, presetLaneDuration, presetLaneDirection} from '../hud/hud-right-pass.mjs';\nimport {straightJunctionRoute} from '../hud/hud-start.mjs';\nimport {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from '../hud/hud-junction-motion.mjs';\nimport {createSignalJunctionTrip, sampleSignalCycle, sampleSignalJunction, signalJunctionLabel} from '../hud/hud-signal-junction.mjs';\n${contents}`;
+        contents = `import {createCarpetTrip} from '../hud/hud-carpet-trip.mjs';\nimport {applyRightPassFrame, canTurnAtJunction, createCrossroadsRightTurn, createPresetLaneChange, createPresetRightTurn, junctionDuration, presetLaneDuration, presetLaneDirection} from '../hud/hud-right-pass.mjs';\nimport {straightJunctionRoute} from '../hud/hud-start.mjs';\nimport {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from '../hud/hud-junction-motion.mjs';\nimport {createSignalJunctionTrip, sampleSignalCycle, sampleSignalJunction, signalJunctionLabel} from '../hud/hud-signal-junction.mjs';\n${contents}`;
         contents = replace(contents, 'junction:{distance:24,durationMs:sceneTripDurationMs}', 'junction:{distance:straightJunctionRoute.startZ-straightJunctionRoute.endZ,durationMs:straightJunctionRoute.durationMs}');
         contents = `import {departureWarningDuration,sampleDepartureWarning} from '../hud/hud-departure-warning.mjs';\n${contents}`;
         contents = replace(contents, 'sampleLanePath,junctionLaneEndZ', 'laneWidth,sampleLanePath');
         contents = replace(contents, "if(key==='junction'&&['05','08'].includes(world.state?.id))trip.distance=Math.max(0,Math.min(trip.distance,world.car.position.z-junctionLaneEndZ));", `if(key==='junction'){
-    if(crossroadsMovement()==='right')trip=createCrossroadsRightTurn(world,base,junctionStartsFromRest());
+    if(linked())trip=createCarpetTrip(world,base);
+    else if(crossroadsMovement()==='right')trip=createCrossroadsRightTurn(world,base,junctionStartsFromRest());
     else {
      trip.distance=Math.max(0,base.carPosition.z-straightJunctionRoute.endZ);
      const signal=signalTrip();
@@ -455,6 +477,8 @@ export function sampleDrivingGuidance(world,ahead){`);
  const turnAvailable=()=>canTurnAtJunction(world);
  const wantsRightTurn=()=>presetAnimation==='right-turn'&&turnAvailable();
  const presetDirection=()=>world.hudSettings?.preset&&!world.state?.roadworks?presetLaneDirection(world,roadLaneState(world)):null;
+ const linked=()=>world.hudSettings.preset==='carpet'&&world.hudSettings.route.arrive&&
+  (world.state?.id==='03'||world.hudCarpetJunction&&world.junctionDimensions);
  const signalClock=performance.now();
  const signalCycleTime=()=>(performance.now()-signalClock)/1000;
  const hasJunction=()=>world.state?.id==='05'&&!!world.junctionDimensions;
@@ -476,7 +500,7 @@ export function sampleDrivingGuidance(world,ahead){`);
   const signalJunction=signal?signalTrafficAt():null;
   const junctionMovement=crossroadsMovement();
   const junctionStartFromRest=hasJunction()?junctionStartsFromRest():null;
-  const crossroadsDuration=!trip&&junctionMovement?(junctionMovement==='right'
+  const crossroadsDuration=!trip&&linked()?createCarpetTrip(world,{carPosition:world.car.position}).durationMs:!trip&&junctionMovement?(junctionMovement==='right'
    ?createCrossroadsRightTurn(world,{carPosition:world.car.position},junctionStartFromRest).durationMs
    :junctionStartFromRest?Math.ceil(straightLaunch(world.car.position.z).seconds*1000):sceneTrips.junction.durationMs):null;
   return {scene,status,departureWarning:!!trip?.departureWarning,presetDirection:direction,presetRightTurn:rightTurn,turnAvailable:turnAvailable(),presetAnimation,signalJunction,junctionMovement,junctionStartFromRest,carpetJunction:world.hudCarpetJunction,`);
@@ -489,7 +513,7 @@ export function sampleDrivingGuidance(world,ahead){`);
   }
   if(world.roadGuidance)world.roadGuidance.time=elapsedMs/1000;`);
         contents = replace(contents, 'distance=trip.distance*ease;', 'distance=signalFrame()?.distance??(trip.junctionLaunch?sampleJunctionMotion(trip.junctionLaunch,elapsedMs/1000):trip.distance*ease);');
-        contents = replace(contents, "world.roadGuidePath=null;if(world.roadGuidance)world.roadGuidance.time=0;", "world.roadGuidePath=null;world.hudDepartureFrame=null;if(world.roadGuidance)world.roadGuidance.time=0;\n  if(trip?.signalWait)elapsedMs=0;");
+        contents = replace(contents, "world.roadGuidePath=null;if(world.roadGuidance)world.roadGuidance.time=0;", "world.roadGuidePath=null;world.hudDepartureFrame=null;if(world.roadGuidance)world.roadGuidance.time=0;\n  if(trip?.signalWait||trip?.arrival)elapsedMs=0;");
         contents = replace(contents, 'world.framing=origin.framing;if(render', 'world.framing=origin.framing;if(trip?.signalWait)world.traffic?.prepareSignalApproach();if(render');
         contents = replace(contents, '(trip.laneChange||trip.rampExit||trip.parkingExit)', '(trip.laneChange||trip.rampExit||trip.parkingExit||trip.rightTurn)');
         contents = replace(contents, ' function play(key){', ` function captureOrigin(key){
@@ -512,7 +536,8 @@ export function sampleDrivingGuidance(world,ahead){`);
  function play(key){`);
         contents = replace(contents, 'scene=key;trip={...sceneTrips[key]};root=world.root;base=world.captureCamera();base.carQuaternion=world.car.quaternion.clone();origin=base;', 'captureOrigin(key);trip={...sceneTrips[key]};');
         contents = replace(contents, /trip=\{\.\.\.sceneTrips\[key\]\};\r?\n   \/\//g, `trip={...sceneTrips[key]};
-   if(key==='road'&&wantsRightTurn())trip=createPresetRightTurn(world,base);
+   if(key==='elevated'&&linked())trip=createCarpetTrip(world,base);
+   else if(key==='road'&&wantsRightTurn())trip=createPresetRightTurn(world,base);
    else {
     const direction=presetDirection();
     if(direction)trip=createPresetLaneChange(base,roadLaneState(world),direction);
@@ -549,7 +574,7 @@ export function sampleDrivingGuidance(world,ahead){`);
  document.querySelector('.vehicle-entry').before(block);`);
         contents = replace(contents, "block.hidden=scene==='junction'||!sceneTrips[scene]", 'block.hidden=!sceneTrips[scene]');
         contents = replace(contents, 'return {sync(scene,ready,state){', 'return {syncSignal,sync(scene,ready,state){');
-        contents = replace(contents, "heading.textContent=parking?'自动泊车动画':'场景动画';", `heading.textContent=parking?'自动泊车动画':scene==='junction'?(state.signalJunction?'等红绿灯演示':state.junctionMovement==='right'?'右转演示':'直行演示'):state.departureWarning?'车辆压线预警':state.presetRightTurn?'路口右转演示':state.presetDirection==='left'?'左变道演示':state.presetDirection==='right'?'右变道演示':'场景动画';
+        contents = replace(contents, "heading.textContent=parking?'自动泊车动画':'场景动画';", `heading.textContent=parking?'自动泊车动画':scene==='junction'?(state.signalJunction?'等红绿灯演示':state.junctionMovement==='right'?'右转演示':'直行演示'):state.departureWarning?'车辆压线预警':state.presetRightTurn?'路口右转演示':state.presetDirection==='left'?'左变道演示':state.presetDirection==='right'?'右变道演示':scene==='elevated'?'直行演示':'场景动画';
   syncSignal(state.signalJunction);
   junctionStart.closest('.switches').hidden=scene!=='junction'||state.junctionStartFromRest===null;
   junctionStart.checked=state.junctionStartFromRest===true;

@@ -14,8 +14,8 @@ let poster=`../adas/assets/startup/states/${junction||road?"02":posterScene}-${j
 try{const cached=JSON.parse(sessionStorage.getItem('hud:drivescene-preview-v10'));if(!junction&&snapshotSearch(cached?.search)===snapshotSearch(location.search)&&/^data:image\/(png|webp);base64,/.test(cached.image)){poster=cached.image;document.documentElement.dataset.cachedPreview='true';cachedPreviewScroll=Number.isFinite(cached.viewScroll)?cached.viewScroll:0;}}catch{}
 document.documentElement.style.setProperty("--startup-frame",`url("${poster}")`);const link=document.createElement("link");link.rel="preload";link.as="image";link.href=poster;link.fetchPriority="high";document.head.append(link);
 async function preloadAsset(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);try{const r=await fetch(url,{priority:"high",signal:c.signal});if(!r.ok)throw Error("Asset request failed");return await r.arrayBuffer()}catch(cause){throw Object.assign(new Error("Scene asset could not load",{cause}),{code:"asset"})}finally{clearTimeout(t)}}
-globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-environment.bin.gz?v=1");globalThis.__studioEnvironmentRequest.catch(()=>{});if(!q.get("model")||q.get("model")==="x6"){globalThis.__fullVehicleRequest=preloadAsset("../adas/ego-vehicle-ready.glb.gz?v=17.9");globalThis.__fullVehicleRequest.catch(()=>{});}</script><title>AR-HUD编辑器</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E"><link rel="stylesheet" href="../adas/style.css?v=20261013-scene-polish-111"><link rel="stylesheet" href="../adas/workspace.css?v=20261021-screen-format-3"><link rel="stylesheet" href="../adas/corners.css?v=20261013-continuous-4"><link rel="stylesheet" href="../adas/export.css?v=dialog-motion-1"><link rel="stylesheet" href="../adas/vehicle-selector.css?v=20261021-settings-1"><link rel="stylesheet" href="../adas/ui-typography.css?v=zh-CN-1"><link rel="stylesheet" href="../adas/analytics.css?v=1"><link rel="stylesheet" href="../adas/startup.css?v=3"><link rel="stylesheet" href="../adas/ui-refinements.css?v=20261017"><link rel="stylesheet" href="../adas/scene-playback.css?v=20261020-all-lanes-1"><link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1"><link rel="stylesheet" href="./hud.css?v=a248ac7a7194"><link rel="stylesheet" href="./hud-workbench.css?v=6"><link rel="stylesheet" href="../adas/workbench-standard.css?v=1"></head>
-<body class="hud-workspace"><a class="skip-link" href="#main-content">跳转到预览与设置</a><div role="region" id="analytics-choice" class="analytics-choice" hidden aria-label="可选使用统计"><p>是否允许基本使用统计，以帮助改进 DriveScene？<a href="../adas/privacy.html">隐私说明</a></p><div><button type="button" data-analytics-choice="deny">暂不允许</button><button type="button" data-analytics-choice="allow">允许</button></div></div><div id="header-sentinel" aria-hidden="true"></div><header><div class="header-backdrop" aria-hidden="true"><span></span><span></span><span></span><span></span></div><button id="scene-picker" type="button" aria-label="选择场景" aria-expanded="false" aria-controls="mobile-scene-menu"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true"><path class="menu-line menu-line-top" d="M2.5 10h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 10h15"/></svg></button><div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.392">v0.392</span></div><div class="control-group appearance-control"><a class="studio-tool-link" href="../adas/">ADAS 道路场景</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为深色主题" title="切换为深色主题" aria-pressed="false"><svg class="theme-icon" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button></div></header><main id="main-content" tabindex="-1"><aside><div id="mobile-scene-menu" inert aria-hidden="true"><div class="mobile-menu-content"><div id="mobile-scene-nav"></div></div></div><nav aria-label="场景列表" id="scenes"><a class="scene" id="hud-arrival-link" href="./arrival-icon.html">到达图标模块</a><section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section><section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section></nav><button id="reference" class="reference-button" hidden>视觉参考</button><div id="hud-vehicle-dock" hidden></div></aside><section class="workspace" aria-labelledby="scene-title"><div class="preview-shell"><div class="screen-format-toolbar"><span id="screen-format-label">屏幕比例</span><div class="view-segments screen-format-options" role="group" aria-labelledby="screen-format-label"><button type="button" data-screen-format="16:9" aria-pressed="true" title="1920 × 1080" disabled>1920 × 1080</button><button type="button" data-screen-format="21:9" aria-pressed="false" title="2560 × 1080" disabled>2560 × 1080</button><button type="button" data-screen-format="1920x720" aria-pressed="false" title="1920 × 720" disabled>1920 × 720</button></div></div><div class="preview" id="preview" aria-busy="true"><img id="reference-image" alt="滨水材质参考" hidden><canvas id="scene-canvas" width="1920" height="1080" role="img" aria-label="行驶环境"></canvas><span id="dimensions" class="dimensions">1920 × 1080</span><button id="download" class="download" aria-label="下载 PNG" title="下载 PNG" disabled><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v10m-3.5-3.5 3.5 3.5 3.5-3.5M2.5 13.5v4h15v-4"/></svg></button></div>
+globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-environment.bin.gz?v=1");globalThis.__studioEnvironmentRequest.catch(()=>{});if(!q.get("model")||q.get("model")==="x6"){globalThis.__fullVehicleRequest=preloadAsset("../adas/ego-vehicle-ready.glb.gz?v=17.9");globalThis.__fullVehicleRequest.catch(()=>{});}</script><title>AR-HUD编辑器</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22/%3E"><link rel="stylesheet" href="../adas/style.css?v=20261013-scene-polish-111"><link rel="stylesheet" href="../adas/workspace.css?v=20261021-screen-format-3"><link rel="stylesheet" href="../adas/corners.css?v=20261013-continuous-4"><link rel="stylesheet" href="../adas/export.css?v=dialog-motion-1"><link rel="stylesheet" href="../adas/vehicle-selector.css?v=20261021-settings-1"><link rel="stylesheet" href="../adas/ui-typography.css?v=zh-CN-1"><link rel="stylesheet" href="../adas/analytics.css?v=1"><link rel="stylesheet" href="../adas/startup.css?v=3"><link rel="stylesheet" href="../adas/ui-refinements.css?v=20261017"><link rel="stylesheet" href="../adas/scene-playback.css?v=20261020-all-lanes-1"><link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1"><link rel="stylesheet" href="./arrival-icon.css?v=18"><link rel="stylesheet" href="./hud.css?v=a059c144efed"><link rel="stylesheet" href="./hud-workbench.css?v=6"><link rel="stylesheet" href="../adas/workbench-standard.css?v=1"></head>
+<body class="hud-workspace"><a class="skip-link" href="#main-content">跳转到预览与设置</a><div role="region" id="analytics-choice" class="analytics-choice" hidden aria-label="可选使用统计"><p>是否允许基本使用统计，以帮助改进 DriveScene？<a href="../adas/privacy.html">隐私说明</a></p><div><button type="button" data-analytics-choice="deny">暂不允许</button><button type="button" data-analytics-choice="allow">允许</button></div></div><div id="header-sentinel" aria-hidden="true"></div><header><div class="header-backdrop" aria-hidden="true"><span></span><span></span><span></span><span></span></div><button id="scene-picker" type="button" aria-label="选择场景" aria-expanded="false" aria-controls="mobile-scene-menu"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" aria-hidden="true"><path class="menu-line menu-line-top" d="M2.5 10h15"/><path class="menu-line menu-line-middle" d="M2.5 10h15"/><path class="menu-line menu-line-bottom" d="M2.5 10h15"/></svg></button><div class="brand"><a class="wordmark" href="./">AR-HUD编辑器</a><span class="site-version" aria-label="版本 0.392">v0.392</span></div><div class="control-group appearance-control"><a class="studio-tool-link" href="../adas/">ADAS 道路场景</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="切换为深色主题" title="切换为深色主题" aria-pressed="false"><svg class="theme-icon" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3.5a6.5 6.5 0 0 0 0 13z" fill="currentColor"/></svg></button></div></header><main id="main-content" tabindex="-1"><aside><div id="mobile-scene-menu" inert aria-hidden="true"><div class="mobile-menu-content"><div id="mobile-scene-nav"></div></div></div><nav aria-label="场景列表" id="scenes"><section class="scene-group" id="hud-lane-navigation"><h2 class="structure-heading">车道线</h2><div class="structure-items"><a class="scene" href="./lane-departure.html">压线提醒</a><a class="scene" href="./lane-departure.html?scene=curve">弯道模拟</a></div></section><section class="scene-group"><h2 class="structure-heading">AR箭头</h2><div class="structure-items"><a class="scene" href="./ar-arrow.html">路口右转</a><a class="scene" href="./ar-arrow.html?scene=left">路口左转</a><a class="scene" href="./ar-arrow.html?scene=u-turn">左侧掉头</a></div></section></nav><button id="reference" class="reference-button" hidden>视觉参考</button><div id="hud-vehicle-dock" hidden></div></aside><section class="workspace" aria-labelledby="scene-title"><div class="preview-shell"><div class="screen-format-toolbar"><span id="screen-format-label">屏幕比例</span><div class="view-segments screen-format-options" role="group" aria-labelledby="screen-format-label"><button type="button" data-screen-format="16:9" aria-pressed="true" title="1920 × 1080" disabled>1920 × 1080</button><button type="button" data-screen-format="21:9" aria-pressed="false" title="2560 × 1080" disabled>2560 × 1080</button><button type="button" data-screen-format="1920x720" aria-pressed="false" title="1920 × 720" disabled>1920 × 720</button></div></div><div class="preview" id="preview" aria-busy="true"><img id="reference-image" alt="滨水材质参考" hidden><canvas id="scene-canvas" width="1920" height="1080" role="img" aria-label="行驶环境"></canvas><span id="dimensions" class="dimensions">1920 × 1080</span><button id="download" class="download" aria-label="下载 PNG" title="下载 PNG" disabled><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v10m-3.5-3.5 3.5 3.5 3.5-3.5M2.5 13.5v4h15v-4"/></svg></button></div>
   <div class="scene-motion-buttons hud-preview-actions">
     <button type="button" id="hud-immersive" aria-haspopup="dialog" aria-controls="hud-immersive-dialog" disabled>沉浸预览</button>
   </div>
@@ -55,7 +55,21 @@ globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-enviro
 
   <section class="hud-inspector-group" aria-labelledby="hud-driving-title">
     <h2 class="hud-group-title" id="hud-driving-title">行驶演示</h2>
+    <div id="carpet-route" hidden>
+      <div class="switches hud-switches">
+      <label class="toggle"><span class="setting-title">变道</span><input type="checkbox" role="switch" id="carpet-change"><span class="track" aria-hidden="true"></span></label>
+      <label class="toggle"><span class="setting-title">到达联动</span><input type="checkbox" role="switch" id="carpet-arrive"><span class="track" aria-hidden="true"></span></label>
+      </div>
+      <div id="carpet-direction" class="scene-motion-buttons arrival-sides" role="group" aria-label="变道方向">
+        <button type="button" data-carpet-direction="left">向左变道</button>
+        <button type="button" data-carpet-direction="right">向右变道</button>
+      </div>
+      <p class="hud-control-note" id="carpet-status" role="status"></p>
+    </div>
     <div id="hud-driving-actions"></div>
+    <label class="traffic-field" id="carpet-timeline" hidden><span>时间轴</span><output></output>
+      <input type="range" id="carpet-time" min="0" max="9" step=".01" value="0" data-unit=" 秒">
+    </label>
     <details class="hud-inspector-detail" id="hud-departure-warning" name="hud-inspector" hidden>
       <summary>车辆压线预警</summary>
       <div class="scene-motion-buttons">
@@ -198,6 +212,137 @@ globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-enviro
     </details>
   </section>
 
+  <section class="hud-inspector-group" id="carpet-marker" hidden>
+    <h2 class="hud-group-title">到达图标</h2>
+    <div class="switches hud-switches">
+      <label class="toggle"><span class="setting-title">显示到达图标</span><input type="checkbox" role="switch" id="carpet-icon"><span class="track" aria-hidden="true"></span></label>
+    </div>
+    <details class="hud-inspector-detail" name="hud-inspector" id="carpet-position">
+      <summary>到达位置</summary>
+      <div class="hud-camera-controls">
+            <label class="traffic-field" for="arrival-start-distance">
+              <span>图标起始距离</span><output for="arrival-start-distance"></output>
+              <input type="range" id="arrival-start-distance" min="5" max="120" step="0.5" value="35.5" data-unit=" 米">
+            </label>
+        <label class="traffic-field"><span>停车距离</span><output></output><input type="range" id="carpet-stop" min="3" max="30" step=".5" value="10.5" data-unit=" 米"></label>
+            <div class="arrival-field">
+              <span id="arrival-side-label">目的地位置</span>
+              <div class="scene-motion-buttons arrival-sides" role="group" aria-labelledby="arrival-side-label">
+                <button type="button" data-arrival-side="left" aria-pressed="false">左侧</button>
+                <button type="button" data-arrival-side="right" aria-pressed="true">右侧</button>
+              </div>
+            </div>
+
+      </div>
+    </details>
+    <details class="hud-inspector-detail" name="hud-inspector">
+      <summary>图标与动效</summary>
+      <div class="hud-camera-controls">
+            <div class="switches hud-switches arrival-effects" role="group" aria-label="图标动效">
+              <label class="toggle">
+                <span class="setting-title">持续发光</span>
+                <input id="arrival-steady-glow" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+              </label>
+              <label class="toggle">
+                <span class="setting-title">图标闪烁</span>
+                <input id="arrival-flash" type="checkbox" role="switch" checked><span class="track" aria-hidden="true"></span>
+              </label>
+              <label class="toggle">
+                <span class="setting-title">图标跳动</span>
+                <input id="arrival-jump" type="checkbox" role="switch" checked><span class="track" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="arrival-svg-controls">
+              <div class="scene-motion-buttons">
+                <button type="button" id="arrival-svg-pick" aria-describedby="arrival-svg-status">上传 SVG</button>
+                <button type="button" id="arrival-svg-reset" hidden>恢复默认图标</button>
+              </div>
+              <input id="arrival-svg" type="file" accept=".svg,image/svg+xml" hidden>
+              <p class="arrival-setting-status" id="arrival-svg-status" role="status">支持 256 KB 以内的 SVG。</p>
+            </div>
+            <label class="traffic-field" for="arrival-size">
+              <span>图标大小</span><output for="arrival-size"></output>
+              <input type="range" id="arrival-size" min="1" max="200" step="1" value="100">
+            </label>
+            <div class="scene-motion-buttons arrival-sides" role="group" aria-label="图标大小预设">
+              <button type="button" data-arrival-size="10">10%</button>
+              <button type="button" data-arrival-size="25">25%</button>
+              <button type="button" data-arrival-size="50">50%</button>
+              <button type="button" data-arrival-size="100">100%</button>
+            </div>
+
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation-x">X 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-x-angle" min="-180" max="180" step="1" value="0" aria-label="X 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
+              <input type="range" id="arrival-rotation-x" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotationX">
+            </div>
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation-y">Y 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-y-angle" min="-180" max="180" step="1" value="0" aria-label="Y 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
+              <input type="range" id="arrival-rotation-y" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotationY">
+            </div>
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation">Z 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-angle" min="-180" max="180" step="1" value="0" aria-label="Z 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
+              <input type="range" id="arrival-rotation" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotation">
+            </div>
+            <label class="traffic-field" for="arrival-thickness">
+              <span>图标厚度</span><output for="arrival-thickness"></output>
+              <input type="range" id="arrival-thickness" min="0" max="1.2" step="0.01" value="0.16" data-unit=" 米">
+            </label>
+            <div class="arrival-field">
+              <label for="arrival-color">图标本体颜色</label>
+              <div class="hud-color-inputs">
+                <input id="arrival-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                <input id="arrival-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="图标十六进制颜色">
+              </div>
+            </div>
+            <div class="switches hud-switches" id="arrival-svg-color-setting" hidden>
+              <label class="toggle">
+                <span class="setting-title">保留 SVG 原色</span>
+                <input id="arrival-svg-color" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div>
+              <div class="arrival-field">
+                <label for="arrival-depth-color">厚度颜色</label>
+                <div class="hud-color-inputs">
+                  <input id="arrival-depth-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                  <input id="arrival-depth-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="厚度十六进制颜色">
+                </div>
+              </div>
+              <div class="scene-motion-buttons" id="arrival-depth-actions" hidden>
+                <button type="button" id="arrival-depth-follow">恢复自动配色</button>
+              </div>
+            </div>
+            <div>
+              <div class="arrival-field">
+                <label for="arrival-glow-color">外发光颜色</label>
+                <div class="hud-color-inputs">
+                  <input id="arrival-glow-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                  <input id="arrival-glow-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="外发光十六进制颜色">
+                </div>
+              </div>
+              <div class="scene-motion-buttons" id="arrival-glow-actions" hidden>
+                <button type="button" id="arrival-glow-follow">外发光跟随图标配色</button>
+              </div>
+            </div>
+            <div class="scene-motion-buttons"><button type="button" id="arrival-appearance-reset">恢复默认外观</button></div>
+
+        <a href="./arrival-icon.html" class="hud-control-note">独立图标编辑器</a>
+      </div>
+    </details>
+  </section>
   <section class="hud-inspector-group" aria-labelledby="hud-camera-title">
     <h2 class="hud-group-title" id="hud-camera-title">相机设置</h2>
     <div class="switches hud-switches">
@@ -234,7 +379,7 @@ globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-enviro
 // Resolve the controls before the deferred renderer loads, keeping refresh layout fixed.
 (()=>{
  const get=id=>document.getElementById(id),key=road?'road':scene==='03'?'elevated':junction?'junction':ramp?'ramp':['17','18','19'].includes(scene)?'outdoor':'parking',parking=['parking','outdoor'].includes(key),layouts=ramp?[['06','驶出'],['07','并入']]:[];
- const sceneNames={road:'车道变道',elevated:'光毯变道',junction:q.get('carpet')==='1'?'十字路口右转':q.get('signal')==='1'?'路口等红绿灯':'十字路口',ramp:'匝道',parking:'室内停车场',outdoor:'室外停车场'};get('scene-title').textContent=sceneNames[key];
+ const sceneNames={road:'车道变道',elevated:'直行与变道',junction:q.get('carpet')==='1'?'十字路口右转':q.get('signal')==='1'?'路口等红绿灯':'十字路口',ramp:'匝道',parking:'室内停车场',outdoor:'室外停车场'};get('scene-title').textContent=sceneNames[key];
  const show=(id,visible)=>get(id).hidden=!visible;
  show('road-controls',road);show('layout-control',layouts.length>0);show('ramp-camera-control',ramp||key==='elevated');show('junction-position-control',false);show('junction-lane-control',false);show('junction-camera-control',false);show('parking-control',parking);show('parking-views',parking);show('camera-control',!road&&!junction);document.querySelector('.toolbar').hidden=road||junction;
  if(layouts.length){get('layout-label').textContent=junction?'路口类型':'匝道类型';get('layout-options').replaceChildren(...layouts.map(([id,title])=>{const b=document.createElement('button');b.type='button';b.textContent=title;b.dataset.layout=id;b.setAttribute('aria-pressed',String(scene===id));return b;}));}
@@ -250,4 +395,4 @@ globalThis.__studioEnvironmentRequest=preloadAsset("../adas/assets/studio-enviro
 if(cachedPreviewScroll>0)window.scrollTo({top:cachedPreviewScroll,behavior:'instant'});
 })();
 </script><dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-<script type="module" src="./hud.mjs?v=7"></script><script src="./hud-startup.js?v=c19dce9eda03"></script></body></html>
+<script type="module" src="./hud.mjs?v=7"></script><script src="./hud-startup.js?v=0c701a3af4fa"></script></body></html>

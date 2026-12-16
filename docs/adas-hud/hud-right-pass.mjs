@@ -1,3 +1,4 @@
+import {arrivalTravel} from './hud-carpet-trip.mjs';
 import {laneWidth, sampleLanePath} from '../adas/road-assist.js';
 import {junctionStartAcceleration, planJunctionMotion, sampleJunctionMotion} from './hud-junction-motion.mjs';
 import {crossroadsRightTurn, rightTurnRadius, sampleRightTurnArc} from './hud-right-turn-geometry.mjs';
@@ -33,7 +34,13 @@ export function presetLaneDuration(direction) {
 
 export function presetLaneDirection(world, lanes) {
   const preset = world.hudSettings?.preset;
-  const direction = preset === 'carpet' && lanes.left ? 'left' : preset === 'blueRoad' && lanes.right ? 'right' : null;
+  if (preset === 'carpet' && world.state?.id === '03') {
+    if (!world.hudSettings.route.change) return null;
+    if (lanes.index === 0) return 'right';
+    if (lanes.index === 2) return 'left';
+    return world.hudSettings.route.direction;
+  }
+  const direction = preset === 'blueRoad' && lanes.right ? 'right' : null;
   if (!direction || world.car.position.z - speed * presetLaneDuration(direction) / 1000 < -185) return null;
   return direction;
 }
@@ -107,10 +114,10 @@ export function applyRightPassFrame(world, base, trip, elapsedMs) {
   const seconds = elapsedMs / 1000;
   const {rightTurn, launch} = trip;
   const leadIn = trip.leadIn ?? 0;
-  const traveled = launch && seconds < launch.seconds ? sampleJunctionMotion(launch, seconds) :
+  const traveled = trip.arrival ? arrivalTravel(trip, seconds) : launch && seconds < launch.seconds ? sampleJunctionMotion(launch, seconds) :
     Math.max(0, leadIn + traveledDistance(seconds - leadIn / speed - (trip.approachDelay ?? 0), rightTurn));
   const startZ = base.carPosition.z;
-  const laneTravel = rightTurn ? 0 : traveled - speed * trip.turnStart;
+  const laneTravel = rightTurn ? 0 : traveled - (trip.arrival?.speed ?? speed) * trip.turnStart;
   const point = rightTurn
     ? sampleRightPassGuidance({rightTurn, startZ}, traveled)
     : sampleLanePath(trip.laneChange, laneTravel);
@@ -123,6 +130,7 @@ export function applyRightPassFrame(world, base, trip, elapsedMs) {
   world.roadGuidePath = rightTurn
     ? {kind: 'hud-right-pass', startZ, rightTurn, travelled: traveled}
     : {...trip.laneChange, kind: 'hud-right-pass', travelled: laneTravel, preview: t * t * (3 - 2 * t)};
+  if (trip.arrival) world.roadGuidePath.arrivalTravel = traveled;
   world.roadGuidance.time = seconds;
   const quaternion = base.quaternion.clone().premultiply(base.quaternion.clone().setFromAxisAngle(axis, cameraYaw));
   world.applyCamera({...base, position: shifted(base.position), aim: shifted(base.aim), carPosition, quaternion});

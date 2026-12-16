@@ -33,7 +33,21 @@
 
   <section class="hud-inspector-group" aria-labelledby="hud-driving-title">
     <h2 class="hud-group-title" id="hud-driving-title">行驶演示</h2>
+    <div id="carpet-route" hidden>
+      <div class="switches hud-switches">
+      <label class="toggle"><span class="setting-title">变道</span><input type="checkbox" role="switch" id="carpet-change"><span class="track" aria-hidden="true"></span></label>
+      <label class="toggle"><span class="setting-title">到达联动</span><input type="checkbox" role="switch" id="carpet-arrive"><span class="track" aria-hidden="true"></span></label>
+      </div>
+      <div id="carpet-direction" class="scene-motion-buttons arrival-sides" role="group" aria-label="变道方向">
+        <button type="button" data-carpet-direction="left">向左变道</button>
+        <button type="button" data-carpet-direction="right">向右变道</button>
+      </div>
+      <p class="hud-control-note" id="carpet-status" role="status"></p>
+    </div>
     <div id="hud-driving-actions"></div>
+    <label class="traffic-field" id="carpet-timeline" hidden><span>时间轴</span><output></output>
+      <input type="range" id="carpet-time" min="0" max="9" step=".01" value="0" data-unit=" 秒">
+    </label>
     <details class="hud-inspector-detail" id="hud-departure-warning" name="hud-inspector" hidden>
       <summary>车辆压线预警</summary>
       <div class="scene-motion-buttons">
@@ -176,6 +190,137 @@
     </details>
   </section>
 
+  <section class="hud-inspector-group" id="carpet-marker" hidden>
+    <h2 class="hud-group-title">到达图标</h2>
+    <div class="switches hud-switches">
+      <label class="toggle"><span class="setting-title">显示到达图标</span><input type="checkbox" role="switch" id="carpet-icon"><span class="track" aria-hidden="true"></span></label>
+    </div>
+    <details class="hud-inspector-detail" name="hud-inspector" id="carpet-position">
+      <summary>到达位置</summary>
+      <div class="hud-camera-controls">
+            <label class="traffic-field" for="arrival-start-distance">
+              <span>图标起始距离</span><output for="arrival-start-distance"></output>
+              <input type="range" id="arrival-start-distance" min="5" max="120" step="0.5" value="35.5" data-unit=" 米">
+            </label>
+        <label class="traffic-field"><span>停车距离</span><output></output><input type="range" id="carpet-stop" min="3" max="30" step=".5" value="10.5" data-unit=" 米"></label>
+            <div class="arrival-field">
+              <span id="arrival-side-label">目的地位置</span>
+              <div class="scene-motion-buttons arrival-sides" role="group" aria-labelledby="arrival-side-label">
+                <button type="button" data-arrival-side="left" aria-pressed="false">左侧</button>
+                <button type="button" data-arrival-side="right" aria-pressed="true">右侧</button>
+              </div>
+            </div>
+
+      </div>
+    </details>
+    <details class="hud-inspector-detail" name="hud-inspector">
+      <summary>图标与动效</summary>
+      <div class="hud-camera-controls">
+            <div class="switches hud-switches arrival-effects" role="group" aria-label="图标动效">
+              <label class="toggle">
+                <span class="setting-title">持续发光</span>
+                <input id="arrival-steady-glow" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+              </label>
+              <label class="toggle">
+                <span class="setting-title">图标闪烁</span>
+                <input id="arrival-flash" type="checkbox" role="switch" checked><span class="track" aria-hidden="true"></span>
+              </label>
+              <label class="toggle">
+                <span class="setting-title">图标跳动</span>
+                <input id="arrival-jump" type="checkbox" role="switch" checked><span class="track" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="arrival-svg-controls">
+              <div class="scene-motion-buttons">
+                <button type="button" id="arrival-svg-pick" aria-describedby="arrival-svg-status">上传 SVG</button>
+                <button type="button" id="arrival-svg-reset" hidden>恢复默认图标</button>
+              </div>
+              <input id="arrival-svg" type="file" accept=".svg,image/svg+xml" hidden>
+              <p class="arrival-setting-status" id="arrival-svg-status" role="status">支持 256 KB 以内的 SVG。</p>
+            </div>
+            <label class="traffic-field" for="arrival-size">
+              <span>图标大小</span><output for="arrival-size"></output>
+              <input type="range" id="arrival-size" min="1" max="200" step="1" value="100">
+            </label>
+            <div class="scene-motion-buttons arrival-sides" role="group" aria-label="图标大小预设">
+              <button type="button" data-arrival-size="10">10%</button>
+              <button type="button" data-arrival-size="25">25%</button>
+              <button type="button" data-arrival-size="50">50%</button>
+              <button type="button" data-arrival-size="100">100%</button>
+            </div>
+
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation-x">X 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-x-angle" min="-180" max="180" step="1" value="0" aria-label="X 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
+              <input type="range" id="arrival-rotation-x" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotationX">
+            </div>
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation-y">Y 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-y-angle" min="-180" max="180" step="1" value="0" aria-label="Y 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
+              <input type="range" id="arrival-rotation-y" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotationY">
+            </div>
+            <div class="traffic-field arrival-rotation-field">
+              <label for="arrival-rotation">Z 轴旋转</label>
+              <span class="hud-range-value">
+                <input type="number" id="arrival-rotation-angle" min="-180" max="180" step="1" value="0" aria-label="Z 轴旋转角度（度）">
+                <span aria-hidden="true">°</span>
+              </span>
+              <input type="range" id="arrival-rotation" min="-180" max="180" step="1" value="0" data-unit="°" data-arrival-rotation="rotation">
+            </div>
+            <label class="traffic-field" for="arrival-thickness">
+              <span>图标厚度</span><output for="arrival-thickness"></output>
+              <input type="range" id="arrival-thickness" min="0" max="1.2" step="0.01" value="0.16" data-unit=" 米">
+            </label>
+            <div class="arrival-field">
+              <label for="arrival-color">图标本体颜色</label>
+              <div class="hud-color-inputs">
+                <input id="arrival-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                <input id="arrival-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="图标十六进制颜色">
+              </div>
+            </div>
+            <div class="switches hud-switches" id="arrival-svg-color-setting" hidden>
+              <label class="toggle">
+                <span class="setting-title">保留 SVG 原色</span>
+                <input id="arrival-svg-color" type="checkbox" role="switch"><span class="track" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div>
+              <div class="arrival-field">
+                <label for="arrival-depth-color">厚度颜色</label>
+                <div class="hud-color-inputs">
+                  <input id="arrival-depth-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                  <input id="arrival-depth-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="厚度十六进制颜色">
+                </div>
+              </div>
+              <div class="scene-motion-buttons" id="arrival-depth-actions" hidden>
+                <button type="button" id="arrival-depth-follow">恢复自动配色</button>
+              </div>
+            </div>
+            <div>
+              <div class="arrival-field">
+                <label for="arrival-glow-color">外发光颜色</label>
+                <div class="hud-color-inputs">
+                  <input id="arrival-glow-color" class="guidance-custom-color" type="color" value="#1ecfff">
+                  <input id="arrival-glow-color-hex" type="text" class="hud-hex" maxlength="7" spellcheck="false" aria-label="外发光十六进制颜色">
+                </div>
+              </div>
+              <div class="scene-motion-buttons" id="arrival-glow-actions" hidden>
+                <button type="button" id="arrival-glow-follow">外发光跟随图标配色</button>
+              </div>
+            </div>
+            <div class="scene-motion-buttons"><button type="button" id="arrival-appearance-reset">恢复默认外观</button></div>
+
+        <a href="./arrival-icon.html" class="hud-control-note">独立图标编辑器</a>
+      </div>
+    </details>
+  </section>
   <section class="hud-inspector-group" aria-labelledby="hud-camera-title">
     <h2 class="hud-group-title" id="hud-camera-title">相机设置</h2>
     <div class="switches hud-switches">

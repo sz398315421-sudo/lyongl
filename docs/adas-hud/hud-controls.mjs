@@ -90,7 +90,12 @@ function normalizeSettings(saved, linkedView = false) {
     if (isHex(saved?.departureWarning?.[key])) departureWarning[key] = saved.departureWarning[key];
   }
   if (typeof saved?.departureWarning?.flash === 'boolean') departureWarning.flash = saved.departureWarning.flash;
-  return {ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, sameDirectionOnly: saved?.sameDirectionOnly === true, colors, laneOpacity, marking, view, guide, starts, junction, departureWarning};
+  const route = {
+    change: saved?.route?.change !== false, direction: saved?.route?.direction === 'right' ? 'right' : 'left',
+    arrive: saved?.route?.arrive === true, icon: saved?.route?.icon === true,
+    stop: Number.isFinite(saved?.route?.stop) ? Math.max(3, Math.min(30, saved.route.stop)) : 10.5
+  };
+  return {route, ego: saved?.ego !== false, follow: saved?.follow === true, customCamera: saved?.customCamera === true && !linkedView, preset, beamOnly: saved?.beamOnly === true, sameDirectionOnly: saved?.sameDirectionOnly === true, colors, laneOpacity, marking, view, guide, starts, junction, departureWarning};
 }
 
 function slider([key, name, min, max, fallback, unit, step = 1, labelText = name], values, prefix, change) {
@@ -203,7 +208,7 @@ export function createHudControls(onChange, onSave) {
       Boolean(laneChange && laneChange.direction !== 'straight');
     departurePlay.disabled = !ready || status === 'playing' || status === 'paused';
     const note = byId('hud-lane-demo-note');
-    const show = settings.preset && ['road', 'elevated', 'ramp'].includes(scene) && status === 'idle' && !presetDirection && !presetRightTurn;
+    const show = settings.preset && ['road', 'ramp'].includes(scene) && status === 'idle' && !presetDirection && !presetRightTurn;
     note.hidden = !show;
     if (show) {
       const side = settings.preset === 'carpet' ? '左' : '右';
@@ -482,7 +487,7 @@ export function createHudControls(onChange, onSave) {
     const next = normalizeSettings(saved);
     if (preset === 'carpet') Object.assign(next, readCarpetCamera());
     for (const key of ['view', 'guide', 'marking', 'departureWarning']) Object.assign(settings[key], next[key]);
-    for (const key of ['ego', 'follow', 'customCamera', 'beamOnly', 'sameDirectionOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
+    for (const key of ['route', 'ego', 'follow', 'customCamera', 'beamOnly', 'sameDirectionOnly', 'colors', 'laneOpacity', 'starts', 'junction']) settings[key] = next[key];
     settings.preset = preset;
     if (!saved?.guide) Object.assign(settings.guide, guide);
     for (const [id, key] of controls) byId(id).checked = settings[key];

@@ -232,3 +232,17 @@
   width: min(100vw, calc(100dvh * var(--screen-aspect, 1.7777777778)));
   height: auto;
 }
+
+/* The carpet has its own route controls, independent of the ADAS direction panel. */
+.workspace .hud-settings:has(#carpet-route:not([hidden])) #hud-guidance-actions { display: block; }
+#carpet-direction:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#carpet-timeline:not([hidden]) {
+  display: grid; grid-template-columns: 1fr auto; align-items: center;
+  gap: 4px 8px; padding: 8px 8px 4px;
+}
+#carpet-time { grid-column: 1 / -1; width: 100%; }
+#carpet-status { margin: 6px 8px; }
+#carpet-export-layer {
+  min-height: 34px; border: 1px solid transparent; border-radius: 6px;
+  background: var(--control-bg, #303239); color: inherit; font: inherit; padding: 0 10px;
+}

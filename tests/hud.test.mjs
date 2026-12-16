@@ -422,3 +422,17 @@ test('HUD icons are standalone SVG paths from a consistent locally bundled famil
   const p=createProject();p.alert='collision';p.layers.media=true;const svg=renderSVG(p,{transparent:true});assert.ok(svg.includes('data-icon="remix-assist"'));assert.ok(svg.includes('data-icon="remix-music"'));assert.ok(svg.includes('data-icon="remix-warning"'));
   const license=await readFile(new URL('../docs/adas-hud/assets/icons/LICENSE.txt',import.meta.url),'utf8');assert.ok(license.includes('Apache License'));
 });
+
+test('arrival animation follows the selected trip stop time, including long approaches', () => {
+  for (const stop of [7000, 10500]) {
+    const moving = sampleArrival(stop - 900, false, {}, stop);
+    assert.equal(moving.stage, arrivalStages[1]);
+    assert.ok(moving.pulse > 0 && moving.bounce > 0);
+    const parked = sampleArrival(stop, false, {}, stop);
+    assert.equal(parked.stage, arrivalStages[2]);
+    assert.equal(parked.pulse, 0);
+    assert.equal(parked.bounce, 0);
+    assert.equal(sampleArrival(stop + 500, false, {}, stop).confirmation, 1);
+  }
+  assert.ok(sampleArrival(9200, false, {}, Infinity).pulse > 0);
+});
