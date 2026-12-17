@@ -1,4 +1,4 @@
-import {createRun,catalogue,coast,rng} from './run.js';
+import {createRun,catalogue,coast,rng,roadHandoff} from './run.js';
 import {overlaps} from './parking-kinematics.js';
 import {occupiedParkingBays} from '../parked-vehicles.js';
 import {parkingBayRows,parkingBaySize} from '../parking-layout.js';
@@ -24,8 +24,25 @@ for(const [scene,events] of Object.entries(catalogue))for(const event of Object.
  for(let i=1;i<=count;i++){
   try{
    const vehicle={width:2.1,length:lengths[i%8]},obstacles=scene==='parking'?[...parked,...columns]:scene==='outdoor'?parked:[];
-   const run=createRun({scene,event,vehicle,layout:{bays,occupied,obstacles},lanes:i%2?6:4,seed:i*31337,tee:i%3===0});
+   const run=createRun({scene,event,vehicle,layout:{bays,occupied,obstacles},lanes:i%2?6:4,side:i%2?'right':'left',seed:i*31337,tee:i%3===0});
    max=Math.max(max,run.duration);
+   if(event==='works'&&i%3===0){
+    const initial=run.sample(2);
+    run.setTraffic(2,false);
+    assert.equal(run.sample(2).traffic.length,0);
+    assert.ok(Math.abs(initial.distance-run.sample(2).distance)<.05);
+    run.setTraffic(4,true);
+    assert.equal(run.sample(3).workTraffic,false);
+    assert.equal(run.sample(4).workTraffic,true);
+   }
+   if(scene==='road'){
+    let at=i%7+.5;
+    const pending=roadHandoff(run,at);
+    if(pending.release)at=pending.release;
+    const {carry}=roadHandoff(run,at),current=run.sample(at);
+    assert.ok(carry&&Math.abs(current.x-carry.x)+Math.abs(current.z+carry.distance)<1e-5);
+    assert.equal(current.lamp>0&& !current.signal,false);
+   }
    const start=JSON.stringify(run.sample(0));
    let f;
    const cones=(run.cones??[]).map(c=>({...c,z:-c.station,yaw:0,width:.35,length:.35,id:'cone'}));

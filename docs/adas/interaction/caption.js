@@ -15,8 +15,8 @@ export function caption(f,t){
   })[f.phase]||['调整车身','前移至倒车起点，预留转弯空间'];
  }
  if(f.turnAt!==undefined){
-  if(t<7.5)return [t<3.5?'接近路口':'红灯等待','在停止线前让行'];
-  if(t<f.turnAt)return ['绿灯让行','来车仍占用左转路径，等待安全间隙'];
+  if(t<7.5)return [t<3.5?'接近路口':'停车等待','在停止线前让行'];
+  if(t<f.turnAt)return ['左转让行','来车仍占用左转路径，等待安全间隙'];
   if(t<f.clearAt)return ['通过路口','冲突区已空出，开始左转'];
   return ['驶离路口','转向完成，逐步提速'];
  }

@@ -3,16 +3,38 @@ import {maxTrafficVehicles,trafficVehicleLength} from './traffic-simulation.js';
 import {createTrafficContactShadows} from './contact-shadows.js';
 
 // Each instance reuses the traffic template's geometry and material.
-export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
+export function createTrafficVehicles(scene,{retain=()=>()=>{},feedback=false}={}){
  const group=new THREE.Group();group.name='Dynamic traffic';group.visible=false;scene.add(group);
- const tint=new THREE.Color(),white=new THREE.Color(),amber=new THREE.Color(1.95,.84,.085),red=new THREE.Color(2,.085,.035);
+ const tint=new THREE.Color(),tone={value:0};
+ function feedbackMaterial(source){
+  // Model Y combines the original parts into a vertex-coloured clay mesh.
+  // Preserve baked trim contrast while mixing the two original alert paints.
+  const copy=source.clone();
+  copy.onBeforeCompile=shader=>{
+   shader.uniforms.feedbackTone=tone;
+   for(const [key,hex] of Object.entries({amberDay:'#DBB34B',amberNight:'#D0A641',redDay:'#C6534D',redNight:'#BD4945'}))
+    shader.uniforms[key]={value:new THREE.Color(hex)};
+   shader.vertexShader='varying vec2 alertMix;\n'+shader.vertexShader.replace('#include <color_vertex>',
+    THREE.ShaderChunk.color_vertex.replace('instanceColor','vec3(1.)')+
+    '\nalertMix=vec2(0.);\n#ifdef USE_INSTANCING_COLOR\nalertMix=instanceColor.rg;\n#endif\n');
+   shader.fragmentShader='varying vec2 alertMix; uniform float feedbackTone; uniform vec3 amberDay,amberNight,redDay,redNight;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+    #include <color_fragment>
+    vec3 amber=mix(amberDay,amberNight,feedbackTone);
+    vec3 red=mix(redDay,redNight,feedbackTone);
+    float partLight=mix(.42,1.,smoothstep(.02,.72,diffuseColor.g));
+    diffuseColor.rgb=diffuseColor.rgb*(1.-alertMix.x-alertMix.y)+partLight*(amber*alertMix.x+red*alertMix.y);
+   `);
+  };
+  copy.customProgramCacheKey=()=>'interaction-feedback-v1';
+  return copy;
+ }
  const pose=new THREE.Object3D(),matrix=new THREE.Matrix4(),contactPose=new THREE.Object3D();
  const contact=createTrafficContactShadows(maxTrafficVehicles);
  group.add(contact);
  let templates=[],assignments=new Map(),egoId=null;
  function release(entries){
   for(const entry of entries){
-   for(const {mesh}of entry.parts){mesh.removeFromParent();mesh.dispose();}
+   for(const {mesh}of entry.parts){mesh.removeFromParent();if(feedback)mesh.material.dispose();mesh.dispose();}
    entry.release();
   }
  }
@@ -31,7 +53,7 @@ export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
     template.traverseVisible(part=>{
      if(!part.isMesh)return;
      if(part.isSkinnedMesh)throw Error(`Traffic vehicle needs a prepared static mesh: ${model.id}`);
-     const mesh=new THREE.InstancedMesh(part.geometry,part.material,maxTrafficVehicles);
+     const mesh=new THREE.InstancedMesh(part.geometry,feedback?feedbackMaterial(part.material):part.material,maxTrafficVehicles);
      mesh.name=`Traffic ${model.id} / ${part.name}`;mesh.count=0;mesh.frustumCulled=false;
      mesh.renderOrder=part.renderOrder;mesh.layers.mask=part.layers.mask;
      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -46,7 +68,8 @@ export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
   for(const template of templates)for(const {mesh}of template.parts)group.add(mesh);
   release(previous);group.userData.modelIds=templates.map(template=>template.id);return true;
  }
- function update(cars,y){
+ function update(cars,y,dark=false){
+  tone.value=Number(dark);
   group.position.y=y;
   let contactCount=0;
   const alive=new Set(cars.map(car=>car.id));for(const id of assignments.keys())if(!alive.has(id))assignments.delete(id);
@@ -70,9 +93,9 @@ export function createTrafficVehicles(scene,{retain=()=>()=>{}}={}){
     mesh.count=batch.length;
     batch.forEach((car,i)=>{
      pose.scale.setScalar(car.growth??1);pose.position.set(car.x,0,car.z);pose.rotation.set(0,car.yaw,0);pose.updateMatrix();
-     if(car.trafficFeedback||mesh.instanceColor){
+     if(feedback){
       const {yellow:y=0,red:r=0}=car.trafficFeedback||{};
-      tint.copy(white).lerp(amber,y).lerp(red,r);
+      tint.setRGB(y,r,0);
       mesh.setColorAt(i,tint);
      }
      matrix.multiplyMatrices(pose.matrix,local);mesh.setMatrixAt(i,matrix);if(morph)mesh.setMorphAt(i,morph);

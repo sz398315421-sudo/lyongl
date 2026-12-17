@@ -1,3 +1,4 @@
+import {addRoadSymbols} from './interaction/road-symbols.js';
 import {laneRetireTiming,junctionApproachTiming,previewMotionSettings} from './motion-settings.js';
 import {createStudioEnvironment} from './studio-environment.js';
 import {attachGroundReflection} from './ground-reflection.js?v=139';
@@ -109,7 +110,7 @@ export class World {
   this.tailReflection=createTailLight();this.scene.add(this.tailReflection);
   this.roadGuidance=createRoadGuidance();this.scene.add(this.roadGuidance.mesh);
   this.scene.add(this.sky);this.scene.fog=new THREE.Fog('#c9dbea',85,280);this.car=car;this.scene.add(this.car);this.egoContact=createContactShadows(this.car);this.scene.add(this.egoContact);this.current=null;
-  this.vehicleIndicators=createVehicleIndicators();this.scene.add(this.vehicleIndicators.group);
+  this.vehicleIndicators=createVehicleIndicators(this);
   const target=new THREE.WebGLRenderTarget(width,height,{type:THREE.HalfFloatType,samples:width<=960?2:4});
   this.composer=new EffectComposer(this.renderer,target);this.composer.addPass(new RenderPass(this.scene,this.camera));
   this.composer.addPass(new OutputPass());
@@ -344,7 +345,20 @@ export class World {
   // Three mutually disjoint road rectangles meet on the exact same boundaries.
   this.road(0,w,70,near);if(crossroad)this.road(0,w,far,-260);
   this.plane(300,w,0,-40,.015,'road');
-  this.marks(w,3.7,70,-22.55,0,true,false);if(crossroad)this.marks(w,3.7,-57.45,-260,0,true,false);
+  // Inbound lane assignment: solid separators to a stop line; outbound lanes stay dashed.
+  // Stop line is 3m before the outer edge of each existing crosswalk.
+  const approachPaint=(hx,hz,stop)=>{
+   const rect=(offset,d,width,length,mat='white')=>this.plane(hx?length:width,hx?width:length,-hx*d-hz*offset,-40-hz*d+hx*offset,.032,mat);
+   const solidEnd=stop+45,limit=hx?150:hz<0?110:220;
+   // Share the stop/yellow boundary without overlapping paint.
+   const yellowWidth=.15,yellowOffset=.15,start=yellowOffset+yellowWidth/2,end=half-.25+.065;
+   rect((start+end)/2,stop,end-start,.18);
+   for(const off of [3.7,7.4]){rect(off,(stop+solidEnd)/2,.13,solidEnd-stop);for(let d=solidEnd;d<limit-2;d+=6)rect(off,d+1,.13,2);}
+   for(const off of [-3.7,-7.4])for(let d=half+4;d<limit-2;d+=6)rect(off,d+1,.13,2);
+   // Share the forward edge, with no overlap or half-depth step in the seam.
+   for(const off of [-yellowOffset,yellowOffset])rect(off,(stop-.09+limit)/2,yellowWidth,limit-stop+.09,'yellow');
+  };
+  approachPaint(0,-1,17.45);approachPaint(-1,0,17.25);approachPaint(1,0,17.25);if(crossroad)approachPaint(0,1,17.45);
   for(const side of [-1,1]){
    this.line(side*(half-.25),70,near+r);if(crossroad)this.line(side*(half-.25),far-r,-260);
    for(const edge of [-1,1]){
@@ -361,31 +375,33 @@ export class World {
     const paint=arc.map(([x,zz],i)=>{const u=i/48,n=Math.hypot(u,1-u);return[x-side*u/n*.25,zz-edge*(1-u)/n*.25];});this.pathRibbon(paint,.13,.028,'white');
    }
   }
-  for(let x=-140;x<140;x+=10){if(Math.abs(x)<19)continue;for(const off of [-7.4,-3.7,3.7,7.4])this.plane(3.8,.13,x,-40+off,.030,'white');for(const off of [-.105,.105])this.plane(5,.10,x,-40+off,.031,'yellow');}
   const crosswalkCount=14,crosswalkSpacing=1.5,crosswalkStripeWidth=.62,crosswalkLength=2.5;
   const stripeOffsets=Array.from({length:crosswalkCount},(_,i)=>(i-(crosswalkCount-1)/2)*crosswalkSpacing);
   for(const z of (crossroad?[-27,-53]:[-27]))this.plane(crosswalkCount*crosswalkSpacing,crosswalkLength,0,z,.035,'crosswalk');
   for(const x of [-12.8,12.8])this.plane(crosswalkCount*crosswalkSpacing,crosswalkLength,x,-40,.035,'crosswalk').rotation.z=Math.PI/2;
   this.curbs(w,70,near+r);if(crossroad)this.curbs(w,far-r,-260);
   else{this.box(w,.18,1.6,0,-.02,far-.8,'pavement');this.box(w,.20,.20,0,0,far-.1,'curb');this.plane(w,.13,0,far+.25,.028,'white');}
+  addRoadSymbols(this,id);
   this.prepareStructurePaint('junction');
-  this.junctionDimensions={crosswalkCount,crosswalkSpacing,crosswalkLength,crosswalkStripeWidth,stripeOffsets,camera:'high-angle',roadSurface:'disjoint shared boundaries',cornerRadius:r,corners:crossroad?4:2,edgePaint:'continuous shared curve endpoints',nearCrosswalk:-27,markingEnd:-22.55,stopLineVisible:false,stopLineCount:0};
+  this.junctionDimensions={crosswalkCount,crosswalkSpacing,crosswalkLength,crosswalkStripeWidth,stripeOffsets,camera:'high-angle',roadSurface:'disjoint shared boundaries',cornerRadius:r,corners:crossroad?4:2,edgePaint:'continuous shared curve endpoints',nearCrosswalk:-27,markingEnd:-22.55,stopLineVisible:true,stopLineCount:crossroad?4:3,inboundSolidLength:45,stopLineWidth:.18};
  }
- dividedCarriageway(w,deck){
+ dividedCarriageway(w,deck,back=70,front=-260){
   const medianWidth=1.6,oppositeX=-(w+medianWidth),start=this.root.children.length;
-  this.road(0,w,70,-260,deck);this.marks(w,3.7,70,-260,deck,false,false);
-  this.line(-w/2+.25,70,-260,deck);this.line(w/2-.25,70,-260,deck);
+  this.road(0,w,back,front,deck);this.marks(w,3.7,back,front,deck,false,false);
+  this.line(-w/2+.25,back,front,deck);this.line(w/2-.25,back,front,deck);
   for(const mesh of this.root.children.slice(start))mesh.position.x+=oppositeX;
   const medianX=-(w+medianWidth)/2;
-  this.plane(medianWidth,330,medianX,-95,deck+.025,'pavement');
-  this.box(.68,.62,330,medianX,deck+.31,-95,'curb',.05);
+  this.plane(medianWidth,back-front,medianX,(back+front)/2,deck+.025,'pavement');
+  this.box(.68,.62,back-front,medianX,deck+.31,(back+front)/2,'curb',.05);
   this.dividedRoad={lanesPerDirection:3,medianWidth,oppositeCenter:oppositeX,egoCenter:0,directions:2};
  }
  ramp(id,w){
   const exit=id==='06',half=w/2,branchHalf=3.7,sign=exit?1:-1;
   const toU=z=>exit?-z-8:z+60,toZ=u=>exit?-u-8:u-60;
   const sample=u=>{const t=Math.max(0,u),q=Math.min(t,60),x=1.85+.009*q*q+Math.max(0,t-60)*1.08,dx=.018*q,h=branchHalf*Math.sqrt(1+dx*dx);return{x,l:x-h,r:x+h};};
-  const near=Math.min(toU(70),toU(-260)),far=Math.max(toU(70),toU(-260));
+  // Include both the upstream cut-in and the full post-merge cruise.
+  const back=exit?180:70,front=exit?-260:-560;
+  const near=Math.min(toU(back),toU(front)),far=Math.max(toU(back),toU(front));
   // A single rounded nose joins the straight and curved edges with shared tangents.
   let join=0;while(sample(join).l<half+2.4)join+=.01;
   const end=join+2.5,handle=4.5,epsilon=.001,slope=(sample(end+epsilon).l-sample(end-epsilon).l)/(2*epsilon);
@@ -399,23 +415,24 @@ export class World {
   outline.forEach(([x,z],i)=>i?shape.lineTo(x,z):shape.moveTo(x,z));shape.closePath();this.flatShape(shape,.015,'road');
   const inset=(points,amount)=>points.map(([x,z],i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);return[x-dz/len*amount*sign,z+dx/len*amount*sign];});
   this.pathRibbon(inset(inner,.25),.13,.033,'white');this.pathRibbon(inset(outer,.25),.13,.033,'white');
-  this.line(-half+.25,70,-260);this.dashed(-1.85,70,-260);this.dashed(1.85,70,-260);
+  this.line(-half+.25,back,front);this.dashed(-1.85,back,front);this.dashed(1.85,back,front);
   let dist=0,previous=null;const dash=[];for(let u=near;u<=far;u+=.1){const x=sample(u).x,z=toZ(u);if(previous)dist+=Math.hypot(x-previous[0],z-previous[1]);if(x>half+.3&&dist%9<3.8){dash.push([x,z]);}else if(dash.length){if(dash.length>1)this.pathRibbon(dash,.13,.033,'white');dash.length=0;}previous=[x,z];}if(dash.length>1)this.pathRibbon(dash,.13,.033,'white');
   const startTangent=nose.getTangent(0),endTangent=nose.getTangent(1),branchTangent=new THREE.Vector3(slope,0,exit?-1:1).normalize();
+  addRoadSymbols(this,id);
   this.prepareStructurePaint('ramp');
   this.rampDimensions={lanes:2,laneWidth:3.7,width:7.4,surface:'single triangulated perimeter',nose:'tangent-continuous cubic',paintInset:.25,startTangentDot:startTangent.dot(new THREE.Vector3(0,0,sign)),endTangentDot:endTangent.dot(branchTangent)};
  }
  parking(id){if(['17','18','19'].includes(id))buildOutdoorParking(this);else buildParkingReference(this,id);buildParkedVehicles(this);}
- roadworks(w){
-  const startIndex=this.root.children.length;const inner=w/2-3.38,edge=w/2-.32,narrow=w<10;
-  this.roadworkZone={side:'right roadside lane',left:inner,right:edge,roadHalfWidth:w/2,taperStart:edge,taperEnd:inner,front:-10,back:-48,blocksEgoLane:narrow,bypass:narrow?'opposing lane':'adjacent lane',truck:{localX:w/2-1.85,x:w/2-1.85,z:-34,width:2.35,length:7.0}};
+ roadworks(w,{additionalClosedWidth=0,taperIntervals=4,coneSpacing=2.9,truckZ=-34,serviceTruck=true}={}){
+  const startIndex=this.root.children.length;const inner=w/2-3.38-additionalClosedWidth,edge=w/2-.32,narrow=w<10;
+  this.roadworkZone={side:'right roadside lane',left:inner,right:edge,roadHalfWidth:w/2,taperStart:edge,taperEnd:inner,front:-10,back:-Math.round(10+13*coneSpacing),blocksEgoLane:narrow,bypass:narrow?'opposing lane':'adjacent lane',truck:{localX:w/2-1.85,x:w/2-1.85,z:truckZ,width:2.35,length:7.0}};
   for(let i=0;i<14;i++){
-   const z=-10-i*2.9,t=Math.min(i/4,1),x=edge-t*(edge-inner);
+   const z=-10-i*coneSpacing,t=Math.min(i/taperIntervals,1),x=edge-t*(edge-inner);
    this.box(.48,.065,.48,x,.05,z,'cone',.025);
    const cone=new THREE.Mesh(new THREE.ConeGeometry(.23,.78,20),this.mat.cone);cone.position.set(x,.47,z);cone.castShadow=true;this.root.add(cone);
    const stripe=new THREE.Mesh(new THREE.CylinderGeometry(.085,.14,.18,20),this.mat.white);stripe.position.set(x,.48,z);stripe.castShadow=true;this.root.add(stripe);
   }
-  const tx=w/2-1.85,tz=-34;
+  if(!serviceTruck)return;const tx=w/2-1.85,tz=truckZ;
   const tire=new THREE.MeshStandardMaterial({color:'#202329',roughness:.87});
   const steel=new THREE.MeshStandardMaterial({color:'#7f8993',metalness:.5,roughness:.35});
   const part=(w,h,d,x,y,z,mat,round=.04)=>this.box(w,h,d,tx+x,y,tz+z,mat,round);
@@ -502,12 +519,12 @@ export class World {
    }
 
   }
-  if(['03','06','07'].includes(id))this.dividedCarriageway(w,deck);
+  if(['03','06','07'].includes(id))this.dividedCarriageway(w,deck,id==='06'?180:70,id==='07'?-560:-260);
   yield;
   if(['02','09','13','12'].includes(id))this.roadworks(w);
   yield;
   if(['02','09','13'].includes(id)){this.mat.water.roughness=.28;this.mat.water.metalness=.32;this.roundedWater(w);}
-  if(!['05','08',...parkingIds].includes(id)){const farX=id==='13'?18:0;this.road(farX,120,-256,-268,deck);}
+  if(!['05','08','06','07',...parkingIds].includes(id)){const farX=id==='13'?18:0;this.road(farX,120,-256,-268,deck);}
   // Center the ego in its lane. Elevation is added to camera and car together.
   this.car.position.set(carX,deck+.02,carZ);this.car.rotation.set(0,0,0);
   this.configureCamera(id,options);
@@ -615,8 +632,9 @@ export class World {
   this.vehicleNeedsFraming=false;this.options=options;
   const dark=mode==='dark',idx=dark?1:0,isParking=parkingIds.includes(id),isIndoor=['10','14','15','16'].includes(id),vegetated=trees&&catalog.find(s=>s.id===id).trees;
   for(const [key,pair]of Object.entries(this.colors)){this.mat[key].color.set(pair[idx]);if(!dark){const c=this.mat[key].color,l=.2126*c.r+.7152*c.g+.0722*c.b;c.lerp(new THREE.Color(l,l,l),.025);}}
-  const palettes={balanced:{road:'#404b59',ground:'#b9c4d1',pavement:'#dce3eb',building:'#cbd4df'},cool:{road:'#626974',ground:'#c1c9d3',pavement:'#d4d9e0',building:'#d3d7dd'},neutral:{road:'#68696b',ground:'#cccdce',pavement:'#d9dadb',building:'#dcdddd'},warm:{road:'#6c6965',ground:'#d1cec8',pavement:'#dfdbd4',building:'#e2dfd9'},soft:{road:'#7d7f82',ground:'#d5d7da',pavement:'#e0e2e5',building:'#e1e3e6'}};
+  const palettes={balanced:{road:'#343b45',ground:'#b9bfc9',pavement:'#d5dae2',building:'#c1c9d2'},cool:{road:'#626974',ground:'#c1c9d3',pavement:'#d4d9e0',building:'#d3d7dd'},neutral:{road:'#68696b',ground:'#cccdce',pavement:'#d9dadb',building:'#dcdddd'},warm:{road:'#6c6965',ground:'#d1cec8',pavement:'#dfdbd4',building:'#e2dfd9'},soft:{road:'#7d7f82',ground:'#d5d7da',pavement:'#e0e2e5',building:'#e1e3e6'}};
   if(!dark&&palettes[this.palette])for(const[k,c]of Object.entries(palettes[this.palette]))this.mat[k].color.set(c);
+  for(const m of this.root.children)if(m.userData.roadSymbol)m.material.color.copy(this.mat.white.color);
   this.mat.environmentBuilding.color.copy(this.mat.building.color);this.mat.shoreGrass.color.copy(this.mat.grass.color);this.mat.junctionGrass.color.copy(this.mat.grass.color);
   this.mat.whitePaint.color.copy(this.mat.white.color);this.mat.yellowPaint.color.copy(this.mat.yellow.color);this.mat.crosswalk.color.copy(this.mat.white.color);this.mat.lanePaint.color.copy(this.mat.white.color);for(const m of this.laneMaterials.values())m.color.copy(this.mat.white.color);
   for(const lawn of this.lawns){lawn.material=lawn.userData.junctionPersistent?this.mat.junctionGrass:this.waterBounds&&lawn.position.x>0?this.mat.shoreGrass:this.mat.grass;lawn.receiveShadow=false;}
@@ -870,7 +888,7 @@ export class World {
  }
  renderFrame(moving=false){
   if(this.suspended)return;
-  this.vehicleIndicators.group.visible=false;
+  const lamp=this.vehicleIndicators.update(this.turnIndicator,this.indicatorStrength);
   this.traffic?.syncWorld();
   const stats=this.performanceStats,started=stats?performance.now():0;if(stats){this.renderer.info.autoReset=false;this.renderer.info.reset();}
   const {id,mode,vehicle}=this.state,dark=mode==='dark',isParking=parkingIds.includes(id);
@@ -878,9 +896,9 @@ export class World {
   const shadowKey=JSON.stringify([this.car.position.toArray(),this.car.rotation.toArray(),vehicle,this.state.parkedCars,this.environmentGrowth.trees.value,this.environmentGrowth.roadworks.value,this.environmentGrowth.waterfront.value,this.layoutBlend.value,mode]);
   const shadowChanged=this.shadowSceneRoot!==this.root||this.shadowKey!==shadowKey||this.renderer.shadowMap.needsUpdate;
   const cameraKey=this.camera.matrixWorld.elements.join(',')+'|'+this.camera.projectionMatrix.elements.join(',');
-  const baseKey=[cameraKey,mode,this.width,this.height,this.layoutBlend.value,this.structureMotion?.environmentReveal??1].join('|');
-  const groundKey=[baseKey,this.environmentGrowth.buildings.value,this.waterMix.value,this.state.parkedCars,
-   isParking&&vehicle?this.car.position.toArray().join(',')+'|'+this.car.rotation.y:''].join('|');
+  const baseKey=[cameraKey,this.drivingDistance,mode,this.width,this.height,this.layoutBlend.value,this.structureMotion?.environmentReveal??1].join('|');
+  const groundKey=[baseKey,lamp,this.environmentGrowth.buildings.value,this.waterMix.value,this.state.parkedCars,
+   vehicle?this.car.position.toArray().join(',')+'|'+this.car.rotation.y:''].join('|');
   const waterKey=[baseKey,this.environmentGrowth.trees.value,this.environmentGrowth.roadworks.value,this.waterMix.value].join('|');
   const rootChanged=this.reflectionSceneRoot!==this.root;
   const waterChanged=this.waterMix.value>0&&(rootChanged||this.waterReflectionKey!==waterKey);
@@ -905,7 +923,7 @@ export class World {
   // Building reflection contains no sky; clear areas must not tint the ground.
   if(stats)stats.groundPasses++;
   this.mirror.position.y=isParking?0:-.14;this.mirror.updateMatrixWorld(true);
-  this.car.visible=isParking&&vehicle;
+  this.car.visible=vehicle;
   const priorBackground=this.scene.background,priorSky=this.sky.visible,priorAlpha=this.renderer.getClearAlpha(),priorClear=this.renderer.getClearColor(new THREE.Color());
   this.scene.background=null;this.sky.visible=false;this.renderer.setClearColor(0x000000,0);
   const reflectionExcluded=[];this.root.traverse(o=>{if(o.isMesh&&!o.userData.buildingOwned&&!this.parkingColumns.includes(o)&&!(isParking&&o.userData.sharedVehicleGeometry)){reflectionExcluded.push([o,o.visible]);o.visible=false;}});
@@ -929,7 +947,7 @@ export class World {
   this.car.visible=vehicle;this.tailReflection.visible=vehicle;updateTailLight(this.tailReflection,this.car,dark,isParking);this.renderer.shadowMap.needsUpdate=shadowChanged;
   this.egoContact.visible=vehicle;updateContactShadows(this.egoContact,this.car);
   this.roadGuidance.mesh.visible=showGuidance;
-  this.vehicleIndicators.update(this.car,this.turnIndicator,dark);
+
   this.vehicleDetail.setVehicleFrame(this.framing.vehicleFrame,vehicle);this.composer.render();
   this.shadowSceneRoot=this.root;this.shadowKey=shadowKey;this.shadowVehiclePosition=this.car.position.clone();this.shadowFrameAudit={updated:shadowChanged,car:this.shadowVehiclePosition.toArray(),contact:this.egoContact.position.toArray()};
   if(stats){stats.frames++;stats.drawCalls+=this.renderer.info.render.calls;stats.times.push(performance.now()-started);if(stats.times.length>120)stats.times.shift();}

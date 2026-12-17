@@ -2,12 +2,13 @@
 // of the wrapped road mesh, the render cadence, and the export resolution.
 import {planAdjacentCutIn,planLiveCutIn} from './adjacent-cut-in.js';
 import {planRoadLaneChange,continueTraffic} from './road-lane-change.js';
-import {coordinateWorkZone,planLiveWorkZone,ROADWORKS_CLEARED_DISTANCE,workZoneEdge,ROADWORKS_CONE_SPACING,ROADWORKS_CONE_START} from './roadworks-traffic.js';
+import {coordinateWorkZone,planRoadworksTraffic,planLiveWorkZone,ROADWORKS_CLEARED_DISTANCE,workZoneEdge,ROADWORKS_CONE_SPACING,ROADWORKS_CONE_START} from './roadworks-traffic.js';
 import {planJunctionTurn} from './junction-left-turn.js';
 import {createTrafficFeedback,feedbackFields} from './traffic-feedback.js';
 import {planParkingInteraction} from './parking-interactions.js';
 import {parkingVehicle,overlaps} from './parking-kinematics.js';
 import {interactionCameraLift} from './interaction-camera.js';
+import {requestedJunctionTiming,junctionLiftStart} from './junction-playback.js';
 import {DRIVING_EVENT_SECONDS} from './interaction-duration.js';
 
 export const catalogue={
@@ -57,38 +58,65 @@ function road(random,event,lanes,carry,settings){
   planRoadLaneChange(random,{egoX,laneWidth:side*width,live:{traffic,speed,cruiseSpeed:80/3.6}});
  return {duration,sample,egoX,origin:carry?.distance??0};
 }
-function work(random){
- const mirror=random()<.5?1:-1,speed=16+random()*6;
+function work(random,side,enabled){
+ const mirror=side==='right'?-1:1,speed=16+random()*6;
  const cars=[-1,0,1].flatMap(lane=>[-1,1].map(side=>({
   id:lane+'-'+side,x:width*lane,station:side*(34+random()*49),speed:14+random()*9,direction:-1
  })));
  const offset=planLiveWorkZone(cars,width,0,duration,speed).offset;
- const run=coordinateWorkZone(random,cars,{width,offset,duration,initial:{speed,entryX:0},
-  clearedDistance:ROADWORKS_CLEARED_DISTANCE+offset,adaptiveTraffic:true,extendUntilClear:true});
+ const options={width,offset,duration,initial:{speed,entryX:0},
+  clearedDistance:ROADWORKS_CLEARED_DISTANCE+offset,adaptiveTraffic:true,extendUntilClear:true};
+ const first=enabled?coordinateWorkZone(random,cars,options):planRoadworksTraffic(random,{...options,trafficEnabled:false});
+ let routes=[{time:0,enabled,run:first}];
+ const routeAt=t=>routes.findLast(r=>r.time<=t)??routes[0];
  const cones=Array.from({length:14},(_,i)=>{
   const s=ROADWORKS_CONE_START+ROADWORKS_CONE_SPACING*i;
   return {x:mirror*workZoneEdge(s,width),station:s+offset};
  });
- return {duration:run.timing.endAt,cones,mirror,egoX:0,sample(t){
+ return {get duration(){return routes.at(-1).run.timing.endAt},cones,mirror,egoX:0,
+ setTraffic(t,enabled){
+  if(routeAt(t).enabled===enabled)return;
+  const from=this.sample(t);
+  random.reset();
+  const run=planRoadworksTraffic(random,{...options,initial:{...from,entryX:0,time:t},trafficEnabled:enabled});
+  routes=routes.filter(r=>r.time<t);
+  routes.push({time:t,enabled,run,from});
+ },
+ sample(t){
+  const {run,enabled,from,time}=routeAt(t);
   const f=run.sample(t),m=run.timing;
-  return {...f,lift:interactionCameraLift(t,f.cameraRiseAt??m.signalAt,m.clearAt),
+  let lift=interactionCameraLift(t,f.cameraRiseAt??m.signalAt,m.clearAt);
+  if(from&&t<time+.75){
+   const u=(t-time)/.75,w=u**3*(10-15*u+6*u*u),path=f.pathX;
+   lift=lerp(from.lift,lift,w);
+   f.pathX=z=>lerp(from.pathX(z-f.distance+from.distance),path(z),w);
+   f.holdWeight=lerp(from.holdWeight??0,f.holdWeight??0,w);
+  }
+  return {...f,lift,workTraffic:enabled,
+   signal:t>=m.signalAt&&f.distance<f.mergeEnd,
    lamp:t>=m.signalAt&&f.distance<f.mergeEnd&&(t-m.signalAt)%.8<.4,lampSide:direction(-mirror),
    work:m};
  }};
 }
 function junction(random,vehicle,tee){
  // At a T junction the north arm is absent. Generate only legal cross traffic.
- const plan=planJunctionTurn(random,-23,null,-22.55,0,parkingVehicle(vehicle),tee);
+ const stopZ=-22.55+(vehicle.length||4.85)/2+.59,travel=38-stopZ;
+ const approach=requestedJunctionTiming(travel);
+ const plan=planJunctionTurn(random,stopZ,null,-22.55,0,parkingVehicle(vehicle),tee);
  const {turnAt,clearAt,duration}=plan.timing;
  const raw=t=>{
   const f=plan.sample(t);
-  const left=Math.max(0,3.5-t);
-  return {...f,z:f.z+2*left*left,speed:f.speed+4*left};
+  if(t>=3.5)return f;
+  const time=t*approach.stop/3.5,braking=Math.max(0,time-approach.cruise);
+  return {...f,z:38-approach.speed*(time-braking**2/(2*approach.brake)),
+   speed:approach.speed*(1-braking/approach.brake)*approach.stop/3.5};
  };
  const feedback=createTrafficFeedback(t=>{const f=raw(t);return {ego:f,traffic:f.traffic}},{duration});
  return {duration,sample(t){
   const f=raw(t);
-  return {...f,lampSide:'left',lift:interactionCameraLift(t,1.2,clearAt),turnAt,clearAt,
+  const u=Math.min(1,Math.max(0,(t-clearAt)/1.5));
+  const lift=t<clearAt?interactionCameraLift(t,junctionLiftStart(travel),clearAt):u<.2?1-u*u/.32:u>.8?(1-u)**2/.32:1-(u-.1)/.8;
+  return {...f,lampSide:'left',lift,turnAt,clearAt,wheelDistance:t<3.5?-f.z:f.distance-stopZ,
    traffic:f.traffic.map(c=>({...c,...feedbackFields(feedback(c.id,t))}))};
  }};
 }
@@ -101,11 +129,11 @@ function parking(event,layout,vehicle,random){
   try{p=planParkingInteraction(event,{...layout,vehicle,start:{x:0,z},arrivalHold});break}
   catch(error){if(!error.message.startsWith('No clear')||z===-1.35)throw error}
  }
- return {duration:p.duration,sample(t){
+ return {duration:p.duration,parking:p,sample(t){
   const f=p.sample(t),next=p.sample(t+.02).ego;
   return {...f.ego,speed:Math.hypot(f.ego.x-next.x,f.ego.z-next.z)/.02,
    focusZ:lerp(p.originalTarget.z,p.finalTarget.z,Math.min(1,Math.max(0,(t-p.switchAt)/1.8))),target:f.target,phase:f.phase,gear:f.gear,remaining:f.remaining,
-   lamp:t>=p.releaseAt&&!f.complete&&t%.8<.4,lampSide:direction(f.target.x),
+   lamp:0,signal:false,
    traffic:[{...f.actor,id:'parking-actor',...feedbackFields(p.feedback('parking-actor',t))}]};
  }};
 }
@@ -124,9 +152,9 @@ function clearPath(run,vehicle){
  }
  return true;
 }
-export function createRun({scene,event,seed,lanes=6,vehicle={},layout,carry,settings,tee=false}){
+export function createRun({scene,event,seed,lanes=6,vehicle={},layout,carry,settings,tee=false,side='left',workTraffic=true}){
  const random=rng(seed);
- const p=scene==='road'?road(random,event,lanes,carry,settings):scene==='elevated'?work(random):
+ const p=scene==='road'?road(random,event,lanes,carry,settings):scene==='elevated'?work(random,side,workTraffic):
   scene==='junction'?junction(random,vehicle,tee):scene==='ramp'?
   {duration,egoX:width,sample:planAdjacentCutIn(random,{layout:event==='exit'?'06':'07',egoX:width})}:
   parking(event,layout,vehicle,random);
@@ -136,28 +164,38 @@ export function createRun({scene,event,seed,lanes=6,vehicle={},layout,carry,sett
   if(p.egoX===undefined)return f;
   const mirror=p.mirror??1,distance=f.distance+(f.roadOffset??p.origin??0);
   return {...f,distance,x:p.egoX+mirror*f.x,yaw:mirror*f.yaw,z:-distance,
-   pathX:a=>mirror*f.pathX(-a),traffic:f.traffic.map(c=>({...c,x:c.x*mirror,yaw:c.yaw*mirror}))};
+   pathX:a=>mirror*f.pathX(-a),traffic:f.traffic.map(c=>({...c,x:c.x*mirror,yaw:c.yaw*mirror,...(mirror<0&&c.rearIndicator&&{rearIndicator:c.rearIndicator==='left'?'right':'left'})}))};
  };
  sample(0); // Bake risk and camera cues once, before starting the playback clock.
- const run={scene,event,seed,lanes,tee,duration:p.duration,cones:p.cones,sample};
+ const run={scene,event,seed,lanes,tee,side,parking:p.parking,get duration(){return p.duration},setTraffic:p.setTraffic?.bind(p),cones:p.cones,sample};
  if(!scene.match(/^(parking|outdoor)$/)&&!clearPath(run,vehicle))throw Error('Conflicting vehicle trajectories');
  return run;
 }
 
 // During the inter-event interval the same cars keep moving. The next
 // planner receives their actual relative positions, including a slow leader.
+// Complete a committed lateral move before handing off the same road and fleet.
+export function roadHandoff(run,t){
+ const f=run.sample(t),lane=f.laneChange,cut=f.cutInTiming;
+ const release=lane&&t>=lane.steerAt?lane.settledAt:cut&&t>=cut.merge?cut.inLane:t;
+ if(release>t&&Number.isFinite(release))return {release:Math.min(run.duration,release)};
+ const traffic=f.traffic.filter(c=>(c.growth??1)>.01).map(({id,x,z,speed,yaw,direction,growth,opacity})=>
+  ({id,x,z,speed,yaw,direction,growth,opacity}));
+ return {carry:{x:f.x,distance:f.distance,speed:f.speed,traffic,live:true}};
+}
+
 export function coast(run){
  const f=run.sample(run.duration),traffic=f.traffic.filter(c=>Math.abs(c.z)<145).map((c,i)=>({id:'carry-'+i,x:c.x,z:c.z,speed:c.speed,yaw:c.yaw,direction:c.direction}));
  const leader=traffic.filter(c=>c.direction<0&&Math.abs(f.x-c.x)<1.5&&c.z<0).sort((a,b)=>b.z-a.z)[0];
  const speed=leader?Math.min(f.speed,leader.speed):f.speed;
  const fleet=continueTraffic(traffic,t=>[{x:f.x,station:t*speed,speed,direction:-1}]);
- return t=>({...f,distance:f.distance+t*speed,z:f.z-t*speed,speed,traffic:fleet(t,t*speed),lift:0,lamp:0,brakeStrength:0,pathX:()=>f.x});
+ return t=>({...f,distance:f.distance+t*speed,z:f.z-t*speed,speed,traffic:fleet(t,t*speed),lift:0,lamp:0,signal:false,brakeStrength:0,pathX:()=>f.x});
 }
 export function guidance(run,frame,time){
  if(frame.pathX)return a=>({x:frame.pathX(a),z:frame.z-a,yaw:Math.atan2(frame.pathX(a-.1)-frame.pathX(a+.1),.2)});
  // Arc-length table for a turning path, also usable while stationary.
  const points=[{...frame,s:0}];
- for(let t=time+.1;t<=run.duration&&points.at(-1).s<38;t+=.1){
+ for(let t=time+.1;t<=run.duration&&points.at(-1).s<64;t+=.1){
   const f=run.sample(t),last=points.at(-1),d=Math.hypot(f.x-last.x,f.z-last.z);
   if(d>.001)points.push({...f,s:last.s+d});
  }

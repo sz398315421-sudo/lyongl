@@ -1,91 +1,48 @@
 import * as THREE from 'three';
-
-export function createVehicleIndicators(){
- const group=new THREE.Group();
- group.name='Ego turn indicators';
- group.visible=false;
- const shape=new THREE.SphereGeometry(1,12,8);
- const lens=new THREE.MeshBasicMaterial({color:'#ffc23b',toneMapped:false,transparent:true,depthWrite:false});
- const halo=new THREE.MeshBasicMaterial({color:'#ff9933',transparent:true,opacity:.19,toneMapped:false,depthWrite:false});
- const reflectionShape=new THREE.PlaneGeometry(.64,1.12);
- const reflectionMaterial=new THREE.ShaderMaterial({
-  transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,
-  uniforms:{brightness:{value:.34}},
-  vertexShader:`varying vec2 uvPoint;
-   void main(){uvPoint=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 uvPoint;
-   uniform float brightness;
-   void main(){
-    vec2 delta=uvPoint*2.-1.;
-    float glow=pow(max(0.,1.-dot(delta,delta)),2.);
-    gl_FragColor=vec4(.97,.40,.035,glow*brightness);
-    #include <colorspace_fragment>
-   }`
- });
- const lamps={left:[],right:[]};
- for(const side of Object.keys(lamps)){
-  for(let end=0;end<2;end++){
-   const bulb=new THREE.Mesh(shape,lens),glow=new THREE.Mesh(shape,halo);
-   const reflection=new THREE.Mesh(reflectionShape,reflectionMaterial);
-   bulb.userData.displayOverlay=glow.userData.displayOverlay=reflection.userData.displayOverlay=true;
-   glow.renderOrder=2;
-   reflection.rotation.x=-Math.PI/2;
-   const lamp=new THREE.Group();
-   group.add(lamp,reflection);lamp.add(bulb,glow);
-   lamps[side].push({lamp,reflection});
-  }
- }
- let mountedCar=null;
- const ray=new THREE.Raycaster(),along=new THREE.Vector3(1,0,0);
- function placeLamps(car){
-  car.updateWorldMatrix(true,true);
-  const inverse=car.matrixWorld.clone().invert(),bounds=new THREE.Box3(),local=new THREE.Matrix4(),meshes=[];
-  car.traverseVisible(mesh=>{
+// Highlight vertices belonging to the existing rear lamps. The same pulse
+// is captured by the existing vehicle mirror, using the road material response.
+export function createVehicleIndicators(world){
+ const pulse={value:0},side={value:-1},installed=new WeakSet();let lampVertices=0;
+ function install(){
+  const car=world.car;if(!car?.children.length||car===current)return;current=car;
+  lampVertices=0;
+  car.updateMatrixWorld(true);const inverse=car.matrixWorld.clone().invert();
+  const length=car.userData.vehicleSpec?.length||4.85;
+  const model=car.userData.vehicleSpec?.id||'x6';
+  // The assets merge tail, reflector and auxiliary lamp surfaces. Limit the
+  // indicator to the main cluster; never flash lower fascia or high brake lamps.
+  const lampBand=({ 'model-3':[.72,.96], x6:[1.08,1.16], ix:[1.01,1.07], xc90:[1.17,1.39],
+   'clk-gtr':[.50,.62],artura:[.70,.76],'911-gt3-r':[.64,.71],'lynk-05':[1.06,1.19] })[model]??[.72,1.2];
+  car.traverse(mesh=>{
    if(!mesh.isMesh)return;
-   if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
-   local.multiplyMatrices(inverse,mesh.matrixWorld);
-   bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(local));
-   meshes.push(mesh);
+   if(installed.has(mesh)){lampVertices+=mesh.userData.draftLeftLampVertices||0;return;}installed.add(mesh);
+   const materials=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+   const isLamp=m=>model==='911-gt3-r'?/lights_glass|carbon_fiber_lights/i.test(m.name):
+    model==='clk-gtr'?/redglass|clearglass/i.test(m.name):
+    ['tail','tail-lens'].includes(m.userData.surfaceRole)||(/tail|rear.?light|^lights$/i.test(m.name))||(m.color?.r>m.color?.g*2.5&&m.color?.r>m.color?.b*2.5&&m.emissiveIntensity>0);
+   if(!materials.some(isLamp))return;
+   const transform=new THREE.Matrix4().multiplyMatrices(inverse,mesh.matrixWorld),positions=mesh.geometry.attributes.position,point=new THREE.Vector3();let count=0,hasRearLamp=false;
+   for(let i=0;i<positions.count;i++){point.fromBufferAttribute(positions,i).applyMatrix4(transform);if(Math.abs(point.x)>.3&&point.z>length*.32&&point.y>=lampBand[0]&&point.y<=lampBand[1]){hasRearLamp=true;if(point.x<0)count++;}}
+   if(!hasRearLamp)return;lampVertices+=count;mesh.userData.draftLeftLampVertices=count;
+   const patch=material=>{
+    if(!isLamp(material))return material;
+    const copy=material.clone(),compile=material.onBeforeCompile,key=material.customProgramCacheKey();
+    copy.onBeforeCompile=(shader,renderer)=>{compile.call(copy,shader,renderer);shader.uniforms.draftLeftPulse=pulse;shader.uniforms.draftLampSide=side;shader.uniforms.draftLampTransform={value:transform};shader.uniforms.draftLampBounds={value:new THREE.Vector3(length*.32,lampBand[0],lampBand[1])};
+     shader.vertexShader='varying vec3 vDraftLampLocal;uniform mat4 draftLampTransform;\n'+shader.vertexShader;
+     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvDraftLampLocal=(draftLampTransform*vec4(transformed,1.0)).xyz;');
+     shader.fragmentShader='varying vec3 vDraftLampLocal;uniform vec3 draftLampBounds;uniform float draftLeftPulse;uniform float draftLampSide;\n'+shader.fragmentShader;
+     shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>','float lampMask=step(.3,vDraftLampLocal.x*draftLampSide)*step(draftLampBounds.x,vDraftLampLocal.z)*step(draftLampBounds.y,vDraftLampLocal.y)*step(vDraftLampLocal.y,draftLampBounds.z);\noutgoingLight=mix(outgoingLight,vec3(2.4,.50,.018),lampMask*draftLeftPulse);\n#include <opaque_fragment>');};
+    copy.customProgramCacheKey=()=>key+'-rear-indicator-v4';return copy;
+   };
+   mesh.material=Array.isArray(mesh.material)?materials.map(patch):patch(mesh.material);
   });
-  if(bounds.isEmpty())return false;
-  const y=bounds.min.y+(bounds.max.y-bounds.min.y)*.54;
-  for(const [side,sign] of [['left',-1],['right',1]]){
-   const edge=side==='left'?bounds.min.x:bounds.max.x;
-   for(const [index,end] of [-1,1].entries()){
-    const z=end<0?bounds.min.z:bounds.max.z;
-    const forward=new THREE.Vector3(0,-.32,-end).transformDirection(car.matrixWorld);
-    const pointAt=offset=>{
-     const x=edge*offset;
-     ray.set(new THREE.Vector3(x,y+.32,z+end).applyMatrix4(car.matrixWorld),forward);
-     const hit=ray.intersectObjects(meshes,false)[0];
-     if(!hit)return new THREE.Vector3(x,y,z+end*.035);
-     const surface=hit.point.applyMatrix4(inverse);
-     return surface.add(new THREE.Vector3(sign*.025,.065,end*.095));
-    };
-    const inside=pointAt(.64),outside=pointAt(.87);
-    const tangent=outside.clone().sub(inside).multiplyScalar(sign);
-    const width=THREE.MathUtils.clamp(tangent.length()*.58,.12,.19);
-    const {lamp,reflection}=lamps[side][index];
-    lamp.position.copy(inside).lerp(outside,.5);
-    lamp.quaternion.setFromUnitVectors(along,tangent.normalize());
-    lamp.children[0].scale.set(width,.054,.061);
-    lamp.children[1].scale.set(width+.050,.083,.095);
-    reflection.position.set(lamp.position.x+sign*.11,.004,lamp.position.z+end*.27);
-   }
-  }
-  mountedCar=car;
-  return true;
  }
- return {
-  group,
-  update(car,direction,dark){
-   if(!direction||!car.visible||(mountedCar!==car&&!placeLamps(car))){group.visible=false;return;}
-   group.position.copy(car.position);
-   group.quaternion.copy(car.quaternion);
-   group.scale.copy(car.scale);
-   reflectionMaterial.uniforms.brightness.value=dark?.65:.41;
-   for(const [side,markers] of Object.entries(lamps))for(const {lamp,reflection} of markers)lamp.visible=reflection.visible=side===direction;
-   group.visible=true;
-  }
- };
+ let current;
+ return {update(direction,strength=1){
+  if(direction)install();
+  pulse.value=direction?Number(strength):0;
+  side.value=direction==='right'?1:-1;
+  world.indicatorLampVertices=lampVertices;
+  return pulse.value*side.value;
+ }};
 }

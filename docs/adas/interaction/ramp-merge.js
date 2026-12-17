@@ -306,6 +306,7 @@ export function planRampMerge(random, egoX, {mainlineTraffic} = {}) {
    ...motion, roadOffset, rampMerge, x: path(distance) - egoX,
    yaw: drivingHeading(path, distance), cameraYaw: rampCameraHeading(laneX, distance),
    pathX: z => path(distance - z),
+   signal: time >= signal && time < signalEnd,
    lamp: Number(time >= signal && time < signalEnd && (time - signal) % .8 < .4),
    lampSide: 'left',
    lift: chosen.waiting ? 0 : maneuverCameraLift(time, decisionAt, settledAt, mergeAt),

@@ -18,7 +18,7 @@ export function attachGroundReflection(material,world,custom=false){
  material.customProgramCacheKey=()=> 'localized-building-reflection-r19-'+custom;
 }
 export function createParkingSurface(world,tone,outdoor=false){
- const swatches={balanced:[[.37,.435,.52],[.37,.435,.52],[.54,.62,.72]],current:[[.48,.59,.77],[.26,.35,.48],[.66,.94,1.45]],cool:[[.59,.61,.64],[.43,.46,.50],[.72,.74,.77]],neutral:[[.61,.62,.63],[.46,.47,.48],[.72,.73,.74]],warm:[[.64,.62,.59],[.49,.47,.44],[.75,.73,.69]],soft:[[.67,.68,.69],[.53,.54,.55],[.77,.78,.79]]};
+ const swatches={balanced:[[.485,.50,.53],[.485,.50,.53],[.64,.66,.69]],current:[[.48,.59,.77],[.26,.35,.48],[.66,.94,1.45]],cool:[[.59,.61,.64],[.43,.46,.50],[.72,.74,.77]],neutral:[[.61,.62,.63],[.46,.47,.48],[.72,.73,.74]],warm:[[.64,.62,.59],[.49,.47,.44],[.75,.73,.69]],soft:[[.67,.68,.69],[.53,.54,.55],[.77,.78,.79]]};
  const c=swatches[world.palette]||swatches.current;
  const floor=new THREE.ShaderMaterial({uniforms:{tone,outdoor:{value:outdoor?1:0},horizon:world.sky.material.uniforms.bottom,base:{value:new THREE.Vector3(...c[0])},centerTone:{value:new THREE.Vector3(...c[1])},farTone:{value:new THREE.Vector3(...c[2])}},toneMapped:false,depthWrite:true,vertexShader:'varying vec3 p;void main(){p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',fragmentShader:`uniform float tone;uniform float outdoor;uniform vec3 horizon;uniform vec3 base;uniform vec3 centerTone;uniform vec3 farTone;varying vec3 p;
 float grain(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}

@@ -1,3 +1,5 @@
+import {createInteractionRibbon} from './interaction/ribbon.js';
+import {accentRadiance} from './interaction/path-color.js';
 import * as THREE from 'three';
 import {canExitRamp,sampleRampExit} from './ramp-exit.js';
 
@@ -94,21 +96,25 @@ export function createRoadGuidance(){
  const segments=96,positions=new Float32Array((segments+1)*2*3),uv=new Float32Array((segments+1)*2*2),indices=[];
  for(let i=0;i<=segments;i++)for(let edge=0;edge<2;edge++){const vertex=i*2+edge;uv[vertex*2]=edge;uv[vertex*2+1]=i/segments;if(i<segments&&edge===0){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}}
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3).setUsage(THREE.DynamicDrawUsage));geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));geometry.setIndex(indices);
- const material=createGuidanceMaterial();
+ const material=createGuidanceMaterial(),ribbon=createInteractionRibbon();
+ let customInk;
  const mesh=new THREE.Mesh(geometry,material);mesh.name='ADAS forward guidance';mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=4;mesh.userData.displayOverlay=true;
  const api={mesh,enabled:true,time:0,color:defaultGuidanceColor,setColor(color){
-  api.color=normalizeGuidanceColor(color,api.color);material.uniforms.guideColor.value.copy(guidanceColorVector(api.color));return api.color;
+  api.color=normalizeGuidanceColor(color,api.color);material.uniforms.guideColor.value.copy(guidanceColorVector(api.color));customInk=api.color===defaultGuidanceColor?null:accentRadiance(api.color);return api.color;
  },update(world){
   const {car,state}=world,driving=guidanceSceneIds.includes(state?.id);
   mesh.visible=api.enabled&&driving&&!!state.vehicle;if(!mesh.visible)return;
-  const near=(car.userData.vehicleSpec.length||4.85)*.40;let far=world.interactionRange??34;
+  const event=world.interactionRibbon;
+  mesh.material=event?ribbon:material;
+  const near=event?.near??(car.userData.vehicleSpec.length||4.85)*.40;let far=event?.far??34;
   const zone=world.roadworkZone;
   if(state.roadworks&&zone&&car.position.x+1.05>=zone.left&&car.position.x-1.05<=zone.right&&car.position.z>zone.front)far=Math.min(far,car.position.z-zone.front-3.5);
-  if(far<=near+.3){mesh.visible=false;return;}
+  if(far<=near+(event?(event.stopping?.02:2):.3)){mesh.visible=false;return;}
+  if(event)ribbon.userData.sync(world,customInk);
   for(let i=0;i<=segments;i++){
    const ahead=near+(far-near)*i/segments;
    const point=sampleDrivingGuidance(world,ahead);
-   const dx=Math.cos(point.yaw),dz=-Math.sin(point.yaw),width=.70;
+   const dx=Math.cos(point.yaw),dz=-Math.sin(point.yaw),width=event?.50:.70;
    for(let edge=0;edge<2;edge++){const side=edge?1:-1,offset=(i*2+edge)*3;positions[offset]=point.x+side*width*dx;positions[offset+1]=car.position.y+.035;positions[offset+2]=point.z+side*width*dz;}
   }
   geometry.attributes.position.needsUpdate=true;material.uniforms.dark.value=state.mode==='dark'?1:0;

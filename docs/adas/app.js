@@ -199,7 +199,7 @@ function syncScenePlayback(snapshot=scenePlayback.snapshot()){
  for(const button of document.querySelectorAll('button[data-screen-format]'))button.disabled=!ready;
  sceneMotionControls.sync(selected,ready,snapshot);roadAssistControls?.sync(selected,ready,snapshot,world);
  sceneWeather.sync(weather,{outdoor:selected!=='parking',mode,ready:vehicleFullReady&&!vehicleChanging&&!world.suspended&&!exporting});
- signalSound.sync(snapshot,exporting);
+ if(!world.interactionActive)signalSound.sync(snapshot,exporting);
  parkingHmi.sync(selected,snapshot);
  trafficFlow.externalAnimation=snapshot.status==='playing'||cruise.running;
  trafficFlow.setExporting(!!world.interactionActive||exporting||!!$('export-dialog')?.open);
@@ -714,7 +714,7 @@ async function exportAssets(format='image',scale=1){
  finally{Object.assign(exportSize,baseSize);exporting=false;exportControls.setBusy(false);$('download').disabled=!vehicleFullReady||vehicleChanging||world.suspended||preview.dataset.renderPending==='true';syncScenePlayback();studioExport.refresh();}
 }
 
-interaction=mountInteractions({
+interaction=mountInteractions({signalSound,
  world,current:()=>({scene:selected,state:state()}),sync:()=>syncScenePlayback(),refresh:()=>studioExport.refresh(),
  traffic:()=>trafficFlow.snapshot(),settings:()=>trafficFlow.settings,weather:ms=>sceneWeather.setInteractionTime(ms),
  async prepare(scene,event,valid,replay){
