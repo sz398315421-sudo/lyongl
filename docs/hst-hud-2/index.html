@@ -59,13 +59,13 @@ button:focus-visible{outline:3px solid #8291d8;outline-offset:3px}
   }
   eye.onclick=()=>reveal(input.type==='password');
   input.oninput=()=>{msg.textContent='';input.removeAttribute('aria-invalid')};
-  const digest='fcfd9db1edbf48b31e149e49a677ad7c21b675143aba18c100fdcae0edf33e77';
+  const digest='9625ef85246983e066c06724ea58a27318ae65d51abbbe1592acf19511e49043';
   async function load(){
     try {
       const res=await fetch('./content.bin?v='+digest.slice(0,16),{credentials:'omit'});
       if(!res.ok)return null;
       const bytes=new Uint8Array(await res.arrayBuffer());
-      if(bytes.length!==22872529)return null;
+      if(bytes.length!==13659628)return null;
       const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
       return Array.from(sum,x=>x.toString(16).padStart(2,'0')).join('')===digest?bytes:null;
     } catch {return null}
