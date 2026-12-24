@@ -181,7 +181,7 @@ function showroom(){
 }
 function assembly(){
   const frame=$('#assembly'),range=$('#spread'),parts=all('.part'),links=all('.product-nav a')
-  const updateBeam = opticalFlow(frame,parts)
+  const flow = opticalFlow(frame,parts,i=>choose(i,false))
   let active=1,touched=false,anim=0
   function set(v){
     v=Math.round(v)
@@ -189,7 +189,7 @@ function assembly(){
     frame.style.setProperty('--amt',v/100)
     frame.style.setProperty('--percent',v+'%')
     $('#machine').classList.toggle('ready',v>=64)
-    updateBeam(v)
+    flow.update(v)
     range.setAttribute('aria-valuetext',v+'% 展开')
   }
   function slide(v){
@@ -207,7 +207,7 @@ function assembly(){
     })
     $('.readout [aria-live] b').textContent='0'+(active+1)+'　'+parts[active].querySelector('b').textContent
     $('.readout [aria-live] p').textContent=parts[active].querySelector('small').textContent
-    if(open) sequence(all('.readout [aria-live] > *'))
+    if(open) flow.seek(active)
     if(open){touched=true;if(range.value<95)slide(100)}
   }
   parts.forEach((el,i)=>el.onclick=()=>choose(i))
@@ -217,7 +217,7 @@ function assembly(){
   $('#open-machine').onclick=()=>{touched=true;slide(100)}
   range.onpointerdown=()=>{touched=true;cancelAnimationFrame(anim)}
   range.oninput=()=>{touched=true;cancelAnimationFrame(anim);set(+range.value)}
-  choose(1,false);set(0)
+  choose(3,false);set(0)
   const observer=new IntersectionObserver(([e])=>{
     if(e.isIntersecting){observer.disconnect();if(!touched)slide(100)}
   },{threshold:.42})
@@ -290,90 +290,154 @@ if ('IntersectionObserver' in window) {
   }
 }
 
-/* Illustrative light path in the coordinate system of the exploded layers. */
-function opticalFlow(frame,parts) {
-  const canvas = $('#beam'), ctx = canvas.getContext('2d')
-  if (!ctx) return ()=>{}
-  let amount=0, visible=false, raf=0, dirty=true
-  let w,h,x,y,lens,guide,exit,source
-  function layout() {
-    // offsetTop/Left give the centres before the parts' translate(-50%,-50%).
-    const optic=parts[2], size=optic.offsetWidth
-    const margin=Math.ceil(size*.12)
-    source=size*.28
-    x=source+margin
-    y=margin
-    const top=parts[0].offsetTop-size*.105
-    lens=optic.offsetTop-size*.074-top+y
-    guide=parts[1].offsetTop-size*.052-top+y
-    exit=y
-    w=Math.ceil(x+margin)
-    h=Math.ceil(lens+margin)
-    const ratio=Math.min(devicePixelRatio,2)
-    canvas.width=Math.ceil(w*ratio)
-    canvas.height=Math.ceil(h*ratio)
-    Object.assign(canvas.style,{width:w+'px',height:h+'px',
-      left:optic.offsetLeft+size*.018-x+'px',top:top-y+'px'})
-    ctx.setTransform(ratio,0,0,ratio,0,0)
+/* Coordinates from the illustrative Blender assembly. The animation explains
+   the functions of the layers, not measured ray paths or device timings. */
+function opticalFlow(frame,parts,highlight) {
+  const canvas=$('#beam'), g=canvas.getContext('2d')
+  if(!g) return {update(){},seek(){}}
+  const order=[3,2,1,0,4], duration=2900
+  let index=0, elapsed=0, last=0, visible=false, open=false, raf=0, dirty=true
+  let width,height,centres,unit
+  function layout(){
+    width=parts[2].offsetWidth
+    const top=parts[0].offsetTop-width*.36
+    centres=parts.map(el=>el.offsetTop-top)
+    height=Math.ceil(centres[4]+width*.34)
+    unit=Math.max(.72,Math.min(1.55,width/400))
+    const ratio=Math.min(2,devicePixelRatio)
+    canvas.width=Math.ceil(width*ratio)
+    canvas.height=Math.ceil(height*ratio)
+    Object.assign(canvas.style,{width:width+'px',height:height+'px',
+      left:parts[2].offsetLeft-width/2+'px',top:top+'px'})
+    g.setTransform(ratio,0,0,ratio,0,0)
     dirty=false
   }
-  function glow(cx,cy,r,a) {
-    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r)
-    g.addColorStop(0,'rgba(255,245,211,'+a+')')
-    g.addColorStop(.23,'rgba(255,104,50,'+a*.75+')')
-    g.addColorStop(1,'rgba(255,49,14,0)')
-    ctx.fillStyle=g
-    ctx.fillRect(cx-r,cy-r,2*r,2*r)
+  // Orthographic camera at (8.7,-10,4.72), scale 7.6. Each layer has its own
+  // screen-space offset because the user controls the exploded spacing.
+  function project(layer,x,y,z){
+    return [width*(.5+(.7545*x+.6564*y)/7.6),
+      centres[layer]+width*(.2202*x-.2531*y-.942*z)/7.6]
   }
-  function paint(now) {
-    raf=0
-    if(dirty) layout()
-    const t=reduced.matches ? 0 : now*.001
-    const unit=Math.min(1.6,Math.max(.72,source/105))
-    const pulse=.78+.2*Math.sin(t*4)
-    ctx.clearRect(0,0,w,h)
-    ctx.globalCompositeOperation='lighter'
-    // Soft beam expands above the waveguide.
-    const spread=source*.19
-    const wash=ctx.createLinearGradient(x-spread,0,x+spread,0)
-    for(const [stop,a] of [[0,0],[.5,.27],[1,0]]) wash.addColorStop(stop,'rgba(255,65,18,'+a+')')
-    ctx.fillStyle=wash
-    ctx.beginPath()
-    ctx.moveTo(x-3,lens);ctx.lineTo(x-spread,exit);ctx.lineTo(x+spread,exit);ctx.lineTo(x+3,lens);ctx.fill()
-    ctx.beginPath()
-    ctx.moveTo(x-source,lens+source*.08);ctx.lineTo(x,lens);ctx.lineTo(x,exit)
-    ctx.strokeStyle='rgba(255,85,40,.55)'
-    ctx.lineWidth=unit
-    ctx.shadowBlur=7;ctx.shadowColor='#ff481e';ctx.stroke()
-    const length=source+lens-exit
-    for(let i=0;i<68;i++){
-      const d=((i*.618034+t*(.43+.045*(i%6)))%1)*length
-      const rising=d>source
-      const f=(d-source)/(lens-exit)
-      const jitter=Math.sin(i*31.7+t*2.4)*unit
-      const px=rising ? x+jitter*(1.8+Math.max(0,f)*8) : x-source+d
-      const py=rising ? lens-d+source : lens+(source-d)*.08+jitter*2
-      const r=(.55+i%5*.24)*unit
-      ctx.strokeStyle=i%3 ? '#ff6433' : '#ffdfac'
-      ctx.lineWidth=r
-      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-(rising?0:r*2),py+(rising?r*2:0));ctx.stroke()
+  function spot([x,y],color,r,alpha){
+    r*=unit
+    const light=g.createRadialGradient(x,y,0,x,y,r)
+    light.addColorStop(0,'white')
+    light.addColorStop(.16,color)
+    light.addColorStop(1,color+'00')
+    g.globalAlpha=alpha
+    g.fillStyle=light
+    g.fillRect(x-r,y-r,r*2,r*2)
+  }
+  function trail(points,color,phase,count=5,strength=1){
+    g.strokeStyle=color
+    g.globalAlpha=strength*.5
+    g.lineWidth=unit
+    g.beginPath()
+    for(const [x,y] of points)g.lineTo(x,y)
+    g.stroke()
+    for(let j=0;j<count;j++){
+      const u=((phase+j/count)%1)*(points.length-1)
+      const k=Math.floor(u), a=points[k], b=points[k+1]
+      const x=a[0]+(b[0]-a[0])*(u-k),y=a[1]+(b[1]-a[1])*(u-k)
+      spot([x,y],color,4.6,strength)
     }
-    ctx.shadowBlur=0
-    glow(x-source,lens+source*.08,10*unit,.8)
-    glow(x,lens,21*unit,pulse)
-    glow(x,guide,16*unit,.85)
-    glow(x,exit,23*unit,pulse)
-    if(!reduced.matches) raf=requestAnimationFrame(paint)
   }
-  function sync() {
+  const red='#ff5228',gold='#ffac51',blue='#32caff'
+  function draw(layer,t){
+    g.clearRect(0,0,width,height)
+    g.globalCompositeOperation='lighter'
+    const pulse=.78+.2*Math.cos(t*4*Math.PI)
+    const lens=project(2,-.354,.646,.36), input=project(1,-.92,.64,.495)
+    if(layer===3){
+      // Signal activity at the four rows of chips.
+      for(const y of [-1.24,-.4,.4,1.24]){
+        const chips=[-1.75,-.86,0,.86,1.75].map(x=>project(3,x,y,.02))
+        trail(chips,blue,t*1.7+y+2,3)
+        spot(chips[Math.floor((t*5+y+2)%5)],blue,12,pulse)
+      }
+    }else if(layer===2){
+      // Show the three source channels locally; the internal relay is not documented.
+      ;[red,'#4bff90','#4097ff'].forEach((color,j)=>{
+        const y=-.95+j*.684
+        const led=project(2,-1.776,y,.25)
+        spot(led,color,11,pulse)
+        trail([led,project(2,-1.16,y,.256)],color,3*t,2)
+      })
+      spot(lens,red,20,pulse)
+      trail([lens,input],red,1.8*t,7)
+      spot(input,gold,10,pulse)
+    }else if(layer===1 || layer===0){
+      const rays=[.46,.64,.82]
+      if(layer===1){
+        spot(input,gold,13,pulse)
+        rays.forEach((y,j)=>{
+          const ray=[input]
+          for(let k=0;k<=16;k++)
+            ray.push(project(1,-.92+.16*k,y,k%2?.356:.482))
+          trail(ray,red,t*1.65+j*.05,7,.77)
+        })
+      }
+      // Six partially reflecting strips and the curved clear aperture.
+      for(let k=0;k<6;k++){
+        const x=-.08+.358*k,y=.64
+        const facet=project(1,x,y,.421)
+        const windowZ=.526+.905*((y+2)/4)**1.86
+        const glass=project(0,x,y,windowZ)
+        if(layer===1){
+          spot(facet,red,9,pulse)
+          trail([facet,glass],gold,t*1.4+k*.12,3,.43)
+        }else{
+          trail([facet,glass],red,t*1.7+k*.07,5,.84)
+          spot(glass,gold,12,pulse)
+          const out=project(0,x,y,windowZ+.65)
+          trail([glass,out],gold,t*2.2+k*.07,2,.55)
+        }
+      }
+    }else{
+      // Distributed warmth on the base and along the grille, not optical emission.
+      for(let j=0;j<18;j++){
+        const x=-1.65+j*.2
+        const heat=.5+.45*Math.cos(6.28*(t*2-j/18))
+        spot(project(4,x,-2.112,-.63),gold,9,heat)
+        for(let row=0;row<3;row++)
+          spot(project(4,x,-1.35+row*1.2,-.16),red,21,heat*.19)
+      }
+    }
+    g.globalAlpha=1
+  }
+  function tick(now){
+    raf=0
+    if(dirty)layout()
+    if(last && !reduced.matches)elapsed+=Math.min(100,now-last)
+    last=now
+    if(elapsed>=duration){
+      elapsed-=duration
+      index=(index+1)%order.length
+      highlight(order[index])
+    }
+    draw(order[index],elapsed/duration)
+    if(!reduced.matches)raf=requestAnimationFrame(tick)
+  }
+  function sync(){
     cancelAnimationFrame(raf)
-    canvas.hidden=amount<64
-    if(canvas.hidden || !visible || document.hidden) return
-    raf=requestAnimationFrame(paint)
+    last=0
+    canvas.hidden=!open
+    if(open && visible && !document.hidden)raf=requestAnimationFrame(tick)
   }
   new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(frame)
   new ResizeObserver(()=>{dirty=true;sync()}).observe(frame)
   reduced.addEventListener('change',sync)
   document.addEventListener('visibilitychange',sync)
-  return value=>{amount=value;dirty=true;sync()}
+  return {
+    update(value){
+      dirty=true
+      open=value>=64
+      sync()
+    },
+    seek(layer){
+      index=order.indexOf(layer)
+      elapsed=0
+      sync()
+    }
+  }
 }
