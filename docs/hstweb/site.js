@@ -109,14 +109,11 @@ function showroom(){
     const playing=!paused&&visible&&!document.hidden
     if(!playing)film.pause()
     else if(film.paused)film.play().catch(e=>{if(e.name!=='AbortError'){paused=true;sync()}})
-    film.setAttribute('aria-label',paused?'播放夜间行驶演示视频':'暂停夜间行驶演示视频')
   }
   function updateFilm(){
     let inside=film.currentTime>=Number(film.dataset.cabinStart)
     if(inside!==lastInside){film.classList.toggle('inside',inside);lastInside=inside}
   }
-  film.onclick=()=>{paused=!paused;sync()}
-  film.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();film.click()}}
   film.onseeked=updateFilm
   film.ontimeupdate=updateFilm
   if(film.requestVideoFrameCallback){function track(){updateFilm();film.requestVideoFrameCallback(track)}film.requestVideoFrameCallback(track)}
@@ -238,12 +235,6 @@ if (strip) {
   copy.setAttribute('aria-hidden','true')
   row.after(copy)
   strip.classList.add('scrolling')
-  const toggle = $('.logo-toggle')
-  toggle.hidden = false
-  toggle.onclick = () => {
-    const paused = strip.classList.toggle('paused')
-    toggle.setAttribute('aria-label',paused ? '继续滚动' : '暂停滚动')
-  }
 }
 
 // Observe each visible item again on every pass, including dynamically built model buttons.
@@ -275,7 +266,7 @@ if ('IntersectionObserver' in window) {
     '.brand','#main-nav a','.tools > *','dialog > *',
     '.product-header h2','.categories button','.product-caption > *','.display img','.model-intro > *',
     '#solutions > h2','.tile','.tile h3','.tile p','.tile .round',
-    '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.logo-window','.logo-toggle',
+    '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.logo-window',
     '.section-line :is(.overline,h2,a)','.news-photo','.article time','.article h3',
     '.inquiry-copy > *','.wordmark','.footer-grid > div > *','.copyright span','.copyright a',
     '.optic','#overview .wrap > *','.product-nav > *','.assembly-title > *',

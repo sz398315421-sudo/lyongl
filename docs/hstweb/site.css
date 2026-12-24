@@ -31,8 +31,7 @@ header{position:absolute;inset:0 0 auto;height:var(--nav);z-index:15;display:fle
 #products{height:var(--screen);position:absolute;bottom:0;pointer-events:none}
 .stage{position:sticky;top:0;height:var(--screen);overflow:hidden;isolation:isolate}
 .intro,.intro video,.intro:after,#light,.showroom{position:absolute;inset:0;width:100%;height:100%}
-.intro video:focus-visible{outline:2px solid var(--accent);outline-offset:-5px}
-.intro video{object-fit:cover;object-position:56% center}
+.intro video{pointer-events:none;object-fit:cover;object-position:56% center}
 .intro:after{content:'';background:linear-gradient(180deg,#010c21a6,#03132b69 28%,transparent 52%,transparent 66%,#02060cf5);pointer-events:none}
 .intro>*:not(video){position:absolute;z-index:1}
 .headline{pointer-events:none;top:19%;text-align:center;width:100%;text-shadow:0 2px 26px #0006}
@@ -69,16 +68,12 @@ dialog h2{font-size:25px;margin-bottom:1em}dialog .more{display:flex;justify-con
 .logo-window{min-width:0;flex:1;display:flex;overflow:hidden}
 .logo-row{display:flex;align-items:center;width:100%;justify-content:space-between}
 .logo-row img{width:var(--logo);flex:none}
-.logo-row[aria-hidden],.logo-toggle{display:none}
+.logo-row[aria-hidden]{display:none}
 @keyframes partner-loop{to{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:no-preference){
-  .scrolling .partners{padding-right:calc(var(--g) + 52px)}
   .scrolling .logo-window{mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent)}
   .scrolling .logo-row{display:flex;flex:none;width:max-content;gap:var(--spacing);padding-right:var(--spacing);animation:partner-loop 28s linear infinite}
-  .paused .logo-row,.partners:focus-visible .logo-row{animation-play-state:paused}
-  .logo-toggle:not([hidden]){position:absolute;display:grid;place-items:center;right:var(--g);top:50%;transform:translateY(-50%);width:38px;height:38px;color:#223954;border:1px solid #d6dee7;border-radius:50%}
-  .logo-toggle:before{content:'';width:4px;height:12px;border-inline:3px solid}
-  .paused .logo-toggle:before{width:0;height:0;border:7px solid transparent;border-left:11px solid currentColor;border-right:0;margin-left:3px}
+  .partners:focus-visible .logo-row{animation-play-state:paused}
 }
 @media(hover:hover){.partners:hover .logo-row{animation-play-state:paused}}
 #news{padding:7vw 0 6vw}
@@ -223,7 +218,6 @@ header{padding-inline:var(--g)}
 .logo-window{margin-top:22px}
 .logo-row{display:grid;grid-template-columns:repeat(4,1fr);gap:5vw}
 .logo-row img{width:17vw}
-.logo-toggle:not([hidden]){top:42px}
 @media(prefers-reduced-motion:no-preference){
   .scrolling .logo-row{animation-duration:21s}
   .scrolling .logo-row img{width:var(--logo)}
