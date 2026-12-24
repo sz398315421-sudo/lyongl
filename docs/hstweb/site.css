@@ -374,29 +374,11 @@ footer h2{font-size:21px}
 
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 
-
-
-/* Use independent translate/scale to preserve centering and hover transforms. */
-@keyframes enter {
-  from { opacity:0; translate:0 var(--rise,clamp(14px,2vw,30px)) }
-}
-@keyframes settle {
-  from { scale:1.06 }
-}
+/* Keep the original hover, optical assembly and particle transforms independent. */
 @media (prefers-reduced-motion:no-preference) {
-  .awaiting-entry:not(:focus-within) { opacity:0 }
-  .entered, .headline, .explore, #overview .wrap > * {
-    animation:enter .82s cubic-bezier(.2,.72,.22,1) var(--delay,0ms) backwards;
-  }
-  .headline { --rise:16px; animation-duration:1s }
-  .headline p span { display:inline-block; animation:enter .85s cubic-bezier(.2,.72,.22,1) .16s backwards }
-  .explore { --delay:.48s; --rise:12px }
-  #overview h1 { --delay:.1s }
-  #overview h1+p { --delay:.2s }
-  #overview .more { --delay:.32s }
-  .optic, .tile.entered img, .article.entered img {
-    animation:settle 1.2s cubic-bezier(.2,.72,.22,1) var(--delay,0ms) backwards;
-  }
-  .partners img, dl > div { --rise:12px }
-  .entered:focus-within, .explore:focus, #overview .wrap > :focus-within { animation:none }
+  .intro video { animation:cinema 1.55s cubic-bezier(.18,.7,.2,1) backwards }
+  .headline p span { display:inline-block }
+  #view { overflow:clip }
 }
+@keyframes cinema { from { scale:1.13; opacity:.2 } }
+footer { overflow:clip }

@@ -11,6 +11,39 @@ function toggleMenu(open){
 menu.onclick=()=>toggleMenu(menu.getAttribute('aria-expanded')!=='true')
 document.addEventListener('click',e=>{if(!menu.contains(e.target))toggleMenu(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false)})
+const entrances = new WeakMap()
+function enter(el, delay=0, direction=1, restart=false) {
+  if (reduced.matches || !el.animate || el.matches(':focus-visible')) return
+  const current = entrances.get(el)
+  // A translated element can briefly cross the observer boundary during its own entrance.
+  if (current?.playState === 'running' && !restart) return
+  current?.cancel()
+  const photo = el.matches('.tile,.news-photo,#about > img,.optic,.display img,#view')
+  const small = el.matches('footer *,header *,button,.partners img,dt,.more,.slider *,dialog *')
+  const distance = small ? 28 : Math.min(76,innerWidth * .125)
+  const start = photo
+    ? { opacity:0, clipPath:direction > 0 ? 'inset(18% 5% 0)' : 'inset(0 5% 18%)', scale:'.94' }
+    : { opacity:0, translate:'0 '+direction*distance+'px', scale:small ? '.94' : '.97' }
+  const animation = el.animate([start,{}], {
+    duration:photo ? 1120 : small ? 680 : 900,
+    delay, easing:'cubic-bezier(.19,.76,.22,1)', fill:'backwards'
+  })
+  entrances.set(el,animation)
+  if (el.matches('.tile,.news-photo,.optic')) {
+    const img = el.querySelector('img')
+    entrances.get(img)?.cancel()
+    entrances.set(img,img.animate([{scale:'1.18'},{}], {
+      duration:1350,delay,easing:'cubic-bezier(.2,.7,.22,1)',fill:'backwards'
+    }))
+  }
+}
+function sequence(items,direction=1) {
+  items.forEach((el,i)=>enter(el,Math.min(i,5)*90,direction,true))
+}
+document.addEventListener('focusin',e=>entrances.get(e.target)?.cancel())
+reduced.addEventListener('change',()=>{
+  if(reduced.matches) all('*').forEach(el=>entrances.get(el)?.cancel())
+})
 if($('.story')) showroom()
 else assembly()
 
@@ -34,6 +67,7 @@ function showroom(){
         return button
       }))
     }
+    if(animate && c!==category) sequence([...models.children])
     category=c;index=(items.length+i)%items.length
     const [name,tag,file,id,lc]=items[index]
     $('#series-name').textContent=buttons[c].textContent
@@ -46,12 +80,7 @@ function showroom(){
     image.alt=name+' 应用示意'
     screen.setAttribute('aria-label','查看'+name)
     screen.href=$('.to-product').href=id===1368?'product.html':'http://www.hardstonemobile.cn/TheListOfProducts/info.aspx?itemid='+id+'&lcid='+lc
-    if(animate&&!reduced.matches){
-      for(const el of [image,$('.product-caption')]){
-        el.getAnimations().forEach(a=>a.cancel())
-        el.animate([{opacity:.2,transform:'translateY(9px)'},{opacity:1,transform:'none'}],{duration:360,easing:'ease-out'})
-      }
-    }
+    if(animate) sequence([image,...caption.children])
   }
   buttons.forEach((b,i)=>b.onclick=()=>{if(i!==category)select(i)})
   room.addEventListener('keydown',e=>{
@@ -100,6 +129,13 @@ function showroom(){
   let previous=-1
   function renderPage(p,reveal,sweep){
     if(p===previous)return
+    // The hero and product panel share a sticky viewport. Their visibility changes
+    // with scroll progress even when their rectangles do not move.
+    if((previous<0 || previous>=.1) && p<.1)
+      sequence([title,sub,$('.explore')],previous<0?1:-1)
+    if(previous<.25 && p>=.25) sequence([$('.product-header h2'),...buttons])
+    if(previous<.36 && p>=.36) sequence([...caption.children])
+    if(previous<.47 && p>=.47) sequence([...$('.model-intro').children,...models.children])
     previous=p
     title.style.opacity=1-reveal
     sub.style.opacity=1-ease(p/.108)
@@ -169,6 +205,7 @@ function assembly(){
     })
     $('.readout [aria-live] b').textContent='0'+(active+1)+'　'+parts[active].querySelector('b').textContent
     $('.readout [aria-live] p').textContent=parts[active].querySelector('small').textContent
+    if(open) sequence(all('.readout [aria-live] > *'))
     if(open){touched=true;if(range.value<95)slide(100)}
   }
   parts.forEach((el,i)=>el.onclick=()=>choose(i))
@@ -191,27 +228,47 @@ function assembly(){
   addEventListener('scroll',mark,{passive:true});mark()
 }
 
-// Animate visible siblings together, without delaying later rows on narrow screens.
-if (!reduced.matches && 'IntersectionObserver' in window) {
+
+// Observe each visible item again on every pass, including dynamically built model buttons.
+if ('IntersectionObserver' in window) {
+  const exits = new WeakMap()
   const observer = new IntersectionObserver(entries => {
-    const counts = new Map()
-    for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) continue
-      observer.unobserve(target)
-      const group = target.parentElement
-      const order = counts.get(group) || 0
-      counts.set(group, order + 1)
-      target.style.setProperty('--delay', Math.min(order, 3) * 95 + 'ms')
-      target.classList.replace('awaiting-entry', 'entered')
+    const groups = new Map()
+    for (const entry of entries) {
+      const el = entry.target
+      if (!entry.isIntersecting) {
+        // Ignore exits caused solely by the entrance translation itself.
+        const box = entry.boundingClientRect
+        const offset = parseFloat(getComputedStyle(el).translate.split(' ')[1]) || 0
+        if (box.bottom - offset <= 0) exits.set(el,-1)
+        else if (box.top - offset >= innerHeight) exits.set(el,1)
+        continue
+      }
+      if (reduced.matches) continue
+      if (el.closest('.showroom') && $('.showroom').inert) continue
+      const group = el.closest('.news-grid,.vehicle-grid,.footer-grid,dl') || el.parentElement
+      const index = groups.get(group) || 0
+      groups.set(group,index+1)
+      const direction = exits.get(el)
+      exits.delete(el)
+      enter(el,Math.min(index,5)*65,direction || 1,!!direction)
     }
   })
   all([
-    '#solutions > h2', '.tile', '.bio > :not(dl)', '.bio dl > div', '.partners h3',
-    '.partners img', '.section-line', '.article', '.inquiry-copy > *', '.wordmark',
-    '.footer-grid > *', '.assembly-title', '#view > *', '#spec .wrap > :is(h2,p,h3)',
-    '#spec dl > div'
-  ].join(',')).forEach(el => {
-    el.classList.add('awaiting-entry')
-    observer.observe(el)
-  })
+    '.brand','#main-nav a','.tools > *','dialog > *',
+    '.product-header h2','.categories button','.product-caption > *','.display img','.model-intro > *',
+    '#solutions > h2','.tile','.tile h3','.tile p','.tile .round',
+    '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.partners img',
+    '.section-line :is(.overline,h2,a)','.news-photo','.article time','.article h3',
+    '.inquiry-copy > *','.wordmark','.footer-grid > div > *','.copyright span','.copyright a',
+    '.optic','#overview .wrap > *','.product-nav > *','.assembly-title > *',
+    '.part img','.closed','.callout','.readout div > *','.readout button','.slider > *','.disclaimer',
+    '#view','#view > *','#spec .wrap > :is(h2,p,h3)'
+  ].join(',')).forEach(el=>observer.observe(el))
+  const models = $('.models')
+  if(models) {
+    const watchModels = () => [...models.children].forEach(el=>observer.observe(el))
+    watchModels()
+    new MutationObserver(watchModels).observe(models,{childList:true})
+  }
 }
