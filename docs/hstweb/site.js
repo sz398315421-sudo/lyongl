@@ -181,6 +181,7 @@ function showroom(){
 }
 function assembly(){
   const frame=$('#assembly'),range=$('#spread'),parts=all('.part'),links=all('.product-nav a')
+  const updateBeam = opticalFlow(frame,parts)
   let active=1,touched=false,anim=0
   function set(v){
     v=Math.round(v)
@@ -188,6 +189,7 @@ function assembly(){
     frame.style.setProperty('--amt',v/100)
     frame.style.setProperty('--percent',v+'%')
     $('#machine').classList.toggle('ready',v>=64)
+    updateBeam(v)
     range.setAttribute('aria-valuetext',v+'% 展开')
   }
   function slide(v){
@@ -286,4 +288,92 @@ if ('IntersectionObserver' in window) {
     watchModels()
     new MutationObserver(watchModels).observe(models,{childList:true})
   }
+}
+
+/* Illustrative light path in the coordinate system of the exploded layers. */
+function opticalFlow(frame,parts) {
+  const canvas = $('#beam'), ctx = canvas.getContext('2d')
+  if (!ctx) return ()=>{}
+  let amount=0, visible=false, raf=0, dirty=true
+  let w,h,x,y,lens,guide,exit,source
+  function layout() {
+    // offsetTop/Left give the centres before the parts' translate(-50%,-50%).
+    const optic=parts[2], size=optic.offsetWidth
+    const margin=Math.ceil(size*.12)
+    source=size*.28
+    x=source+margin
+    y=margin
+    const top=parts[0].offsetTop-size*.105
+    lens=optic.offsetTop-size*.074-top+y
+    guide=parts[1].offsetTop-size*.052-top+y
+    exit=y
+    w=Math.ceil(x+margin)
+    h=Math.ceil(lens+margin)
+    const ratio=Math.min(devicePixelRatio,2)
+    canvas.width=Math.ceil(w*ratio)
+    canvas.height=Math.ceil(h*ratio)
+    Object.assign(canvas.style,{width:w+'px',height:h+'px',
+      left:optic.offsetLeft+size*.018-x+'px',top:top-y+'px'})
+    ctx.setTransform(ratio,0,0,ratio,0,0)
+    dirty=false
+  }
+  function glow(cx,cy,r,a) {
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,r)
+    g.addColorStop(0,'rgba(255,245,211,'+a+')')
+    g.addColorStop(.23,'rgba(255,104,50,'+a*.75+')')
+    g.addColorStop(1,'rgba(255,49,14,0)')
+    ctx.fillStyle=g
+    ctx.fillRect(cx-r,cy-r,2*r,2*r)
+  }
+  function paint(now) {
+    raf=0
+    if(dirty) layout()
+    const t=reduced.matches ? 0 : now*.001
+    const unit=Math.min(1.6,Math.max(.72,source/105))
+    const pulse=.78+.2*Math.sin(t*4)
+    ctx.clearRect(0,0,w,h)
+    ctx.globalCompositeOperation='lighter'
+    // Soft beam expands above the waveguide.
+    const spread=source*.19
+    const wash=ctx.createLinearGradient(x-spread,0,x+spread,0)
+    for(const [stop,a] of [[0,0],[.5,.27],[1,0]]) wash.addColorStop(stop,'rgba(255,65,18,'+a+')')
+    ctx.fillStyle=wash
+    ctx.beginPath()
+    ctx.moveTo(x-3,lens);ctx.lineTo(x-spread,exit);ctx.lineTo(x+spread,exit);ctx.lineTo(x+3,lens);ctx.fill()
+    ctx.beginPath()
+    ctx.moveTo(x-source,lens+source*.08);ctx.lineTo(x,lens);ctx.lineTo(x,exit)
+    ctx.strokeStyle='rgba(255,85,40,.55)'
+    ctx.lineWidth=unit
+    ctx.shadowBlur=7;ctx.shadowColor='#ff481e';ctx.stroke()
+    const length=source+lens-exit
+    for(let i=0;i<68;i++){
+      const d=((i*.618034+t*(.43+.045*(i%6)))%1)*length
+      const rising=d>source
+      const f=(d-source)/(lens-exit)
+      const jitter=Math.sin(i*31.7+t*2.4)*unit
+      const px=rising ? x+jitter*(1.8+Math.max(0,f)*8) : x-source+d
+      const py=rising ? lens-d+source : lens+(source-d)*.08+jitter*2
+      const r=(.55+i%5*.24)*unit
+      ctx.strokeStyle=i%3 ? '#ff6433' : '#ffdfac'
+      ctx.lineWidth=r
+      ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px-(rising?0:r*2),py+(rising?r*2:0));ctx.stroke()
+    }
+    ctx.shadowBlur=0
+    glow(x-source,lens+source*.08,10*unit,.8)
+    glow(x,lens,21*unit,pulse)
+    glow(x,guide,16*unit,.85)
+    glow(x,exit,23*unit,pulse)
+    if(!reduced.matches) raf=requestAnimationFrame(paint)
+  }
+  function sync() {
+    cancelAnimationFrame(raf)
+    canvas.hidden=amount<64
+    if(canvas.hidden || !visible || document.hidden) return
+    raf=requestAnimationFrame(paint)
+  }
+  new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(frame)
+  new ResizeObserver(()=>{dirty=true;sync()}).observe(frame)
+  reduced.addEventListener('change',sync)
+  document.addEventListener('visibilitychange',sync)
+  return value=>{amount=value;dirty=true;sync()}
 }
