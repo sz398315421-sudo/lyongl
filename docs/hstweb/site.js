@@ -19,7 +19,7 @@ function enter(el, delay=0, direction=1, restart=false) {
   if (current?.playState === 'running' && !restart) return
   current?.cancel()
   const photo = el.matches('.tile,.news-photo,#about > img,.optic,.display img,#view')
-  const small = el.matches('footer *,header *,button,.partners img,dt,.more,.slider *,dialog *')
+  const small = el.matches('footer *,header *,button,dt,.more,.slider *,dialog *')
   const distance = small ? 28 : Math.min(76,innerWidth * .125)
   const start = photo
     ? { opacity:0, clipPath:direction > 0 ? 'inset(18% 5% 0)' : 'inset(0 5% 18%)', scale:'.94' }
@@ -229,6 +229,21 @@ function assembly(){
 }
 
 
+const strip = $('.partner-strip')
+if (strip) {
+  const row = $('.logo-row')
+  const copy = row.cloneNode(true)
+  copy.setAttribute('aria-hidden','true')
+  row.after(copy)
+  strip.classList.add('scrolling')
+  const toggle = $('.logo-toggle')
+  toggle.hidden = false
+  toggle.onclick = () => {
+    const paused = strip.classList.toggle('paused')
+    toggle.setAttribute('aria-label',paused ? '继续滚动' : '暂停滚动')
+  }
+}
+
 // Observe each visible item again on every pass, including dynamically built model buttons.
 if ('IntersectionObserver' in window) {
   const exits = new WeakMap()
@@ -258,7 +273,7 @@ if ('IntersectionObserver' in window) {
     '.brand','#main-nav a','.tools > *','dialog > *',
     '.product-header h2','.categories button','.product-caption > *','.display img','.model-intro > *',
     '#solutions > h2','.tile','.tile h3','.tile p','.tile .round',
-    '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.partners img',
+    '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.logo-window','.logo-toggle',
     '.section-line :is(.overline,h2,a)','.news-photo','.article time','.article h3',
     '.inquiry-copy > *','.wordmark','.footer-grid > div > *','.copyright span','.copyright a',
     '.optic','#overview .wrap > *','.product-nav > *','.assembly-title > *',
