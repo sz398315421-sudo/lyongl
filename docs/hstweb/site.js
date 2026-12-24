@@ -142,10 +142,6 @@ function showroom(){
   }
   bindDialog($('#choose-truck'),$('dialog[aria-label="选择商用车方案"]'))
   bindDialog($('#contact-open'),$('#contact-dialog'))
-  if(!reduced.matches){
-    const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.remove('waiting');io.unobserve(e.target)}}),{rootMargin:'50px'})
-    all('.reveal').forEach(el=>{if(el.getBoundingClientRect().top>innerHeight){el.classList.add('waiting');io.observe(el)}})
-  }
 }
 function assembly(){
   const frame=$('#assembly'),range=$('#spread'),parts=all('.part'),links=all('.product-nav a')
@@ -193,4 +189,29 @@ function assembly(){
     links.forEach((a,i)=>{a.classList.toggle('selected',k===i);if(k===i)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})
   }
   addEventListener('scroll',mark,{passive:true});mark()
+}
+
+// Animate visible siblings together, without delaying later rows on narrow screens.
+if (!reduced.matches && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+    const counts = new Map()
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue
+      observer.unobserve(target)
+      const group = target.parentElement
+      const order = counts.get(group) || 0
+      counts.set(group, order + 1)
+      target.style.setProperty('--delay', Math.min(order, 3) * 95 + 'ms')
+      target.classList.replace('awaiting-entry', 'entered')
+    }
+  })
+  all([
+    '#solutions > h2', '.tile', '.bio > :not(dl)', '.bio dl > div', '.partners h3',
+    '.partners img', '.section-line', '.article', '.inquiry-copy > *', '.wordmark',
+    '.footer-grid > *', '.assembly-title', '#view > *', '#spec .wrap > :is(h2,p,h3)',
+    '#spec dl > div'
+  ].join(',')).forEach(el => {
+    el.classList.add('awaiting-entry')
+    observer.observe(el)
+  })
 }
