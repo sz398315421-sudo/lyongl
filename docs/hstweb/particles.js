@@ -71,52 +71,33 @@ window.createLight=function(canvas,product,title,renderPage){
     if(Math.abs(target-p)<.0005||reduced.matches)p=target
     else p+=(target-p)*(1-Math.exp(-Math.min(dt,38)/57))
     const reveal=ease((p-.01)/.085)
-    // The image and the leading edge of the stream share the same scroll coordinate.
-    const sweep=ease((p-.378)/.438)
+    const sweep=ease((p-.26)/.50)
     renderPage(p,reveal,sweep)
     g.clearRect(0,0,w,h)
     if(p===0&&target===0||reduced.matches)return
-    if(p===target&&p>=.83)return
-    const t=now*.001,mobile=w<761||w/h<.8
-    const b=ease((p-.27)/.43)
-    const alpha=reveal*(1-ease((p-.47)/.36))
+    if(p===target&&p>=.76)return
+    const mobile=w<761||w/h<.8
+    const scale=Math.min(1.32,Math.max(.7,w/1390))
     const viewport=canvas.getBoundingClientRect(),dest=product.getBoundingClientRect()
-    const center=mix(h*.5,dest.top-viewport.top+dest.height/2,ease((p-.18)/.42))
-    const wave=ease((p-.19)/.26)*(1-ease((p-.41)/.26))*.7,scale=Math.min(1.32,Math.max(.7,w/1390))
-    if(wave>0){
-      const cols=Math.min(390,Math.floor(w/3.55)),rows=mobile?26:49
-      for(let j=0;j<rows;j++){
-        const d=j/rows
-        g.fillStyle=j%8===0?'#85baff':'#337fff'
-        for(let k=0;k<cols;k++){
-          const s=k/cols,q=s*w,middle=Math.abs(s-.5)*2
-          let z=center+Math.min(h*.18,w*.21)*(.54*Math.cos(s*8+d*3+t*.78)+.36*Math.sin(s*12-d+t*.6)+.66*(d-.5))
-          z+=(1-Math.min(1,Math.abs(q-px)/150))*Math.cos(q*.028+t*4)*19
-          g.globalAlpha=wave*(.12+.62*Math.sin(s*5+t*.6+d)**6)*(.22+.82*middle)
-          g.fillRect(q,z,1.55*scale,1.38*scale)
-        }
-      }
-    }
-    if(alpha>.001&&density){
+    const tx=dest.left-viewport.left,ty=dest.top-viewport.top
+    if(reveal>0&&density){
       const box=title.getBoundingClientRect(),ox=box.left-viewport.left,oy=box.top-viewport.top
       const limit=mobile?11500:count,core=Math.min(limit,Math.ceil(density*1.75))
-      const spread=Math.min(h*.175,w*.245)
       for(let i=0;i<limit;i++){
         const m=u[i],n=v[i],f=flow[i]
-        const a=ease((p-.075-.064*f-.048*m)/.225)
+        // Keep nearby strokes together while distributing points across the photo.
+        const x=.68*f+.32*m
+        const a=ease((p-.075-.05*f-.075*(r[i]*97%1))/(.25+.12*x))
         if(i>=core&&a===0)continue
-        const lock=ease(b*1.35-.35*n)
-        const lane=.63*f+.37*m
-        const wx=(lane*1.24-.12)*w
-        const wy=center+spread*(.72*Math.sin(lane*8-t*.92+1.7*n)+.36*Math.cos(lane*13+t*.83-n)+.65*(m-.5))
-        const drift=a*(1-a)*spread
-        let xx=mix(mix(ox+fromX[i],wx,a)+drift*Math.sin(7*f+t*.6+m*2),dest.left-viewport.left+dest.width*(sweep*1.28-.14+(m-.52)*.18+.025*Math.sin(n*6+t)),lock)
-        let yy=mix(mix(oy+fromY[i],wy,a)+drift*(n-.5)*1.5,center+dest.height*(n-.5)*(.94+.12*m),lock)
+        const alpha=reveal*(1-ease((sweep*1.28-x+.06)/.32))
+        if(alpha<.001)continue
+        let xx=mix(ox+fromX[i],tx+dest.width*x,a)
+        let yy=mix(oy+fromY[i],ty+dest.height*n,a)
         const dx=xx-px,dy=yy-py,dist=dx*dx+dy*dy
-        if(dist<19600){const push=(1-dist/19600)**3*a*(1-lock);xx+=dx*push;yy+=dy*push}
+        if(dist<19600){const push=(1-dist/19600)**3*a*(1-a);xx+=dx*push;yy+=dy*push}
         const size=mix(1.01+.33*n,(.85+m*.86)*scale,a)
         g.fillStyle=a<.05?'#e1edff':palette[Math.max(Math.floor(r[i]*3.26),Math.floor((1-a)*3.85))]
-        g.globalAlpha=alpha*(i<core?1:ease(a*2))*(.36+.62*n)*(1-.61*a)*(1-.28*lock)
+        g.globalAlpha=alpha*(i<core?1:ease(a*2))*(.36+.62*n)*(1-.61*a)
         g.fillRect(xx-size/2,yy-size/2,size,size)
       }
     }

@@ -8,9 +8,6 @@ function toggleMenu(open){
   $('#header').classList.toggle('open',open)
   menu.setAttribute('aria-expanded',open)
 }
-menu.onclick=()=>toggleMenu(menu.getAttribute('aria-expanded')!=='true')
-document.addEventListener('click',e=>{if(!menu.contains(e.target))toggleMenu(false)})
-document.addEventListener('keydown',e=>{if(e.key==='Escape')toggleMenu(false)})
 const entrances = new WeakMap()
 function enter(el, delay=0, direction=1, restart=false) {
   if (reduced.matches || !el.animate || el.matches(':focus-visible')) return
@@ -44,16 +41,128 @@ document.addEventListener('focusin',e=>entrances.get(e.target)?.cancel())
 reduced.addEventListener('change',()=>{
   if(reduced.matches) all('*').forEach(el=>entrances.get(el)?.cancel())
 })
-if($('.story')) showroom()
-else assembly()
-
-function showroom(){
   const groups=[
     [['光波导 AR-HUD','223 英寸虚像　·　20 米虚像距离','view',1368,26],['AR-HUD','增强现实抬头显示仪　·　2K 高清显示','ar',144,26],['W-HUD','风挡型抬头显示仪','windshield',136,25]],
     [['光波导光场屏 2.0','55 英寸虚像　·　7.5 米远视距离','waveguide',1366,66],['光场屏 1.0','车内大屏观影体验','light',1350,66],['虚拟智驾伴侣','看得见、聊得来的座舱伙伴','companion',1351,66]],
     [['SUPERO400','座舱域控制器　·　高端座舱','prod10',1308,61],['SUPERO200','座舱域控制器','prod11',1309,61],['SICURO400','多媒体信息系统　·　全景环视','prod12',1258,64],['SICURO 300','多媒体信息系统','prod13',5,64]],
     [['VISTA200','商用车电子后视镜','truckmirror',1314,62],['VISTA100','乘用车电子后视镜','prod17',1315,62],['HRS007','流媒体后视镜　·　4K + 1K 前后双录','mirror7',146,28],['HRS006','流媒体后视镜　·　2K + 2K 前后双录','mirror6',1201,28]]
   ]
+const categories=['抬头显示仪','智能光显','车载多媒体','后视镜']
+const legacy='http://www.hardstonemobile.cn/'
+const photo=file=>'assets/'+file+'.webp'
+const modelURL=([,,,id,lc])=>id===1368?'product.html':legacy+'TheListOfProducts/info.aspx?itemid='+id+'&lcid='+lc
+function navigation(){
+  const header=$('#header'),nav=$('#main-nav'), mobile=matchMedia('(max-width:900px)')
+  const company=[
+    ['企业介绍','about.html'],['企业文化','about.html#culture'],['荣誉与资质','about.html#honors'],['发展历程','about.html#history'],
+    ['合作伙伴','about.html#partners']
+  ]
+  const solutions=[['乘用车',87,10],['卡车 OEM',88,9],['大巴 OEM',1161,9]]
+    .map(([label,id,lc])=>[label,legacy+'Solution/info.aspx?itemid='+id+'&lcid='+lc])
+  const contact=[
+    ['联系方式',legacy+'Contact/index.aspx'],['客户留言',legacy+'CustomerMessage/index.aspx'],
+    ['技术支持',legacy+'TechnicalSupport/index.aspx'],['人才招聘',legacy+'TalentRecruitment/index.aspx']
+  ]
+  const sections=[
+    ['首页','index.html'],['了解瀚思通','about.html',company],
+    ['产品中心','products.html',categories],['解决方案','solutions.html',solutions],
+    ['新闻中心',legacy+'IndustryNews/list.aspx'],['联系我们',contact[0][1],contact]
+  ]
+  const active=Number(document.body.dataset.section)
+  nav.innerHTML=sections.map(([title,url,items],i)=>{
+    const current=active===i?'class="current" aria-current="page"':''
+    const link=`<a href="${url}" ${current}>${title}</a>`
+    if(!items)return `<div class="branch b${i}">${link}</div>`
+    const products=items===categories
+    const content=products
+      ? `<div class="fly-tabs families">${items.map(name=>`<button>${name}</button>`).join('')}</div>
+         <div class="fly-info"></div><a class="fly-photo" tabindex="-1"><img alt=""><span></span></a>`
+      : items.map(([name,href])=>`<a href="${href}">${name}</a>`).join('')
+    return `<div class="branch b${i}">${link}
+      <button class="expand" aria-label="展开${title}菜单" aria-controls="panel${i}" aria-expanded="false"></button>
+      <div id="panel${i}" class="fly ${products?'catalog-menu':'quick-links'}" hidden>${content}</div></div>`
+  }).join('')
+  function activate(el,fn){
+    el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!mobile.matches)fn()})
+    el.addEventListener('focus',fn)
+  }
+  function showPhoto(panel,name,url,img){
+    const card=panel.querySelector('.fly-photo')
+    card.href=url
+    card.firstChild.src=photo(img)
+    card.lastChild.textContent=name
+  }
+  const panel=$('.catalog-menu'),info=panel.querySelector('.fly-info')
+  const tabs=all('.families button')
+  function select(k){
+    tabs.forEach((tab,j)=>{
+      tab.classList.toggle('chosen',k===j)
+      tab.setAttribute('aria-pressed',k===j)
+    })
+    info.innerHTML=groups[k].map(m=>`<a href="${modelURL(m)}">${m[0]}</a>`).join('')
+    const preview=m=>showPhoto(panel,m[0],modelURL(m),m[2])
+    Array.from(info.children).forEach((a,j)=>activate(a,()=>preview(groups[k][j])))
+    preview(groups[k][0])
+  }
+  tabs.forEach((tab,k)=>{
+    activate(tab,()=>select(k))
+    tab.onclick=()=>select(k)
+  })
+  select(0)
+  let timer,opened
+  function open(branch){
+    clearTimeout(timer)
+    opened=branch
+    header.classList.toggle('expanded',!!branch)
+    all('.expand').forEach(btn=>{
+      const on=btn.parentElement===branch
+      btn.setAttribute('aria-expanded',on)
+      btn.nextElementSibling.hidden=!on
+    })
+  }
+  function close(){open(null);toggleMenu(false)}
+  all('.branch').forEach(branch=>{
+    const btn=branch.querySelector('button')
+    branch.onpointerenter=e=>{
+      if(!mobile.matches&&e.pointerType==='mouse')open(btn?branch:null)
+    }
+    if(!btn)return
+    btn.onclick=e=>open(opened===branch&&(mobile.matches||e.pointerType!=='mouse')?null:branch)
+    branch.onkeydown=e=>{
+      if(e.key==='ArrowDown'&&e.target.parentElement===branch){
+        e.preventDefault();open(branch);branch.querySelector('.fly :is(a,button)').focus()
+      }
+    }
+  })
+  nav.onpointerleave=()=>{if(!mobile.matches)timer=setTimeout(()=>open(null),230)}
+  nav.onpointerenter=()=>clearTimeout(timer)
+  menu.onclick=()=>header.classList.contains('open')?close():toggleMenu(true)
+  document.addEventListener('click',e=>{if(!header.contains(e.target)||e.target.closest('a'))close()})
+  document.addEventListener('focusin',e=>{
+    if(!header.contains(e.target))close()
+    else if(opened&&!opened.contains(e.target)&&!e.target.closest('.branch'))open(null)
+  })
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return
+    if(opened){opened.querySelector('.expand').focus();open(null)}
+    else if(header.classList.contains('open')){close();menu.focus()}
+  })
+  mobile.addEventListener('change',close)
+  addEventListener('pagehide',close)
+  function scroll(){header.classList.toggle('scrolled',scrollY>24)}
+  addEventListener('scroll',scroll,{passive:true});scroll()
+  if($('#catalog'))$('#catalog').innerHTML=groups.map((group,i)=>`<section><h2>${categories[i]}</h2><div>${group.map(m=>`<a href="${modelURL(m)}"><img src="${photo(m[2])}" alt=""><span class="more">${m[0]}</span></a>`).join('')}</div></section>`).join('')
+}
+navigation()
+if($('.story')) showroom()
+else if($('#assembly')) assembly()
+else if($('#choose-truck')){
+  const dialog=$('dialog')
+  $('#choose-truck').onclick=()=>dialog.showModal()
+  dialog.onclick=e=>{if(e.target===dialog||e.target.closest('button'))dialog.close()}
+}
+
+function showroom(){
   const buttons=all('.categories button'),screen=$('.display'),image=$('.display img'),room=$('.showroom'),film=$('video'),intro=$('.intro'),stage=$('.stage'),story=$('.story')
   const models=$('.models'),productHead=$('.product-header'),caption=$('.product-caption'),picker=$('.model-picker')
   let category=0,index=0
@@ -76,10 +185,10 @@ function showroom(){
     $('#ordinal').textContent='0'+(index+1)+' / 0'+items.length
     buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===c))
     Array.from(models.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===index))
-    image.src='assets/'+file+'.webp'
+    image.src=photo(file)
     image.alt=name+' 应用示意'
     screen.setAttribute('aria-label','查看'+name)
-    screen.href=$('.to-product').href=id===1368?'product.html':'http://www.hardstonemobile.cn/TheListOfProducts/info.aspx?itemid='+id+'&lcid='+lc
+    screen.href=$('.to-product').href=modelURL(items[index])
     if(animate) sequence([image,...caption.children])
   }
   buttons.forEach((b,i)=>b.onclick=()=>{if(i!==category)select(i)})
@@ -134,7 +243,7 @@ function showroom(){
     productHead.style.opacity=ease((p-.25)/.29)
     caption.style.opacity=ease((p-.36)/.31)
     picker.style.opacity=ease((p-.47)/.29)
-    screen.style.opacity=ease((p-.38)/.24)
+    screen.style.opacity=ease((p-.29)/.23)
     const edge=sweep*128-14
     screen.style.maskImage=sweep===1?'none':'linear-gradient(90deg,#000 '+(edge-14)+'%,transparent '+(edge+14)+'%)'
     room.inert=p<.8
@@ -255,7 +364,7 @@ if ('IntersectionObserver' in window) {
     }
   })
   all([
-    '.brand','#main-nav a','.tools > *','dialog > *',
+    '.brand','#main-nav .branch > a','.company-hero .wrap > *','.chapter > div:first-child','#profile > div + div','#catalog section','.tools > *','dialog:not(#viewer) > *',
     '.product-header h2','.categories button','.product-caption > *','.display img','.model-intro > *',
     '#solutions > h2','.tile','.tile h3','.tile p','.tile .round',
     '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.logo-window',
@@ -421,6 +530,104 @@ function opticalFlow(frame,parts,highlight) {
       index=order.indexOf(layer)
       elapsed=0
       sync()
+    }
+  }
+}
+
+if($('.company-nav')){
+  const tabs=all('.company-nav a')
+  function syncCompany(){
+    const edge=$('.company-nav').getBoundingClientRect().bottom+16
+    let active=tabs.filter(a=>$(a.hash).getBoundingClientRect().top<=edge).pop()||tabs[0]
+    if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)active=tabs.at(-1)
+    tabs.forEach(a=>a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
+  }
+  addEventListener('scroll',syncCompany,{passive:true})
+  addEventListener('resize',syncCompany)
+  new ResizeObserver(syncCompany).observe($('main'))
+  syncCompany()
+}
+
+if($('#history')){
+  const events=all('.event-list ul'),slides=all('.years article'),rail=$('.year-rail'),buttons=all('.year-rail button')
+  let index=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+  function positionYear(){
+    if(rail.scrollWidth<=rail.clientWidth)return
+    const b=buttons[index]
+    const offset=b.getBoundingClientRect().left-rail.getBoundingClientRect().left
+    rail.scrollBy({left:offset+(b.offsetWidth-rail.clientWidth)/2,behavior:reduced.matches?'instant':'smooth'})
+  }
+  function chooseYear(n){
+    const next=(n+slides.length)%slides.length
+    if(next===index)return
+    slides[index].hidden=events[index].hidden=true
+    buttons[index].setAttribute('aria-pressed','false')
+    index=next
+    const slide=slides[index]
+    slide.hidden=events[index].hidden=false
+    buttons[index].setAttribute('aria-pressed','true')
+    positionYear()
+    if(!reduced.matches){
+      slide.querySelector('img').animate([{opacity:.3,scale:1.04},{}],{duration:620,easing:'ease-out'})
+      for(const item of slide.querySelectorAll('h3,div'))item.animate([{opacity:0,translate:'0 12px'},{}],{duration:380,easing:'ease-out'})
+    }
+  }
+  buttons.forEach((b,k)=>b.onclick=()=>chooseYear(k))
+  all('.year-controls button').forEach((b,k)=>b.onclick=()=>chooseYear(index+(k?1:-1)))
+  rail.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+    e.preventDefault()
+    chooseYear({ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:slides.length-1}[e.key])
+    buttons[index].focus({preventScroll:true})
+  }
+  let touch
+  $('.years').addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true})
+  $('.years').addEventListener('touchend',e=>{
+    if(!touch)return
+    const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY
+    if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)chooseYear(index+(dx<0?1:-1))
+    touch=null
+  })
+  rail.scrollLeft=rail.scrollWidth
+  addEventListener('resize',positionYear)
+}
+
+if($('#honors')){
+  const viewer=$('#viewer'),zoom=viewer.querySelector('.zoom'),pic=zoom.querySelector('img')
+  const filters=all('.award-filters button'),sections=all('.award-group')
+  let current=0,visible=[]
+  filters.forEach((button,i)=>button.onclick=()=>{
+    filters.forEach((tab,k)=>tab.setAttribute('aria-pressed',i===k))
+    sections.forEach((section,k)=>section.hidden=i!==0&&k!==i-1)
+  })
+  function displayAward(n){
+    current=(n+visible.length)%visible.length
+    const target=visible[current]
+    $('#award-title').textContent=pic.alt=target.textContent
+    pic.src=target.querySelector('img').src
+    zoom.setAttribute('aria-pressed','false')
+    viewer.querySelector('output').textContent=(current+1)+' / '+visible.length
+  }
+  all('.certificate').forEach(card=>card.onclick=()=>{
+    visible=all('.award-group:not([hidden]) .certificate')
+    displayAward(visible.indexOf(card))
+    viewer.showModal()
+  })
+  zoom.onclick=()=>{
+    const large=zoom.getAttribute('aria-pressed')!=='true'
+    zoom.setAttribute('aria-pressed',large)
+    zoom.scrollLeft=(zoom.scrollWidth-zoom.clientWidth)/2
+    zoom.scrollTop=0
+  }
+  viewer.querySelector('button').onclick=()=>viewer.close()
+  viewer.onclick=e=>{if(e.target===viewer)viewer.close()}
+  const [prev,next]=viewer.querySelectorAll('div:last-child button')
+  prev.onclick=()=>displayAward(current-1)
+  next.onclick=()=>displayAward(current+1)
+  viewer.onkeydown=e=>{
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+      e.preventDefault()
+      displayAward(current+(e.key==='ArrowLeft'?-1:1))
     }
   }
 }
