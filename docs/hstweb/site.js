@@ -104,20 +104,12 @@ function showroom(){
     if(Math.abs(x)>60&&Math.abs(y)<Math.abs(x)*.6)select(category,index+Math.sign(-x))
     down=null
   })
-  let paused=reduced.matches,visible=true,lastInside
+  let paused=reduced.matches,visible=true
   function sync(){
     const playing=!paused&&visible&&!document.hidden
     if(!playing)film.pause()
     else if(film.paused)film.play().catch(e=>{if(e.name!=='AbortError'){paused=true;sync()}})
   }
-  function updateFilm(){
-    let inside=film.currentTime>=Number(film.dataset.cabinStart)
-    if(inside!==lastInside){film.classList.toggle('inside',inside);lastInside=inside}
-  }
-  film.onseeked=updateFilm
-  film.ontimeupdate=updateFilm
-  if(film.requestVideoFrameCallback){function track(){updateFilm();film.requestVideoFrameCallback(track)}film.requestVideoFrameCallback(track)}
-  film.onloadedmetadata=updateFilm
   document.addEventListener('visibilitychange',sync)
   reduced.addEventListener('change',()=>{paused=reduced.matches;sync();update()})
   sync()
