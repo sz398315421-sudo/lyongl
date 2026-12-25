@@ -55,7 +55,7 @@ function navigation(){
   const header=$('#header'),nav=$('#main-nav'), mobile=matchMedia('(max-width:900px)')
   const company=[
     ['企业介绍','about.html'],['企业文化','about.html#culture'],['荣誉与资质','about.html#honors'],['发展历程','about.html#history'],
-    ['合作伙伴','about.html#partners']
+    ['全球布局','about.html#global'],['合作伙伴','about.html#partners']
   ]
   const solutions=[['乘用车',87,10],['卡车 OEM',88,9],['大巴 OEM',1161,9]]
     .map(([label,id,lc])=>[label,legacy+'Solution/info.aspx?itemid='+id+'&lcid='+lc])
@@ -540,6 +540,10 @@ if($('.company-nav')){
     const edge=$('.company-nav').getBoundingClientRect().bottom+16
     let active=tabs.filter(a=>$(a.hash).getBoundingClientRect().top<=edge).pop()||tabs[0]
     if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)active=tabs.at(-1)
+    if(!active.hasAttribute('aria-current')){
+      const nav=active.parentElement
+      if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=active.getBoundingClientRect().left+(active.offsetWidth-nav.clientWidth)/2
+    }
     tabs.forEach(a=>a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
   }
   addEventListener('scroll',syncCompany,{passive:true})
