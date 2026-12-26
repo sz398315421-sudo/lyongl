@@ -27,7 +27,7 @@ const globe=find('.earth'),canvas=find('canvas'),ctx=canvas.getContext('2d'),orb
 const layers=[...root.querySelectorAll('.layers button')],enabled=[true,true],pins=[],links=[]
 const rad=Math.PI/180,limit=(v,l,h)=>Math.min(h,Math.max(l,v))
 let lon=100,lat=24,active=-1,locked=false,drag=null,target=null,playing=!reduced.matches,visible=true,last=0
-let size,frame,base,shade,texture,dirty=true,projection=true
+let size,particles,dirty=true
 function updateSpin(){
  spin.dataset.playing=playing
  spin.setAttribute('aria-label',playing?'暂停自动旋转':'开始自动旋转')
@@ -100,7 +100,7 @@ globe.onpointermove=e=>{
  if(!drag)return
  lon=drag.lon-(e.clientX-drag.x)*135/globe.clientWidth
  lat=limit(drag.lat+(e.clientY-drag.y)*125/globe.clientWidth,-75,75)
- projection=dirty=true
+ dirty=true
 }
 globe.onlostpointercapture=()=>{drag=null;last=0}
 function position(){
@@ -140,45 +140,53 @@ function position(){
   line.setAttribute('d','M'+px+' '+py+' L'+(px+(end-px)*.55)+' '+ey+' H'+end)
  })
 }
-// Orthographic sphere: cache latitude and longitude for each pixel until tilt changes.
-function project(){
- const s=Math.sin(lat*rad),c=Math.cos(lat*rad)
- for(let j=0,k=0;j<size;j++)for(let i=0;i<size;i++,k++){
-  const x=(i+.5)*2/size-1,y=1-(j+.5)*2/size,z2=1-x*x-y*y
-  if(z2<0){base[k]=-1;continue}
-  const z=Math.sqrt(z2)
-  const v=limit(Math.floor(512-Math.asin(limit(y*c+z*s,-1,1))*1024/Math.PI),0,1023)
-  base[k]=v*2048+((1024+Math.atan2(x,z*c-y*s)*1024/Math.PI)&2047)
-  shade[k]=Math.round(16*(1-z)-9*y-5*x-72*(1-z)**9)
- }
- projection=false
-}
+// Sample the coastline mask on spherical rings. Rotate the points with the same camera as the markers.
 function render(){
- if(!texture||!size)return
- if(projection)project()
- const shift=Math.round(lon*2048/360),out=frame.data
- for(let k=0;k<base.length;k++){
-  const v=base[k];if(v<0)continue
-  const idx=((v&~2047)|((v+shift)&2047))*3,p=k*4,d=shade[k]
-  out[p]=texture[idx]-d;out[p+1]=texture[idx+1]-d;out[p+2]=texture[idx+2]-d*1.25;out[p+3]=255
- }
- ctx.putImageData(frame,0,0)
+ if(!particles||!size)return
+ const r=size/2,a=lon*rad,b=lat*rad,sa=Math.sin(a),ca=Math.cos(a),sb=Math.sin(b),cb=Math.cos(b)
+ ctx.clearRect(0,0,size,size)
+ ctx.globalCompositeOperation='lighter'
+ const radius=Math.max(1.05,size/540)
+ particles.forEach((points,index)=>{
+  ctx.fillStyle=['#3884e577','#258bffcc','#57caff','#b5f6ff'][index]
+  ctx.beginPath()
+  for(let k=0;k<points.length;k+=3){
+   const x=points[k]*ca-points[k+2]*sa
+   const depth=points[k]*sa+points[k+2]*ca
+   const y=cb*points[k+1]-sb*depth,z=sb*points[k+1]+cb*depth
+   if(z<=0)continue
+   const px=r*(1+x),py=r*(1-y),dot=radius*(.5+.6*z)*(index===0?.66:1)
+   ctx.moveTo(px+dot,py)
+   ctx.arc(px,py,dot,0,Math.PI*2)
+  }
+  ctx.fill()
+ })
 }
-function resize(){
- size=canvas.width=canvas.height=Math.min(960,Math.round(globe.clientWidth*devicePixelRatio))
- frame=ctx.createImageData(size,size);base=new Int32Array(size*size);shade=new Int8Array(size*size)
- projection=dirty=true
-}
-new ResizeObserver(resize).observe(globe)
+new ResizeObserver(()=>{
+ size=canvas.width=canvas.height=Math.min(1152,Math.round(globe.clientWidth*Math.max(1.5,devicePixelRatio)))
+ dirty=true
+}).observe(globe)
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;last=0}).observe(orbit)
-Promise.all(window.earthMaps.map(src=>{const img=new Image();img.src=src;return img.decode().then(()=>img)})).then(images=>{
- const a=document.createElement('canvas');a.width=2048;a.height=1024
- const g=a.getContext('2d',{willReadFrequently:true})
- const [water,normal]=images.map(img=>{g.drawImage(img,0,0);return g.getImageData(0,0,2048,1024).data})
- texture=new Uint8ClampedArray(2048*1024*3)
- for(let k=0,j=0;k<water.length;k+=4,j+=3){
-  const sea=water[k]/255,d=(normal[k]-normal[k+1])*.39*(1-sea)
-  texture[j]=39-29*sea+d*.5;texture[j+1]=99-62*sea+d*.8;texture[j+2]=166-93*sea+d
+const mask=new Image()
+mask.src=window.earthMaps[0]
+mask.decode().then(()=>{
+ const map=document.createElement('canvas')
+ map.width=2048;map.height=1024
+ const g=map.getContext('2d')
+ g.drawImage(mask,0,0)
+ const sea=g.getImageData(0,0,2048,1024).data
+ particles=[[],[],[],[]]
+ for(let row=1;row<200;row++){
+  const y=Math.cos(row*Math.PI/200),r=Math.sin(row*Math.PI/200),cols=Math.round(400*r)
+  for(let j=0;j<cols;j++){
+   const u=(j+(row%2)*.5)/cols
+   const pos=(Math.floor(row*1024/200)*2048+Math.floor(u*2048))*4
+   const ocean=sea[pos]>125
+   if(ocean&&row%12&&j%24)continue
+   const angle=(u-.5)*Math.PI*2
+   const color=ocean?0:sea[pos+16]>125||sea[pos-16]>125||sea[pos+32768]>125||sea[pos-32768]>125?3:((j*77+row*13)%11<5?1:2)
+   particles[color].push(r*Math.sin(angle),y,r*Math.cos(angle))
+  }
  }
  dirty=true
 })
@@ -190,7 +198,7 @@ function tick(now){
   const f=reduced.matches?1:1-Math.exp(-6*dt)
   lon+=(target.x-lon)*f;lat+=(target.y-lat)*f
   if(Math.abs(target.x-lon)+Math.abs(target.y-lat)<.15)target=null
-  dirty=projection=true
+  dirty=true
  }else if(playing&&!drag&&active<0){lon-=dt*4;dirty=true}
  if(dirty){render();position();dirty=false}
 }

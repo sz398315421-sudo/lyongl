@@ -45,28 +45,26 @@ reduced.addEventListener('change',()=>{
     [['光波导 AR-HUD','223 英寸虚像　·　20 米虚像距离','view',1368,26],['AR-HUD','增强现实抬头显示仪　·　2K 高清显示','ar',144,26],['W-HUD','风挡型抬头显示仪','windshield',136,25]],
     [['光波导光场屏 2.0','55 英寸虚像　·　7.5 米远视距离','waveguide',1366,66],['光场屏 1.0','车内大屏观影体验','light',1350,66],['虚拟智驾伴侣','看得见、聊得来的座舱伙伴','companion',1351,66]],
     [['SUPERO400','座舱域控制器　·　高端座舱','prod10',1308,61],['SUPERO200','座舱域控制器','prod11',1309,61],['SICURO400','多媒体信息系统　·　全景环视','prod12',1258,64],['SICURO 300','多媒体信息系统','prod13',5,64]],
-    [['VISTA200','商用车电子后视镜','truckmirror',1314,62],['VISTA100','乘用车电子后视镜','prod17',1315,62],['HRS007','流媒体后视镜　·　4K + 1K 前后双录','mirror7',146,28],['HRS006','流媒体后视镜　·　2K + 2K 前后双录','mirror6',1201,28]]
+    [['VISTA200','商用车电子后视镜','truckmirror',1314,62],['VISTA100','乘用车电子后视镜','prod17',1315,62],['HRS007','流媒体后视镜　·　4K + 1K 前后双录','mirror7',146,28],['HRS006','流媒体后视镜　·　前后双录与无线互联','mirror6',1201,28]]
   ]
 const categories=['抬头显示仪','智能光显','车载多媒体','后视镜']
-const legacy='http://www.hardstonemobile.cn/'
 const photo=file=>'assets/'+file+'.webp'
-const modelURL=([,,,id,lc])=>id===1368?'product.html':legacy+'TheListOfProducts/info.aspx?itemid='+id+'&lcid='+lc
+const modelURL=([,,,id])=>id===1368?'product.html':'model-'+id+'.html'
 function navigation(){
   const header=$('#header'),nav=$('#main-nav'), mobile=matchMedia('(max-width:900px)')
   const company=[
     ['企业介绍','about.html'],['企业文化','about.html#culture'],['荣誉与资质','about.html#honors'],['发展历程','about.html#history'],
     ['全球布局','about.html#global'],['合作伙伴','about.html#partners']
   ]
-  const solutions=[['乘用车',87,10],['卡车 OEM',88,9],['大巴 OEM',1161,9]]
-    .map(([label,id,lc])=>[label,legacy+'Solution/info.aspx?itemid='+id+'&lcid='+lc])
+  const solutions=[['乘用车','passenger.html'],['卡车 OEM','truck.html'],['大巴 OEM','bus.html']]
   const contact=[
-    ['联系方式',legacy+'Contact/index.aspx'],['客户留言',legacy+'CustomerMessage/index.aspx'],
-    ['技术支持',legacy+'TechnicalSupport/index.aspx'],['人才招聘',legacy+'TalentRecruitment/index.aspx']
+    ['联系方式','contact.html'],['客户留言','message.html'],
+    ['技术支持','support.html'],['人才招聘','careers.html']
   ]
   const sections=[
     ['首页','index.html'],['了解瀚思通','about.html',company],
     ['产品中心','products.html',categories],['解决方案','solutions.html',solutions],
-    ['新闻中心',legacy+'IndustryNews/list.aspx'],['联系我们',contact[0][1],contact]
+    ['新闻中心','news.html'],['联系我们',contact[0][1],contact]
   ]
   const active=Number(document.body.dataset.section)
   nav.innerHTML=sections.map(([title,url,items],i)=>{
@@ -364,7 +362,7 @@ if ('IntersectionObserver' in window) {
     }
   })
   all([
-    '.brand','#main-nav .branch > a','.company-hero .wrap > *','.chapter > div:first-child','#profile > div + div','#catalog section','.tools > *','dialog:not(#viewer) > *',
+    '.page-enter','.page-lead > *','.scene-copy > *','.read-body > *','.service-list > *','.page-block h2','.directory > h1','.directory > .overline','.brand','#main-nav .branch > a','.company-hero .wrap > *','.chapter > div:first-child','#profile > div + div','#catalog section','.tools > *','dialog:not(#viewer) > *',
     '.product-header h2','.categories button','.product-caption > *','.display img','.model-intro > *',
     '#solutions > h2','.tile','.tile h3','.tile p','.tile .round',
     '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.logo-window',
@@ -534,76 +532,88 @@ function opticalFlow(frame,parts,highlight) {
   }
 }
 
-if($('.company-nav')){
-  const tabs=all('.company-nav a')
-  function syncCompany(){
-    const edge=$('.company-nav').getBoundingClientRect().bottom+16
-    let active=tabs.filter(a=>$(a.hash).getBoundingClientRect().top<=edge).pop()||tabs[0]
-    if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)active=tabs.at(-1)
-    if(!active.hasAttribute('aria-current')){
-      const nav=active.parentElement
-      if(nav.scrollWidth>nav.clientWidth)nav.scrollLeft+=active.getBoundingClientRect().left+(active.offsetWidth-nav.clientWidth)/2
-    }
-    tabs.forEach(a=>a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'))
-  }
-  addEventListener('scroll',syncCompany,{passive:true})
-  addEventListener('resize',syncCompany)
-  new ResizeObserver(syncCompany).observe($('main'))
-  syncCompany()
-}
-
-if($('#history')){
-  const events=all('.event-list ul'),slides=all('.years article'),rail=$('.year-rail'),buttons=all('.year-rail button')
-  let index=buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')
-  function positionYear(){
-    if(rail.scrollWidth<=rail.clientWidth)return
-    const b=buttons[index]
-    const offset=b.getBoundingClientRect().left-rail.getBoundingClientRect().left
-    rail.scrollBy({left:offset+(b.offsetWidth-rail.clientWidth)/2,behavior:reduced.matches?'instant':'smooth'})
-  }
-  function chooseYear(n){
-    const next=(n+slides.length)%slides.length
-    if(next===index)return
-    slides[index].hidden=events[index].hidden=true
-    buttons[index].setAttribute('aria-pressed','false')
-    index=next
-    const slide=slides[index]
-    slide.hidden=events[index].hidden=false
-    buttons[index].setAttribute('aria-pressed','true')
-    positionYear()
-    if(!reduced.matches){
-      slide.querySelector('img').animate([{opacity:.3,scale:1.04},{}],{duration:620,easing:'ease-out'})
-      for(const item of slide.querySelectorAll('h3,div'))item.animate([{opacity:0,translate:'0 12px'},{}],{duration:380,easing:'ease-out'})
-    }
-  }
-  buttons.forEach((b,k)=>b.onclick=()=>chooseYear(k))
-  all('.year-controls button').forEach((b,k)=>b.onclick=()=>chooseYear(index+(k?1:-1)))
-  rail.onkeydown=e=>{
-    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
-    e.preventDefault()
-    chooseYear({ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:slides.length-1}[e.key])
-    buttons[index].focus({preventScroll:true})
-  }
-  let touch
-  $('.years').addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true})
-  $('.years').addEventListener('touchend',e=>{
-    if(!touch)return
-    const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY
-    if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5)chooseYear(index+(dx<0?1:-1))
-    touch=null
+if($('.about .company-nav')){
+  const nav=$('.company-nav'),tabs=all('.company-nav a')
+  const panels=tabs.map(a=>$(a.hash))
+  const rail=$('.year-rail'),years=all('.year-rail button').reverse()
+  const records=all('.event-list ul').reverse()
+  const slides=all('.years article').reverse()
+  rail.replaceChildren(...years)
+  const milestones=slides.map((slide,i)=>{
+    const part=document.createElement('section')
+    part.className='milestone'
+    slide.hidden=records[i].hidden=false
+    part.append(slide,records[i])
+    return part
   })
-  rail.scrollLeft=rail.scrollWidth
-  addEventListener('resize',positionYear)
+  $('.era').replaceChildren(...milestones)
+  $('.era').classList.add('years','event-list')
+  let index=-1
+  function trackYear(){
+    if($('#history').hidden)return
+    const threshold=nav.getBoundingClientRect().bottom+(innerWidth<=900?90:36)+innerHeight*.15
+    const active=Math.max(0,milestones.findLastIndex(m=>m.getBoundingClientRect().top<=threshold))
+    if(index===active)return
+    index=active
+    years.forEach((b,k)=>b.setAttribute('aria-pressed',k===index))
+    const btn=years[index]
+    if(rail.scrollWidth>rail.clientWidth)rail.scrollBy({left:btn.getBoundingClientRect().left-rail.getBoundingClientRect().left+(btn.offsetWidth-rail.clientWidth)/2,behavior:reduced.matches?'instant':'smooth'})
+  }
+  function jumpYear(k){
+    milestones[(k+years.length)%years.length].scrollIntoView({behavior:reduced.matches?'instant':'smooth'})
+  }
+  years.forEach((b,k)=>b.onclick=()=>jumpYear(k))
+  all('.year-controls button').forEach((b,k)=>b.onclick=()=>jumpYear(index+(k?1:-1)))
+  rail.onkeydown=e=>{
+    const k=years.indexOf(e.target)
+    const n={ArrowUp:k-1,ArrowLeft:k-1,ArrowDown:k+1,ArrowRight:k+1,Home:0,End:years.length-1}[e.key]
+    if(n===undefined)return
+    e.preventDefault()
+    years[(n+years.length)%years.length].focus({preventScroll:true})
+    jumpYear(n)
+  }
+  function showPanel(){
+    const selected=tabs.find(a=>a.hash===location.hash)||tabs[0]
+    panels.forEach((panel,i)=>{
+      panel.hidden=tabs[i]!==selected
+      if(panel.hidden)tabs[i].removeAttribute('aria-current')
+      else tabs[i].setAttribute('aria-current','page')
+    })
+    nav.scrollLeft+=selected.getBoundingClientRect().left+(selected.offsetWidth-nav.clientWidth)/2
+    window.scrollTo({top:0,behavior:'instant'})
+    index=-1
+    trackYear()
+    document.title=selected.textContent+' | 了解瀚思通 HARDSTONE'
+  }
+  tabs.forEach(a=>a.onclick=e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+    e.preventDefault()
+    if(location.hash!==a.hash)history.pushState(null,'',a.hash)
+    showPanel()
+  })
+  addEventListener('hashchange',showPanel)
+  addEventListener('scroll',trackYear,{passive:true})
+  addEventListener('resize',trackYear)
+  showPanel()
+  const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{
+    if(e.isIntersecting&&!reduced.matches)e.target.animate([{opacity:0,translate:'0 26px'},{}],{duration:580,easing:'ease-out'})
+  }))
+  milestones.forEach(m=>reveal.observe(m))
 }
-
 if($('#honors')){
   const viewer=$('#viewer'),zoom=viewer.querySelector('.zoom'),pic=zoom.querySelector('img')
   const filters=all('.award-filters button'),sections=all('.award-group')
   let current=0,visible=[]
   filters.forEach((button,i)=>button.onclick=()=>{
     filters.forEach((tab,k)=>tab.setAttribute('aria-pressed',i===k))
-    sections.forEach((section,k)=>section.hidden=i!==0&&k!==i-1)
+    sections.forEach((section,k)=>section.hidden=k!==i)
   })
+  filters.forEach((tab,i)=>{
+    const count=document.createElement('small')
+    count.textContent=String(sections[i].querySelectorAll('button').length).padStart(2,'0')
+    tab.append(count)
+  })
+  filters[0].click()
   function displayAward(n){
     current=(n+visible.length)%visible.length
     const target=visible[current]
@@ -632,6 +642,110 @@ if($('#honors')){
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
       e.preventDefault()
       displayAward(current+(e.key==='ArrowLeft'?-1:1))
+    }
+  }
+}
+
+/* 站内详情与支持 */
+if($('.model .product-nav')){
+  const links=all('.product-nav a[href^="#"]')
+  const targets=links.map(a=>$(a.hash))
+  function markSection(){
+    const line=$('.product-nav').offsetHeight+$('#header').offsetHeight+40
+    const atBottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2
+    const index=atBottom?targets.length-1:targets.findLastIndex(t=>t.getBoundingClientRect().top<=line)
+    links.forEach((a,i)=>{
+      a.classList.toggle('selected',i===index)
+      if(i===index)a.setAttribute('aria-current','location')
+      else a.removeAttribute('aria-current')
+    })
+  }
+  addEventListener('scroll',markSection,{passive:true})
+  addEventListener('resize',markSection)
+  markSection()
+}
+if($('.case-tabs')){
+  const tabs=all('.case-tabs button'),views=all('.case-stage > div')
+  tabs.forEach((tab,i)=>tab.onclick=()=>{
+    if(!views[i].hidden)return
+    views.forEach((view,k)=>{
+      view.hidden=k!==i
+      tabs[k].setAttribute('aria-pressed',k===i)
+    })
+    sequence([...views[i].children])
+  })
+}
+if($('#news-year')){
+  const year=$('#news-year'),cards=all('.press-grid .article'),pager=$('.paging')
+  const size=9
+  function displayNews(){
+    const [filter,requested]=location.hash.slice(1).split('-')
+    year.value=[...year.options].some(o=>o.value===filter)?filter:'all'
+    const results=cards.filter(c=>year.value==='all'||c.dataset.year===year.value)
+    const pages=Math.ceil(results.length/size)
+    const current=Math.min(pages,Math.max(1,parseInt(requested,10)||1))
+    const visible=new Set(results.slice((current-1)*size,current*size))
+    cards.forEach(c=>c.hidden=!visible.has(c))
+    $('#result-count').textContent=results.length+' 篇新闻'
+    pager.replaceChildren()
+    if(pages>1)for(let i=1;i<=pages;i++){
+      const a=document.createElement('a')
+      a.textContent=i
+      a.href='#'+year.value+'-'+i
+      a.setAttribute('aria-label','第 '+i+' 页')
+      if(i===current)a.setAttribute('aria-current','page')
+      pager.append(a)
+    }
+  }
+  year.onchange=()=>location.hash=year.value+'-1'
+  addEventListener('hashchange',()=>{
+    displayNews()
+    window.scrollTo({top:0,behavior:'instant'})
+    if(!year.matches(':focus'))$('.press-grid .article:not([hidden])')?.focus({preventScroll:true})
+  })
+  displayNews()
+}
+if($('#inquiry-form')){
+  const form=$('#inquiry-form'),fields=form.elements,interest=fields.interest
+  const status=form.querySelector('output'),draft=$('#draft')
+  function preselect(){
+    const topic=location.hash.slice(1)
+    if([...interest.options].some(o=>o.value===topic))interest.value=topic
+  }
+  preselect()
+  addEventListener('hashchange',preselect)
+  function clear(){
+    draft.hidden=true
+    draft.value=status.textContent=''
+    fields.note.setCustomValidity('')
+  }
+  form.oninput=clear
+  function prepare(){
+    fields.note.setCustomValidity(fields.note.value.trim()?'':'请填写留言内容')
+    if(!form.reportValidity())return
+    const subject=interest.selectedOptions[0].text+' · '+fields.person.value.trim()
+    const body=[fields.note.value.trim(),'',fields.person.value.trim(),fields.email.value].join('\r\n')
+    return {subject,body}
+  }
+  form.onsubmit=e=>{
+    e.preventDefault()
+    const message=prepare()
+    if(!message)return
+    status.textContent='请在邮件应用中确认发送。如未打开，请复制留言并发送至 sales@hardstonemobile.com。'
+    location.href='mailto:sales@hardstonemobile.com?subject='+encodeURIComponent(message.subject)+'&body='+encodeURIComponent(message.body)
+  }
+  $('#copy-note').onclick=async()=>{
+    const message=prepare()
+    if(!message)return
+    const text=message.subject+'\r\n\r\n'+message.body
+    try{
+      await navigator.clipboard.writeText(text)
+      status.textContent='留言已复制，请发送至 sales@hardstonemobile.com。'
+    }catch{
+      draft.value=text
+      draft.hidden=false
+      draft.select()
+      status.textContent='请手动复制下方留言。'
     }
   }
 }
