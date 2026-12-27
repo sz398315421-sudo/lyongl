@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>光波导 AR-HUD | 瀚思通汽车电子 HARDSTONE</title>
 <meta name="theme-color" content="#030810">
-<link rel="stylesheet" href="site.css?v=pages1">
+<link rel="stylesheet" href="site.css?v=wave1">
 
-<script defer src="site.js?v=pages1"></script>
+<link rel="stylesheet" href="showcase.css?v=macro3">
+<script defer src="site.js?v=macro3"></script>
 </head>
 <body class="detail" id="top" data-section="2">
 <header id="header">
@@ -17,17 +18,114 @@
 </header>
 <main>
 <section id="overview">
- <div class="optic"><div class="glass"><img src="assets/glass.webp" alt="光波导分层与光线传播概念图"><i></i></div></div>
- <div class="wrap"><p><a href="index.html#products">产品中心</a>　/　抬头显示仪</p>
- <h1>光波导<span>AR-HUD</span></h1>
- <p>将导航信息投映在前方 20 米处</p>
- <a href="#assembly" class="more">拆解产品</a></div>
+ <figure class="glass-macro">
+  <picture>
+   <source media="(max-aspect-ratio: 9/10)" srcset="assets/glasstall.webp">
+   <img src="assets/glasswide.webp" alt="光波导玻璃微距特写，红光从端面进入，在玻璃内部多次反射。" fetchpriority="high">
+  </picture>
+  <svg class="glass-landscape" viewBox="0 0 1774 887" aria-hidden="true">
+   <defs>
+    <radialGradient id="spark-landscape">
+     <stop stop-color="#fff"/><stop offset=".12" stop-color="#fff5b6"/><stop offset=".36" stop-color="#ff7626" stop-opacity=".65"/><stop offset="1" stop-color="#ff2d00" stop-opacity="0"/>
+    </radialGradient>
+   </defs>
+   <g class="ray-layer">
+    <g class="beam incoming">
+     <path id="guide-landscape" pathLength="100" d="M0,883 L300,778 L650,662 L705,648 L772,667 L904,574 L1042,611 L1171,518 L1305,555 L1424,466 L1553,501 L1662,415"/>
+     <use class="beam-tail" href="#guide-landscape"/>
+     <use class="beam-head" href="#guide-landscape"/>
+    </g>
+    <g class="beam outgoing">
+     <path id="exit-landscape" pathLength="100" d="M1662 415 L1774 171"/>
+     <use class="beam-tail" href="#exit-landscape"/>
+     <use class="beam-head" href="#exit-landscape"/>
+    </g>
+    <g class="sparks" fill="url(#spark-landscape)">
+     <circle cx="650" cy="662" r="52" style="--hit:0.2542"/>
+     <circle cx="705" cy="648" r="34" style="--hit:0.2752"/>
+     <circle cx="772" cy="667" r="34" style="--hit:0.3010"/>
+     <circle cx="904" cy="574" r="34" style="--hit:0.3608"/>
+     <circle cx="1042" cy="611" r="34" style="--hit:0.4137"/>
+     <circle cx="1171" cy="518" r="34" style="--hit:0.4726"/>
+     <circle cx="1305" cy="555" r="34" style="--hit:0.5241"/>
+     <circle cx="1424" cy="466" r="34" style="--hit:0.5791"/>
+     <circle cx="1553" cy="501" r="34" style="--hit:0.6286"/>
+     <circle cx="1662" cy="415" r="34" style="--hit:0.6800"/>
+    </g>
+    <g class="ray-leads">
+     <path class="ray-in" d="M410 742 L317 630 H270"/>
+     <path class="ray-reflect" d="M1042 611 L1154 756 H1220"/>
+     <path class="ray-out" d="M1700 332 L1626 252 H1542"/>
+    </g>
+   </g>
+  </svg>
+  <svg class="glass-portrait" viewBox="0 0 1024 1536" aria-hidden="true">
+   <defs>
+    <radialGradient id="spark-portrait">
+     <stop stop-color="#fff"/><stop offset=".12" stop-color="#fff5b6"/><stop offset=".36" stop-color="#ff7626" stop-opacity=".65"/><stop offset="1" stop-color="#ff2d00" stop-opacity="0"/>
+    </radialGradient>
+   </defs>
+   <g class="ray-layer">
+    <g class="beam incoming">
+     <path id="guide-portrait" pathLength="100" d="M0,1461 L304,1168 L332,1146 L387,1154 L454,1032 L565,1046 L627,930 L731,944 L786,837 L887,850 L951,738"/>
+     <use class="beam-tail" href="#guide-portrait"/>
+     <use class="beam-head" href="#guide-portrait"/>
+    </g>
+    <g class="beam outgoing">
+     <path id="exit-portrait" pathLength="100" d="M951 738 L1024 470"/>
+     <use class="beam-tail" href="#exit-portrait"/>
+     <use class="beam-head" href="#exit-portrait"/>
+    </g>
+    <g class="sparks" fill="url(#spark-portrait)">
+     <circle cx="304" cy="1168" r="52" style="--hit:0.2123"/>
+     <circle cx="332" cy="1146" r="34" style="--hit:0.2303"/>
+     <circle cx="387" cy="1154" r="34" style="--hit:0.2582"/>
+     <circle cx="454" cy="1032" r="34" style="--hit:0.3282"/>
+     <circle cx="565" cy="1046" r="34" style="--hit:0.3845"/>
+     <circle cx="627" cy="930" r="34" style="--hit:0.4506"/>
+     <circle cx="731" cy="944" r="34" style="--hit:0.5034"/>
+     <circle cx="786" cy="837" r="34" style="--hit:0.5639"/>
+     <circle cx="887" cy="850" r="34" style="--hit:0.6151"/>
+     <circle cx="951" cy="738" r="34" style="--hit:0.6800"/>
+    </g>
+    <g class="ray-leads">
+     <path class="ray-in" d="M196 1272 L105 1170 V936"/>
+     <path class="ray-reflect" d="M731 944 L786 1100 V1148"/>
+     <path class="ray-out" d="M982 624 L900 542 H846"/>
+    </g>
+   </g>
+  </svg>
+  <figcaption id="ray-demo">
+   <span class="ray-label ray-in">LCoS 光机入光</span>
+   <span class="ray-label ray-reflect">波导内全反射</span>
+   <span class="ray-label ray-out">射向前风挡</span>
+  </figcaption>
+ </figure>
+ <div class="wrap">
+  <h1>光波导 AR-HUD</h1>
+  <p>在前方 20 米处，看清导航指引</p>
+ </div>
+ <small class="ray-note">光路原理示意</small>
 </section>
 <nav class="product-nav" aria-label="产品页导航">
  <strong>光波导 AR-HUD</strong>
- <a href="#top" class="selected">概览</a><a href="#assembly">结构拆解</a><a href="#view">驾驶视野</a><a href="#spec">技术规格</a>
- <a class="more" href="#contact">项目咨询</a>
+ <a href="#top" class="selected">概览</a><a href="#view">驾驶视野</a><a href="#assembly">结构拆解</a><a href="#spec">技术规格</a>
+ <a class="more" href="message.html#model-1368">项目咨询</a>
 </nav>
+<section id="view" class="experience">
+ <div class="wrap">
+  <div class="feature-text">
+   <h2 class="page-enter">看着前路，也能看清导航</h2>
+   <p class="page-enter">LCoS 光机发出的图像光在波导内多次反射，从多个位置射向前风挡。光经前风挡反射进入人眼，驾驶员就能看到前方 20 米处的 223 英寸虚像。</p>
+  </div>
+  <figure class="experience-photo"><img src="assets/view.webp" width="1680" height="936" loading="lazy" alt="风挡上显示车速、路线和车道提示"><figcaption>驾驶视野示意</figcaption></figure>
+  <dl class="metrics">
+   <div><dt>虚像尺寸</dt><dd>223 英寸</dd></div>
+   <div><dt>虚像距离</dt><dd>20 米</dd></div>
+   <div><dt>视场角</dt><dd>15° × 6°</dd></div>
+  </dl>
+ </div>
+</section>
 <section id="assembly">
  <div class="assembly-title"><h2>结构拆解</h2><p>光波导 AR-HUD　/　6 L 结构示意</p></div>
  <div id="machine">
@@ -39,15 +137,10 @@
  <div class="slider"><button id="close-machine">合拢</button><input type="range" min="0" max="100" value="0" id="spread" aria-label="产品拆解程度"><button id="open-machine">展开</button></div>
  <p class="disclaimer">结构及光路为原理示意，以实物为准</p>
 </section>
-<section id="view">
- <h2>在视线前方，看清下一步</h2>
- <p>车速、导航和行车提示，随道路一同进入视野。</p>
- <small>驾驶视野示意</small>
-</section>
 <section id="spec"><div class="wrap">
- <h2>技术规格</h2><p>光波导 AR-HUD</p>
+ <div class="spec-title page-enter"><div><h2>技术规格</h2><p>光波导 AR-HUD</p></div><a class="more action" href="message.html#model-1368">项目咨询</a></div>
  <dl><div><dt>显示技术</dt><dd>LCoS + 光波导</dd></div><div><dt>分辨率</dt><dd>1920 × 1080</dd></div><div><dt>视场角</dt><dd>15° × 6°</dd></div><div><dt>虚像尺寸</dt><dd>223 英寸</dd></div><div><dt>虚像距离</dt><dd>20 米</dd></div><div><dt>对比度</dt><dd>2000 : 1</dd></div><div><dt>最大亮度</dt><dd>15000 nits</dd></div><div><dt>体积</dt><dd>6 L</dd></div></dl>
- <h3>同系列产品</h3><div class="vehicle-grid">
+ <h3 id="related">同系列产品</h3><div class="related-grid related-2">
  <a class="tile" href="model-136.html"><img src="assets/windshield.webp" loading="lazy" alt=""><div><h3>W-HUD</h3></div><i class="round"></i></a><a class="tile" href="model-144.html"><img src="assets/ar.webp" loading="lazy" alt=""><div><h3>AR-HUD</h3></div><i class="round"></i></a></div>
 </div></section>
 </main>

@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>了解瀚思通 | 瀚思通汽车电子 HARDSTONE</title>
 <meta name="theme-color" content="#030810">
-<link rel="stylesheet" href="site.css?v=pages1">
+<link rel="stylesheet" href="site.css?v=content1">
 
-<script defer src="site.js?v=pages1"></script>
+<script defer src="site.js?v=content1"></script>
 <script defer src="earth.js"></script>
-<script defer src="globe.js?v=tabs4"></script>
+<script defer src="globe.js?v=geo5"></script>
 </head>
 <body class="about" id="top" data-section="1">
 <header id="header">
@@ -19,29 +19,34 @@
 </header>
 <main>
 
+<div class="company-hero">
+ <img src="assets/office.webp" alt="瀚思通办公楼" fetchpriority="high">
+ <div class="wrap"><span class="overline">ABOUT HARDSTONE</span>
+ <h1>了解瀚思通</h1><p>成为全球汽车智能视界的领航者</p></div>
+</div>
 <nav class="company-nav" aria-label="了解瀚思通栏目">
  <a href="#profile">企业介绍</a><a href="#culture">企业文化</a><a href="#honors">荣誉与资质</a><a href="#history">发展历程</a><a href="#global">全球布局</a><a href="#partners">合作伙伴</a>
 </nav>
-<section id="profile"><section class="company-hero">
- <img src="assets/office.webp" alt="瀚思通办公楼">
- <div class="wrap"><span class="overline">ABOUT HARDSTONE</span>
- <h1>了解瀚思通</h1><p>成为全球汽车智能视界的领航者</p></div>
-</section><div class="wrap chapter profile-body">
- <div><span class="overline">COMPANY PROFILE</span><h2>企业介绍</h2><img class="profile-shot" src="assets/ar.webp" alt="增强现实抬头显示仪应用示意"></div>
+<section id="profile">
+<div class="wrap chapter">
+ <div class="content-heading"><span class="overline">COMPANY PROFILE</span><h2>企业介绍</h2></div>
+ <div class="media-layout profile-body">
+ <img class="profile-shot" src="assets/ar.webp" alt="增强现实抬头显示仪应用示意">
  <div><h3>深圳市瀚思通汽车电子有限公司</h3>
  <p>2013 年，瀚思通在深圳成立，从汽车电子产品研发起步，同年开始预研抬头显示技术。如今，我们为乘用车和商用车研发、制造智能座舱产品。</p>
  <p>从增强现实抬头显示仪、全景抬头显示器到光场屏，瀚思通将驾驶信息与道路视野相结合。产品还涵盖虚拟智驾伴侣、座舱域控制器、多媒体信息系统和流媒体后视镜。</p>
  </div></div>
+</div>
 </section>
 <section id="culture" class="chapter">
- <div><span class="overline">CULTURE</span><h2>企业文化</h2></div>
+ <div class="content-heading"><span class="overline">CULTURE</span><h2>企业文化</h2></div>
  <div class="values">
  <div><img src="assets/archive4.jpg" alt=""><span>愿景</span><h3>成为全球汽车智能视界的领航者</h3></div>
  <div><img src="assets/archive5.jpg" alt=""><span>使命</span><h3>视界即未来</h3></div>
  </div>
 </section>
 <section id="honors" class="chapter">
- <div><span class="overline">HONORS &amp; QUALIFICATIONS</span><h2>荣誉与资质</h2></div>
+ <div class="content-heading"><span class="overline">HONORS &amp; QUALIFICATIONS</span><h2>荣誉与资质</h2></div>
  <div class="award-filters" role="group" aria-label="筛选荣誉与资质"><button aria-pressed="true">企业认定</button><button aria-pressed="false">体系与能力认证</button><button aria-pressed="false">知识产权</button><button aria-pressed="false">行业荣誉</button></div>
  <section class="award-group"><h3>企业认定</h3><div class="award-grid">
 <button class="certificate" aria-haspopup="dialog"><span><img loading="lazy" src="assets/honor0.jpg" alt=""></span>深圳市专精特新企业认定</button>
@@ -76,7 +81,7 @@
  <div><button aria-label="上一张">←</button><output aria-live="polite"></output><button aria-label="下一张">→</button></div>
 </dialog>
 <section id="history" class="chapter" aria-label="发展历程">
- <div class="history-head">
+ <div class="history-head content-heading">
   <div><span class="overline">MILESTONES</span><h2>发展历程</h2></div>
   <div class="year-controls"><button aria-label="上一阶段">←</button><button aria-label="下一阶段">→</button></div>
  </div>
@@ -142,23 +147,26 @@
 </div></div></div></section>
 <section class="world" id="global" aria-label="全球布局">
  <div class="atlas">
- <span class="overline">GLOBAL PRESENCE</span><h2>全球布局</h2>
- <div class="layers" role="group" aria-label="地图筛选">
- <button aria-pressed="true"><span>公司网点</span><strong></strong> 处</button>
- <button aria-pressed="true"><span>全球客户</span><strong></strong> 个国家及城市</button>
+  <div class="content-heading"><span class="overline">GLOBAL PRESENCE</span><h2>全球布局</h2></div>
+  <div class="geo-tabs" role="group" aria-label="选择业务范围">
+   <button><strong></strong>公司网点</button>
+   <button><strong></strong>国内客户城市</button>
+   <button><strong></strong>海外品牌国家</button>
+  </div>
+  <div class="geo-list" role="group" aria-label="选择地点"></div>
+  <div class="geo-info" aria-live="polite"><h3></h3><p></p></div>
  </div>
- <div class="locations"></div>
-
- </div>
- <div class="orbit">
-  <div class="earth"><canvas aria-label="全球布局地球，可拖动旋转"></canvas><div class="pins"></div></div>
-  <svg class="leader" aria-hidden="true"><path fill="none" stroke-width="1.5"/></svg>
-  <div class="location-tip" role="status" hidden><small></small><h2></h2><p></p></div>
-  <button class="spin" aria-label="暂停自动旋转"></button>
+ <div class="geo-scene">
+  <canvas aria-label="拖动旋转地球或平移地图，也可通过地点按钮查看详情"></canvas>
+  <div class="geo-tip" hidden><strong></strong><p></p></div>
+  <div class="geo-tools">
+   <button class="geo-reset">全球视角</button>
+   <button class="geo-spin" aria-label="暂停自转"></button>
+  </div>
  </div>
 </section>
 <section id="partners" class="chapter">
- <div><span class="overline">PARTNERS</span><h2>合作伙伴</h2></div>
+ <div class="content-heading"><span class="overline">PARTNERS</span><h2>合作伙伴</h2></div>
  <div class="partner-list">
  <div title="吉利汽车"><img src="assets/brand0.png" loading="lazy" width="200" height="90" alt="吉利汽车"></div>
  <div title="江淮"><img src="assets/brand1.png" loading="lazy" width="200" height="90" alt="江淮"></div>

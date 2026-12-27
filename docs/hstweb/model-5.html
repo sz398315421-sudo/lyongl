@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>SICURO 300 | 瀚思通汽车电子 HARDSTONE</title>
 <meta name="theme-color" content="#030810">
-<link rel="stylesheet" href="site.css?v=pages1">
+<link rel="stylesheet" href="site.css?v=product2">
 
-<script defer src="site.js?v=pages1"></script>
+<script defer src="site.js?v=product2"></script>
+<link rel="stylesheet" href="showcase.css?v=product2">
+<script defer src="showcase.js?v=shsans1"></script>
 </head>
 <body class="inside model" id="top" data-section="2">
 <header id="header">
@@ -16,19 +18,53 @@
  <div class="tools"><a href="http://hardstonemobile.com/" lang="en">EN</a><button class="menu small-only" aria-expanded="false" aria-controls="main-nav" aria-label="切换菜单"><i></i><i></i></button></div>
 </header>
 <main>
-<section class="scene">
-  <div class="scene-media page-enter"><img src="assets/prod13.webp" alt="SICURO 300 应用示意"></div>
-  <div class="wrap scene-copy"><div class="trail"><a href="products.html">产品中心</a>　 /　 车载多媒体</div>
-  <h1>SICURO 300</h1><p>多媒体信息系统</p><a class="more" href="#features">探索产品</a></div>
+<section class="scene studio" data-kind="screen" data-id="5">
+ <div class="wrap scene-copy">
+  <h1>SICURO 300</h1><p>从路线导航切换到泊车环视</p><a class="more" href="#structure">查看结构</a>
+ </div>
+ <div class="turntable">
+  <div class="object-view">
+   <img src="assets/hero5.webp" alt="SICURO 300外观示意">
+   <canvas aria-label="SICURO 300 三维示意，左右方向键旋转，Home 键复位" tabindex="0"></canvas>
+  </div>
+  <div class="rotation-tools" hidden>
+   <button class="rotate-object" aria-label="向左旋转"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+   <span>拖动旋转</span>
+   <button class="rotate-object" aria-label="向右旋转"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+   <button class="reset-object" aria-label="恢复初始视角" title="恢复初始视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+  </div>
+ </div>
+ <small class="studio-note">产品外观示意</small>
  </section>
- <nav class="product-nav" aria-label="产品页导航"><strong>SICURO 300</strong><a class="selected" href="#top">概览</a><a href="#features">产品亮点</a><a href="#spec">技术规格</a><a href="#related">同系列产品</a><a class="more" href="message.html#model-5">项目咨询</a></nav>
- <section id="features" class="wrap page-block">
-  <div class="feature-text"><div class="page-enter"><span class="overline">FEATURES</span><h2>从路线导航到泊车环视</h2></div><p class="page-enter">内置环视系统把车身周围的影像汇集到中控屏上。行程中可用语音控制导航，也可以通过多点触控操作。</p></div>
-  <dl class="metrics"><div><dt>全景环视</dt><dd>360°</dd></div><div><dt>操作系统</dt><dd>Android 11</dd></div><div><dt>视频解码</dt><dd>4K</dd></div></dl>
+ <nav class="product-nav" aria-label="产品页导航"><strong>SICURO 300</strong><a class="selected" href="#top">概览</a><a href="#features">应用场景</a><a href="#structure">结构拆解</a><a href="#spec">技术规格</a><a class="more" href="message.html#model-5">项目咨询</a></nav>
+ <section id="features" class="experience">
+  <div class="wrap">
+   <div class="feature-text"><h2 class="page-enter">从路线导航到泊车环视</h2><p class="page-enter">内置环视系统把车身周围的影像汇集到中控屏上。行程中可用语音控制导航，也可以通过多点触控操作。</p></div>
+   <figure class="experience-photo"><img src="assets/prod13.webp" alt="SICURO 300 应用示意" loading="lazy"><figcaption>应用场景示意</figcaption></figure>
+   <dl class="metrics"><div><dt>全景环视</dt><dd>360°</dd></div><div><dt>操作系统</dt><dd>Android 11</dd></div><div><dt>视频解码</dt><dd>4K</dd></div></dl>
+  </div>
+ </section>
+ <section id="structure" aria-labelledby="structure-title">
+ <div class="bench-title"><h2 id="structure-title">结构拆解</h2><p>SICURO 300　/　泊车显示</p></div>
+ <div class="bench">
+  <div class="exploded">
+   <div class="sheets" aria-hidden="true"><img src="assets/unit5x0.webp" loading="lazy" style="--dx:4.13%;--dy:31.77%" alt=""><img src="assets/unit5x1.webp" loading="lazy" style="--dx:1.32%;--dy:10.59%" alt=""><img src="assets/unit5x2.webp" loading="lazy" style="--dx:-1.5%;--dy:-10.59%" alt=""><img src="assets/unit5x3.webp" loading="lazy" style="--dx:-4.31%;--dy:-31.77%" alt=""></div>
+   <canvas aria-hidden="true"></canvas>
+  </div>
+  <div class="module-list" role="group" aria-label="查看功能部件"><button class="module-label" aria-pressed="true" aria-label="触控盖板，支持多点触控，响应地图缩放操作"><span>01</span><b>触控盖板</b><small>支持多点触控，响应地图缩放操作</small></button>
+<button class="module-label" aria-pressed="false" aria-label="显示面板，呈现路线指引或倒车画面"><span>02</span><b>显示面板</b><small>呈现路线指引或倒车画面</small></button>
+<button class="module-label" aria-pressed="false" aria-label="多媒体主板，处理视频解码与环视图像"><span>03</span><b>多媒体主板</b><small>处理视频解码与环视图像</small></button>
+<button class="module-label" aria-pressed="false" aria-label="接口与后壳，连接后视摄像头与车辆通信线路"><span>04</span><b>接口与后壳</b><small>连接后视摄像头与车辆通信线路</small></button></div>
+ </div>
+ <div class="component-note"><b>触控盖板</b><span>支持多点触控，响应地图缩放操作</span></div>
+ <div class="split-controls">
+  <button>合拢</button><input type="range" min="0" max="100" value="0" aria-label="调节结构展开程度"><button>展开</button>
+ </div>
+ <small class="bench-note">结构与工作过程为原理示意，以实物为准</small>
  </section>
  <section id="spec"><div class="wrap">
  <div class="spec-title page-enter"><div><h2>技术规格</h2><p>SICURO 300</p></div><a class="more action" href="message.html#model-5">项目咨询</a></div>
- <dl><div><dt>处理器</dt><dd>四核 Cortex-A55</dd></div><div><dt>最高主频</dt><dd>1.8 GHz</dd></div><div><dt>运行内存</dt><dd>2 GB</dd></div><div><dt>存储容量</dt><dd>32 GB</dd></div><div><dt>屏幕尺寸</dt><dd>9 或 10.1 英寸</dd></div><div><dt>蓝牙</dt><dd>5.0</dd></div><div><dt>图形处理器</dt><dd>Mali G52</dd></div><div><dt>视频格式</dt><dd>H.265 / H.264</dd></div></dl>
+ <dl><div><dt>全景环视</dt><dd>360°</dd></div><div><dt>操作系统</dt><dd>Android 11</dd></div><div><dt>视频解码</dt><dd>4K</dd></div><div><dt>处理器</dt><dd>四核 Cortex-A55</dd></div><div><dt>最高主频</dt><dd>1.8 GHz</dd></div><div><dt>运行内存</dt><dd>2 GB</dd></div><div><dt>存储容量</dt><dd>32 GB</dd></div><div><dt>屏幕尺寸</dt><dd>9 或 10.1 英寸</dd></div><div><dt>蓝牙</dt><dd>5.0</dd></div><div><dt>图形处理器</dt><dd>Mali G52</dd></div><div><dt>视频格式</dt><dd>H.265 / H.264</dd></div></dl>
  <h3 id="related">同系列产品</h3><div class="related-grid related-3"><a class="tile" href="model-1308.html"><img src="assets/prod10.webp" alt="" loading="lazy"><div><h3>SUPERO400</h3></div><i class="round"></i></a><a class="tile" href="model-1309.html"><img src="assets/prod11.webp" alt="" loading="lazy"><div><h3>SUPERO200</h3></div><i class="round"></i></a><a class="tile" href="model-1258.html"><img src="assets/prod12.webp" alt="" loading="lazy"><div><h3>SICURO400</h3></div><i class="round"></i></a></div></div></section>
 </main>
 <footer id="contact">

@@ -15,7 +15,7 @@ function enter(el, delay=0, direction=1, restart=false) {
   // A translated element can briefly cross the observer boundary during its own entrance.
   if (current?.playState === 'running' && !restart) return
   current?.cancel()
-  const photo = el.matches('.tile,.news-photo,#about > img,.optic,.display img,#view')
+  const photo = el.matches('.tile,.news-photo,#about > img,.display img,.experience-photo')
   const small = el.matches('footer *,header *,button,dt,.more,.slider *,dialog *')
   const distance = small ? 28 : Math.min(76,innerWidth * .125)
   const start = photo
@@ -26,7 +26,7 @@ function enter(el, delay=0, direction=1, restart=false) {
     delay, easing:'cubic-bezier(.19,.76,.22,1)', fill:'backwards'
   })
   entrances.set(el,animation)
-  if (el.matches('.tile,.news-photo,.optic')) {
+  if (el.matches('.tile,.news-photo')) {
     const img = el.querySelector('img')
     entrances.get(img)?.cancel()
     entrances.set(img,img.animate([{scale:'1.18'},{}], {
@@ -149,7 +149,27 @@ function navigation(){
   addEventListener('pagehide',close)
   function scroll(){header.classList.toggle('scrolled',scrollY>24)}
   addEventListener('scroll',scroll,{passive:true});scroll()
-  if($('#catalog'))$('#catalog').innerHTML=groups.map((group,i)=>`<section><h2>${categories[i]}</h2><div>${group.map(m=>`<a href="${modelURL(m)}"><img src="${photo(m[2])}" alt=""><span class="more">${m[0]}</span></a>`).join('')}</div></section>`).join('')
+  const catalog=$('#catalog')
+  if(catalog){
+    const bar=$('.product-nav')
+    const labels=['HEAD-UP DISPLAYS','OPTICAL DISPLAYS','IN-VEHICLE MULTIMEDIA','REARVIEW MIRRORS']
+    bar.insertAdjacentHTML('beforeend',categories.map((name,i)=>`<a href="#family-${i}">${name}</a>`).join(''))
+    catalog.innerHTML=groups.map((items,i)=>`<section class="wrap" id="family-${i}">
+      <div class="content-heading"><span class="overline">${labels[i]}</span><h2>${categories[i]}</h2></div>
+      <div class="catalog-grid">${items.map(m=>{
+        const [name,summary,scene,id]=m
+        const image=id===1368?'hud':'hero'+id
+        return `<a href="${modelURL(m)}">
+          <div class="catalog-photo">
+            <img src="${photo(image)}" loading="lazy" alt="${id===1314||id===1315?'摄像头':'产品外观'}示意">
+            <img src="${photo(scene)}" loading="lazy" alt="">
+          </div>
+          <h3>${name}</h3><p>${summary.split('　·　').map(text=>`<span>${text}</span>`).join('')}</p>
+          <span>了解详情</span>
+        </a>`
+      }).join('')}</div>
+    </section>`).join('')
+  }
 }
 navigation()
 if($('.story')) showroom()
@@ -289,7 +309,22 @@ function showroom(){
   bindDialog($('#contact-open'),$('#contact-dialog'))
 }
 function assembly(){
-  const frame=$('#assembly'),range=$('#spread'),parts=all('.part'),links=all('.product-nav a')
+  const hero=$('#overview'),glass=$('.glass-macro img')
+  if(glass){
+    // Start a fresh pass when the photograph enters view or switches orientation.
+    let visible=false
+    const play=()=>hero.classList.toggle('show-rays',visible && glass.complete && glass.naturalWidth>0)
+    glass.addEventListener('load',play)
+    new IntersectionObserver(([entry])=>{
+      visible=entry.isIntersecting
+      play()
+    }).observe(hero)
+    matchMedia('(max-aspect-ratio: 9/10)').addEventListener('change',()=>{
+      hero.classList.remove('show-rays')
+      requestAnimationFrame(play)
+    })
+  }
+  const frame=$('#assembly'),range=$('#spread'),parts=all('.part')
   const flow = opticalFlow(frame,parts,i=>choose(i,false))
   let active=1,touched=false,anim=0
   function set(v){
@@ -331,12 +366,6 @@ function assembly(){
     if(e.isIntersecting){observer.disconnect();if(!touched)slide(100)}
   },{threshold:.42})
   observer.observe(frame)
-  function mark(){
-    let k=0
-    ;[frame,$('#view'),$('#spec'),$('#contact')].forEach((s,i)=>{if(s.getBoundingClientRect().top<=Math.max(innerHeight*.33,100))k=i+1})
-    links.forEach((a,i)=>{a.classList.toggle('selected',k===i);if(k===i)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')})
-  }
-  addEventListener('scroll',mark,{passive:true});mark()
 }
 
 
@@ -375,15 +404,15 @@ if ('IntersectionObserver' in window) {
     }
   })
   all([
-    '.page-enter','.page-lead > *','.scene-copy > *','.read-body > *','.service-list > *','.page-block h2','.directory > h1','.directory > .overline','.brand','#main-nav .branch > a','.company-hero .wrap > *','.chapter > div:first-child','#profile > div + div','#catalog section','.tools > *','dialog:not(#viewer) > *',
+    '.page-enter','.page-lead > *','.scene-copy > *','.read-body > *','.service-list > *','.content-heading','.profile-body > *','.case-info','.brand','#main-nav .branch > a','.company-hero .wrap > *','#catalog section a','.tools > *','dialog:not(#viewer) > *',
     '.product-header h2','.categories button','.product-caption > *','.display img','.model-intro > *',
-    '#solutions > h2','.tile','.tile h3','.tile p','.tile .round',
+    '.home #solutions > h2','.tile','.tile h3','.tile p','.tile .round',
     '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.logo-window',
-    '.section-line :is(.overline,h2,a)','.news-photo','.article time','.article h3',
+    '.section-line:not(.content-heading) :is(.overline,h2,a)','.news-photo','.article time','.article h3',
     '.inquiry-copy > *','.wordmark','.footer-grid > div > *','.copyright span','.copyright a',
-    '.optic','#overview .wrap > *','.product-nav > *','.assembly-title > *',
+    '#overview .wrap > *','.product-nav > *','.assembly-title > *',
     '.part img','.closed','.callout','.readout div > *','.readout button','.slider > *','.disclaimer',
-    '#view','#view > *','#spec .wrap > :is(h2,p,h3)'
+    '.experience-photo','#spec .wrap > :is(h2,p,h3)'
   ].join(',')).forEach(el=>observer.observe(el))
   const models = $('.models')
   if(models) {
@@ -565,7 +594,9 @@ if($('.about .company-nav')){
   function trackYear(){
     if($('#history').hidden)return
     const threshold=nav.getBoundingClientRect().bottom+(innerWidth<=900?90:36)+innerHeight*.15
-    const active=Math.max(0,milestones.findLastIndex(m=>m.getBoundingClientRect().top<=threshold))
+    // On tall screens the last year may never reach the tracking line.
+    const atBottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2
+    const active=atBottom?milestones.length-1:Math.max(0,milestones.findLastIndex(m=>m.getBoundingClientRect().top<=threshold))
     if(index===active)return
     index=active
     years.forEach((b,k)=>b.setAttribute('aria-pressed',k===index))
@@ -585,7 +616,7 @@ if($('.about .company-nav')){
     years[(n+years.length)%years.length].focus({preventScroll:true})
     jumpYear(n)
   }
-  function showPanel(){
+  function showPanel(top=0){
     const selected=tabs.find(a=>a.hash===location.hash)||tabs[0]
     panels.forEach((panel,i)=>{
       panel.hidden=tabs[i]!==selected
@@ -593,7 +624,7 @@ if($('.about .company-nav')){
       else tabs[i].setAttribute('aria-current','page')
     })
     nav.scrollLeft+=selected.getBoundingClientRect().left+(selected.offsetWidth-nav.clientWidth)/2
-    window.scrollTo({top:0,behavior:'instant'})
+    window.scrollTo({top,behavior:'instant'})
     index=-1
     trackYear()
     document.title=selected.textContent+' | 了解瀚思通 HARDSTONE'
@@ -602,9 +633,10 @@ if($('.about .company-nav')){
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
     e.preventDefault()
     if(location.hash!==a.hash)history.pushState(null,'',a.hash)
-    showPanel()
+    // Keep the tab bar in place, even when it is already sticky.
+    showPanel(Math.min(scrollY,$('.company-hero').offsetHeight))
   })
-  addEventListener('hashchange',showPanel)
+  addEventListener('hashchange',()=>showPanel())
   addEventListener('scroll',trackYear,{passive:true})
   addEventListener('resize',trackYear)
   showPanel()
@@ -660,13 +692,13 @@ if($('#honors')){
 }
 
 /* 站内详情与支持 */
-if($('.model .product-nav')){
+if($('.product-nav')){
   const links=all('.product-nav a[href^="#"]')
   const targets=links.map(a=>$(a.hash))
   function markSection(){
     const line=$('.product-nav').offsetHeight+$('#header').offsetHeight+40
     const atBottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2
-    const index=atBottom?targets.length-1:targets.findLastIndex(t=>t.getBoundingClientRect().top<=line)
+    const index=atBottom?targets.length-1:Math.max(0,targets.findLastIndex(t=>t.getBoundingClientRect().top<=line))
     links.forEach((a,i)=>{
       a.classList.toggle('selected',i===index)
       if(i===index)a.setAttribute('aria-current','location')
@@ -678,14 +710,14 @@ if($('.model .product-nav')){
   markSection()
 }
 if($('.case-tabs')){
-  const tabs=all('.case-tabs button'),views=all('.case-stage > div')
+  const tabs=all('.case-tabs button'),views=all('.case-stage > div'),captions=all('.case-copy > div')
   tabs.forEach((tab,i)=>tab.onclick=()=>{
     if(!views[i].hidden)return
     views.forEach((view,k)=>{
-      view.hidden=k!==i
+      view.hidden=captions[k].hidden=k!==i
       tabs[k].setAttribute('aria-pressed',k===i)
     })
-    sequence([...views[i].children])
+    sequence([views[i],captions[i]])
   })
 }
 if($('#news-year')){
