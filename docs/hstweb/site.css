@@ -378,6 +378,12 @@ footer h2{font-size:21px}
  .intro{background:#02060c}
  .intro video{top:54%;transform:translateY(-50%);height:min(74vw,91%);mask-image:linear-gradient(transparent,#000 24%,#000 82%,transparent)}
 }
+@media(max-width:600px) and (orientation:portrait){
+ .story{--screen:100svh;--screen:100dvh}
+ .intro video{top:0;transform:none;height:100%;object-fit:cover;object-position:50% 52%;-webkit-mask-image:none;mask-image:none}
+ .intro:after{background:linear-gradient(180deg,#010b1d91,#010e2080 24%,transparent 47%,transparent 69%,#010713a6)}
+ .headline{top:17%;text-shadow:0 1px 8px #0008}
+}
 @media(min-aspect-ratio:2/1){
  .intro video{object-position:50% 62%}
  .headline{top:16%}

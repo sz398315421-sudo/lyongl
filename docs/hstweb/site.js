@@ -212,6 +212,19 @@ function showroom(){
     down=null
   })
   let paused=reduced.matches,visible=true
+  const portraitSource=film.querySelector('source[data-poster]')
+  if(portraitSource){
+    const portrait=matchMedia(portraitSource.media),widePoster=film.poster
+    const setPoster=()=>{film.poster=portrait.matches?portraitSource.dataset.poster:widePoster}
+    setPoster()
+    portrait.addEventListener('change',()=>{
+      const time=film.currentTime
+      setPoster()
+      film.load()
+      if(time>0)film.currentTime=time
+      sync()
+    })
+  }
   function sync(){
     const playing=!paused&&visible&&!document.hidden
     if(!playing)film.pause()
