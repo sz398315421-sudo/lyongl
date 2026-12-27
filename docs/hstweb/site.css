@@ -31,7 +31,7 @@ header{position:absolute;inset:0 0 auto;height:var(--nav);z-index:15;display:fle
 .stage{position:sticky;top:0;height:var(--screen);overflow:hidden;isolation:isolate}
 .intro,.intro video,.intro:after,#light,.showroom{position:absolute;inset:0;width:100%;height:100%}
 .intro video{pointer-events:none;object-fit:cover;object-position:center}
-.intro:after{content:'';background:linear-gradient(180deg,#010c21a6,#03132b69 28%,transparent 52%,transparent 66%,#02060cf5);pointer-events:none}
+.intro:after{content:'';background:radial-gradient(ellipse 35% 22% at 50% 30%,#01091b61,transparent),linear-gradient(180deg,#010c21b3,#03132b70 30%,transparent 53%,transparent 66%,#02060cf5);pointer-events:none}
 .intro>*:not(video){position:absolute;z-index:1}
 .headline{pointer-events:none;top:19%;text-align:center;width:100%;text-shadow:0 2px 26px #0006}
 .headline h1{font-size:clamp(48px,min(4.55vw,8.2svh),100px);letter-spacing:.18em;text-indent:.18em;font-weight:400}
@@ -373,9 +373,14 @@ footer h2{font-size:21px}
 @media(min-width:901px) and (min-aspect-ratio:4/5){
  .display{max-height:35vw}
 }
-@media(max-aspect-ratio:2/3){
+/* Keep the full car and both HUD readouts inside the frame on portrait tablets too. */
+@media(max-aspect-ratio:5/4){
  .intro{background:#02060c}
- .intro video{top:54%;transform:translateY(-50%);height:min(76vw,72%);mask-image:linear-gradient(transparent 0%,#000 22%,#000 83%,transparent)}
+ .intro video{top:54%;transform:translateY(-50%);height:min(74vw,91%);mask-image:linear-gradient(transparent,#000 24%,#000 82%,transparent)}
+}
+@media(min-aspect-ratio:2/1){
+ .intro video{object-position:50% 62%}
+ .headline{top:16%}
 }
 .part:nth-child(1) .callout{top:45%}
 .part:nth-child(2) .callout{top:43%}
@@ -392,11 +397,11 @@ footer h2{font-size:21px}
 
 /* Keep the original hover, optical assembly and particle transforms independent. */
 @media (prefers-reduced-motion:no-preference) {
-  .intro video { animation:cinema 1.55s cubic-bezier(.18,.7,.2,1) backwards }
+  .intro video { animation:cinema .85s ease-out backwards }
   .headline p span { display:inline-block }
   #view { overflow:clip }
 }
-@keyframes cinema { from { scale:1.13; opacity:.2 } }
+@keyframes cinema { from { opacity:.65 } }
 footer { overflow:clip }
 
 #beam{position:absolute;z-index:6;pointer-events:none}
