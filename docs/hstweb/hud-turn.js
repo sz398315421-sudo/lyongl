@@ -5,16 +5,15 @@ window.hudTurntable=function(machine,parts,change){
   if(!meta?.length)return
   const count=meta.length,wrap=n=>(n%count+count)%count
   const delta=(a,b)=>wrap(a-b+count/2)-count/2
-  const frame=machine.parentElement,tools=frame.querySelector('.hud-orbit')
-  const reduce=matchMedia('(prefers-reduced-motion:reduce)')
+  const frame=machine.parentElement,hint=frame.querySelector('.hud-hint')
   const compact=matchMedia('(max-width:760px),(max-aspect-ratio:4/5)')
   const cache=new Map(),loading=new Set(),failed=new Set()
   let nearby=false,waitTimer=0
-  const hint=tools.querySelector('span')
+  const instruction=hint.textContent
   function loadingHint(){
     if(current===wanted){
       clearTimeout(waitTimer);waitTimer=0
-      hint.textContent='左右拖动模型'
+      hint.textContent=instruction
     }else if(!waitTimer){
       waitTimer=setTimeout(()=>{hint.textContent='加载视角…'},280)
     }
@@ -46,10 +45,10 @@ window.hudTurntable=function(machine,parts,change){
       p.style.setProperty('--attach',Math.max(.115,distance-.024))
     })
   }
-  let current=-1,wanted=0,direction=1,drawJob=0,drag=null,tween=0,engaged=false
+  let current=-1,wanted=0,direction=1,drawJob=0,drag=null,engaged=false
   function display(n){
     const img=cache.get(n)
-    if(!img||current===n)return
+    if(!img||current===n||(current<0&&n!==0&&!failed.has(0)))return
     meta[n].forEach(([x,y,w,h,top,hull],i)=>{
       const c=canvases[i],ctx=c.getContext('2d')
       ctx.clearRect(0,0,c.width,c.height)
@@ -60,8 +59,7 @@ window.hudTurntable=function(machine,parts,change){
     loadingHint()
     machine.classList.add('turn-ready')
     machine.dataset.view=n
-    tools.hidden=false
-    tools.querySelector('output').value=String(wrap(-n)*360/count)+'°'
+    hint.hidden=false
     change(-n*Math.PI*2/count)
     align(n)
   }
@@ -112,7 +110,7 @@ window.hudTurntable=function(machine,parts,change){
   }
   function pump(){
     if(document.hidden)return
-    const order=engaged?[0,1,2,-1,3,4,-2,5]:[0,1,-1]
+    const order=engaged?[0,1,3,-1,6,2,-3,-6]:[0,1,-1,4,-4,9,-9]
     for(const step of order){
       if(loading.size>=4)return
       const n=wrap(wanted+step*direction)
@@ -127,34 +125,18 @@ window.hudTurntable=function(machine,parts,change){
     loadingHint()
     update();pump()
   }
-  function rotate(step){
-    cancelAnimationFrame(tween)
-    engaged=true
-    failed.clear()
-    change(null,true)
-    const from=current<0?0:current
-    const to=step===0?0:wrap(wanted+step),diff=delta(to,from)
-    if(reduce.matches||!diff){move(to);return}
-    const start=performance.now(),duration=Math.min(780,Math.abs(diff)*19+160)
-    function tick(now){
-      const t=Math.min(1,(now-start)/duration)
-      move(from+diff*t*t*(3-2*t))
-      if(t<1)tween=requestAnimationFrame(tick)
-    }
-    tween=requestAnimationFrame(tick)
-  }
-  tools.querySelector('[data-turn="left"]').onclick=()=>rotate(10)
-  tools.querySelector('[data-turn="right"]').onclick=()=>rotate(-10)
-  tools.querySelector('[data-turn="home"]').onclick=()=>rotate(0)
+  // Keyboard alternative for the same direct manipulation surface.
   const hit=machine.querySelector('.hud-drag')
   hit.onkeydown=e=>{
     if(!['Home','ArrowLeft','ArrowRight'].includes(e.key))return
     e.preventDefault()
-    rotate(e.key==='Home'?0:e.key==='ArrowLeft'?5:-5)
+    engaged=true
+    failed.clear()
+    change(null,true)
+    move(e.key==='Home'?0:wanted+(e.key==='ArrowLeft'?5:-5))
   }
   machine.addEventListener('pointerdown',e=>{
     if(e.button!==0||drag||current<0||e.target.closest('button'))return
-    cancelAnimationFrame(tween)
     engaged=true
     failed.clear()
     change(null,true)
@@ -173,6 +155,7 @@ window.hudTurntable=function(machine,parts,change){
   })
   function stop(e){
     if(!drag||e.pointerId!==drag.id)return
+    if(e.type==='pointerup'&&drag.moved)move(drag.from-(e.clientX-drag.x)*count/drag.w)
     const tap=e.type==='pointerup'&&!drag.moved&&drag.part
     drag=null
     machine.classList.remove('rotating')
