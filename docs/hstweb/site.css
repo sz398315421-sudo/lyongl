@@ -355,6 +355,9 @@ header.open{background:#060e1c}
 /* Particles reveal the actual product image in place. */
 .showroom{opacity:0;z-index:3;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-content:space-between;padding:clamp(28px,6.8svh,110px) 0 clamp(36px,7svh,110px)}
 .showroom.wrap{width:calc(100% - var(--g)*2);max-width:2000px}
+/* Let the fading explore link receive clicks until the model picker appears. */
+.showroom{pointer-events:none}
+.showroom > *{pointer-events:auto}
 .story{background:radial-gradient(ellipse at 65% 78%,#0c1b2b 0%,#040b14 38%,#02060c 65%)}
 .product-header,.categories,.model-intro{display:flex;align-items:center;justify-content:space-between}
 .product-header{border-bottom:1px solid var(--rule)}
@@ -398,7 +401,6 @@ header.open{background:#060e1c}
  .feature{display:flex;flex-direction:column-reverse;gap:clamp(18px,3.4svh,42px);padding:4svh 0;justify-content:center}
  .display{max-height:62vw}
  .product-caption{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center}
- .product-caption .overline{display:none}
  .product-caption h3{font-size:var(--fs-subhead)}
  .product-caption p{font-size:var(--fs-meta);margin:.6em 0 0;grid-column:1/-1}
  .to-product{margin:0;grid-area:1/2;font-size:var(--fs-meta);padding:.6em 0 .6em .5em;border:0;gap:.5em;min-height:42px}

@@ -190,14 +190,13 @@ function showroom(){
       models.replaceChildren(...items.map(([name],j)=>{
         const button=document.createElement('button')
         button.textContent=name
-        button.onclick=()=>{if(index!==j)select(c,j)}
+        button.onclick=()=>choose(c,j)
         return button
       }))
     }
     if(animate && c!==category) sequence([...models.children])
     category=c;index=(items.length+i)%items.length
     const [name,tag,file,id,lc]=items[index]
-    $('#series-name').textContent=buttons[c].textContent
     $('#model-name').textContent=name
     $('#model-tag').textContent=tag
     $('#ordinal').textContent='0'+(index+1)+' / 0'+items.length
@@ -209,16 +208,21 @@ function showroom(){
     screen.href=$('.to-product').href=modelURL(items[index])
     if(animate) sequence([image,...caption.children])
   }
-  buttons.forEach((b,i)=>b.onclick=()=>{if(i!==category)select(i)})
+  function choose(c,i=c===category?index:0){
+    if(c!==category||i!==index)select(c,i)
+    // Complete the sticky reveal so an early selection shows the whole product.
+    if(previous<.76 && $('#products').getBoundingClientRect().top>0)jump()
+  }
+  buttons.forEach((b,i)=>b.onclick=()=>choose(i))
   room.addEventListener('keydown',e=>{
     if(!['ArrowLeft','ArrowRight'].includes(e.key)&&!(e.target.closest('.models')&&['ArrowUp','ArrowDown'].includes(e.key)))return
     e.preventDefault()
     const direction=['ArrowRight','ArrowDown'].includes(e.key)?1:-1
     if(e.target.closest('.categories')){
-      select((category+buttons.length+direction)%buttons.length)
+      choose((category+buttons.length+direction)%buttons.length)
       buttons[category].focus({preventScroll:true})
     }else{
-      select(category,index+direction)
+      choose(category,index+direction)
       if(e.target.closest('.models'))models.children[index].focus({preventScroll:true})
     }
   })
@@ -228,7 +232,7 @@ function showroom(){
   swipe.addEventListener('touchstart',e=>{down=e.touches[0]},{passive:true})
   swipe.addEventListener('touchend',e=>{if(!down)return
     let p=e.changedTouches[0],x=p.clientX-down.clientX,y=p.clientY-down.clientY
-    if(Math.abs(x)>60&&Math.abs(y)<Math.abs(x)*.6)select(category,index+Math.sign(-x))
+    if(Math.abs(x)>60&&Math.abs(y)<Math.abs(x)*.6)choose(category,index+Math.sign(-x))
     down=null
   })
   let paused=reduced.matches,visible=true
@@ -256,6 +260,11 @@ function showroom(){
   const title=$('.headline h1'),sub=$('.headline p')
   const light=window.createLight($('#light'),screen,title,renderPage)
   let previous=-1
+  function fade(el,opacity){
+    el.style.opacity=opacity
+    const hidden=opacity===0
+    if(el.inert!==hidden)el.inert=hidden
+  }
   function renderPage(p,reveal,sweep){
     if(p===previous)return
     // The hero and product panel share a sticky viewport. Their visibility changes
@@ -268,16 +277,15 @@ function showroom(){
     previous=p
     title.style.opacity=1-reveal
     sub.style.opacity=1-ease(p/.108)
-    intro.style.opacity=1-ease((p-.05)/.4)
-    intro.inert=p>.23
-    room.style.opacity=ease((p-.2)/.21)
-    productHead.style.opacity=ease((p-.25)/.29)
-    caption.style.opacity=ease((p-.36)/.31)
-    picker.style.opacity=ease((p-.47)/.29)
-    screen.style.opacity=ease((p-.29)/.23)
+    fade(intro,1-ease((p-.05)/.4))
+    fade(room,ease((p-.2)/.21))
+    fade(productHead,ease((p-.25)/.29))
+    fade(caption,ease((p-.36)/.31))
+    fade(picker,ease((p-.47)/.29))
+    fade(screen,ease((p-.29)/.23))
+    if(swipe.inert!==screen.inert)swipe.inert=screen.inert
     const edge=sweep*128-14
     screen.style.maskImage=sweep===1?'none':'linear-gradient(90deg,#000 '+(edge-14)+'%,transparent '+(edge+14)+'%)'
-    room.inert=p<.8
   }
   function update(){
     const rect=story.getBoundingClientRect(),h=stage.offsetHeight
@@ -398,7 +406,7 @@ if ('IntersectionObserver' in window) {
         continue
       }
       if (reduced.matches) continue
-      if (el.closest('.showroom') && $('.showroom').inert) continue
+      if (el.closest('[inert]')) continue
       const group = el.closest('.news-grid,.vehicle-grid,.footer-grid,dl') || el.parentElement
       const index = groups.get(group) || 0
       groups.set(group,index+1)
