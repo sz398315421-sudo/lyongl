@@ -327,6 +327,10 @@ function assembly(){
   const frame=$('#assembly'),range=$('#spread'),parts=all('.part')
   const flow = opticalFlow(frame,parts,i=>choose(i,false))
   let active=1,touched=false,anim=0
+  window.hudTurntable?.($('#machine'),parts,(radians,user)=>{
+    if(user){touched=true;cancelAnimationFrame(anim);return}
+    flow.orient?.(radians)
+  })
   function set(v){
     v=Math.round(v)
     range.value=v
@@ -363,7 +367,7 @@ function assembly(){
   range.oninput=()=>{touched=true;cancelAnimationFrame(anim);set(+range.value)}
   choose(3,false);set(0)
   const observer=new IntersectionObserver(([e])=>{
-    if(e.isIntersecting){observer.disconnect();if(!touched)slide(100)}
+    if(e.isIntersecting){observer.disconnect();setTimeout(()=>{if(!touched)slide(100)},window.hudTurntable&&!reduced.matches?1550:0)}
   },{threshold:.42})
   observer.observe(frame)
 }
@@ -446,7 +450,9 @@ function opticalFlow(frame,parts,highlight) {
   }
   // Orthographic camera at (8.7,-10,4.72), scale 7.6. Each layer has its own
   // screen-space offset because the user controls the exploded spacing.
-  function project(layer,x,y,z){
+  let cosYaw=1,sinYaw=0
+  function project(layer,u,v,z){
+    const x=u*cosYaw-v*sinYaw,y=u*sinYaw+v*cosYaw
     return [width*(.5+(.7545*x+.6564*y)/7.6),
       centres[layer]+width*(.2202*x-.2531*y-.942*z)/7.6]
   }
@@ -565,6 +571,10 @@ function opticalFlow(frame,parts,highlight) {
       dirty=true
       open=value>=64
       sync()
+    },
+    orient(angle){
+      cosYaw=Math.cos(angle);sinYaw=Math.sin(angle)
+      if(open&&visible&&reduced.matches)sync()
     },
     seek(layer){
       index=order.indexOf(layer)

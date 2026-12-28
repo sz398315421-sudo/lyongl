@@ -1,0 +1,35 @@
+/* Waveguide 6 L only. The camera plane stays constant for all six passes. */
+#machine .hud-pass,#machine .hud-drag{display:none}
+#machine.turn-ready .hud-pass,#machine.turn-ready .hud-drag{display:block;touch-action:pan-y;user-select:none;cursor:grab}
+#machine.turn-ready .part img,#machine.turn-ready img.closed{display:none}
+#machine.turn-ready .part .hud-pass{width:100%;height:100%;pointer-events:auto}
+#machine.turn-ready .part.active .hud-pass{filter:drop-shadow(0 0 calc(10px * var(--amt)) #75c7ff35)}
+#machine.turn-ready .closed{pointer-events:none;opacity:clamp(0,1 - var(--amt)*16,1)}
+#machine.turn-ready .part{opacity:clamp(0,var(--amt)*48,1)}
+#machine .hud-drag{position:absolute;top:49%;left:50%;width:var(--size);height:calc(var(--size)*.735 + var(--shift)*4);transform:translate(-50%,-50%);outline-offset:-4px}
+#machine.turn-ready{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#machine.turn-ready .callout{cursor:pointer}
+.hud-orbit span{min-width:6em;text-align:center}
+#machine.rotating,#machine.rotating *{cursor:grabbing;user-select:none}
+#machine.rotating .callout{pointer-events:none}
+#machine.turn-ready .callout i{width:calc(24vw - var(--size)*var(--attach,.32) - 1.3em)}
+#machine.turn-ready .side1 .callout i{width:calc(40vw - var(--size)*var(--attach,.32) - 11.5em)}
+.hud-orbit{position:absolute;top:8%;right:5%;z-index:8;display:flex;align-items:center;gap:12px;font-size:var(--fs-meta);color:var(--copy);white-space:nowrap}
+.hud-orbit[hidden]{display:none}
+.hud-orbit button{width:40px;height:40px;border:1px solid #bedcff55;border-radius:50%;display:grid;place-items:center;color:var(--title)}
+.hud-orbit button:hover,.hud-orbit button:focus-visible{border-color:var(--accent);color:var(--accent)}
+.hud-orbit [data-turn=home]{border-color:transparent;color:var(--muted)}
+.hud-orbit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.hud-orbit output{min-width:3.2em;text-align:center;font-variant-numeric:tabular-nums;color:var(--title)}
+@media(max-width:1000px){
+ .hud-orbit{gap:7px}.hud-orbit button{width:36px;height:36px}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ #machine.turn-ready .closed,#machine.turn-ready .hud-drag{left:calc(50% + 20vw * var(--open));top:calc(96px + var(--rack)*.518)}
+ #machine.turn-ready .callout i,#machine.turn-ready .side1 .callout i{width:max(2vw,calc(30vw - var(--size)*var(--attach,.34)))}
+ #machine.turn-ready:not(.ready) + .readout{display:none}
+ .hud-orbit{top:auto;bottom:78px;right:0;left:0;justify-content:center;gap:12px}
+ .hud-orbit button{width:37px;height:37px}
+ .hud-orbit span{margin-right:4px}
+}
+@media(max-width:360px){.hud-orbit{gap:7px}}
