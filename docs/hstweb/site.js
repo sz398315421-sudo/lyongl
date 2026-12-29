@@ -416,7 +416,7 @@ if ('IntersectionObserver' in window) {
     }
   })
   all([
-    '.page-enter','.page-lead > *','.scene-copy > *','.read-body > *','.service-list > *','.content-heading','.profile-body > *','.case-info','.brand','#main-nav .branch > a','.company-hero .wrap > *','#catalog section a','.tools > *','dialog:not(#viewer) > *',
+    '.page-enter','.page-lead > *','.scene-copy > *','.read-body > *','.service-list > *','.content-heading','.profile-body > *','.brand','#main-nav .branch > a','.company-hero .wrap > *','#catalog section a','.tools > *','dialog:not(#viewer) > *',
     '.product-header h2','.categories button','.product-caption > *','.display img','.model-intro > *',
     '.home #solutions > h2','.tile','.tile h3','.tile p','.tile .round',
     '#about > img','.bio > :not(dl)','dt','dd','.partners h3','.logo-window',
@@ -425,7 +425,7 @@ if ('IntersectionObserver' in window) {
     '#overview .wrap > *','.product-nav > *','.assembly-title > *',
     '.part img','.closed','.callout','.readout div > *','.readout button','.slider > *','.disclaimer',
     '.experience-photo','#spec .wrap > :is(h2,p,h3)'
-  ].join(',')).forEach(el=>observer.observe(el))
+  ].join(',')).forEach(el=>{if(!el.closest('.story-copy,.story-data,.story-visual'))observer.observe(el)})
   const models = $('.models')
   if(models) {
     const watchModels = () => [...models.children].forEach(el=>observer.observe(el))
@@ -727,17 +727,6 @@ if($('.product-nav')){
   addEventListener('resize',markSection)
   markSection()
 }
-if($('.case-tabs')){
-  const tabs=all('.case-tabs button'),views=all('.case-stage > div'),captions=all('.case-copy > div')
-  tabs.forEach((tab,i)=>tab.onclick=()=>{
-    if(!views[i].hidden)return
-    views.forEach((view,k)=>{
-      view.hidden=captions[k].hidden=k!==i
-      tabs[k].setAttribute('aria-pressed',k===i)
-    })
-    sequence([views[i],captions[i]])
-  })
-}
 if($('#news-year')){
   const year=$('#news-year'),cards=all('.press-grid .article'),pager=$('.paging')
   const size=9
@@ -811,4 +800,97 @@ if($('#inquiry-form')){
       status.textContent='请手动复制下方留言。'
     }
   }
+}
+
+// Motion is local to the solution pages. Position the art from page scroll,
+// leaving wheel, touch, keyboard, and fragment navigation to the browser.
+const storyRoot=$('.story-main')
+if(storyRoot) setupStory(storyRoot)
+function setupStory(root){
+  const hero=root.querySelector('.story-hero')
+  const nav=root.querySelector('.company-nav')
+  const header=$('#header')
+  const scenes=Array.from(root.querySelectorAll('.journey'),section=>{
+    const visual=section.querySelector('.story-visual')
+    const copy=section.querySelector('.story-copy')
+    const pinned=section.classList.contains('cinematic')
+    const data=section.querySelector('.story-data')
+    if(pinned){
+      const track=document.createElement('div')
+      track.className='story-track'
+      section.prepend(track)
+      track.append(copy,visual)
+    }
+    // Trace the existing camera zones in the coordinate space of each image.
+    const bus=section.classList.contains('surround-story')
+    if(bus||section.classList.contains('side-story')){
+      const path=bus?'M345 78H588A71 71 0 0 1 659 149V198A71 71 0 0 1 588 269H102A71 71 0 0 1 31 198V149A71 71 0 0 1 102 78Z':
+        'M1485 516L1438 515L244 620M1485 516Q1420 573 1260 635L750 863'
+      const box=bus?'0 0 690 345':'0 0 1817 866'
+      visual.insertAdjacentHTML('beforeend','<svg class="camera-trace" viewBox="'+box+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path pathLength="1" d="'+path+'"/></svg>')
+    }
+    return {section,copy,visual,data,pinned,track:pinned?copy.parentElement:null}
+  })
+  let frame=0,previousY=scrollY,previousTime=0,blend=1
+  function request(){if(!frame&&!reduced.matches)frame=requestAnimationFrame(draw)}
+  const set=(el,key,value)=>{
+    const last=parseFloat(el.style.getPropertyValue(key))
+    if(blend<1 && Math.abs(last-value)>.001){
+      value=last+(value-last)*blend
+      request()
+    }
+    const s=value.toFixed(4)
+    if(el.style.getPropertyValue(key)!==s)el.style.setProperty(key,s)
+  }
+  function draw(time=0){
+    frame=0
+    const vh=innerHeight,bar=nav.offsetHeight+header.offsetHeight
+    const cover=hero.getBoundingClientRect()
+    const distance=Math.min(285,vh*.34)
+    // Read fixed layout boxes before writing progress to their children.
+    const active=[]
+    for(const scene of scenes){
+      const bounds=scene.section.getBoundingClientRect()
+      if(bounds.top>vh+32||bounds.bottom<bar-32)continue
+      active.push({
+        ...scene,headline:scene.copy.getBoundingClientRect(),
+        photo:{top:bounds.top+scene.visual.offsetTop,height:scene.visual.offsetHeight},spec:scene.data?.getBoundingClientRect(),
+        rail:scene.track?.getBoundingClientRect()
+      })
+    }
+    // Ease coarse wheel steps without interpolating large anchor or history jumps.
+    const dt=Math.min(48,Math.max(5,time-previousTime))
+    blend=previousTime && time && Math.abs(previousY-scrollY)<vh*.52 ? 1-Math.exp(-dt/52) : 1
+    previousY=scrollY
+    previousTime=time
+    const covered=clamp((bar-nav.offsetHeight-cover.top)/cover.height)
+    set(hero,'--drive',covered)
+    for(const {copy,visual,data,headline,photo,spec,rail} of active){
+      set(copy,'--lift',clamp((vh-headline.top)/distance))
+      if(data)set(data,'--rise',clamp((vh-spec.top)/Math.min(vh*.23,195)))
+      if(!rail){
+        const approach=clamp((vh-photo.top)/Math.min(vh*.57,photo.height*.84+90))
+        const crossing=clamp((vh-photo.top)/(vh-bar+photo.height))
+        set(visual,'--unfold',ease(approach))
+        set(visual,'--travel',crossing)
+      }else{
+        const progress=clamp((bar-rail.top)/Math.max(1,rail.height-photo.height))
+        const clear=ease((bar-headline.bottom+165)/240)
+        set(visual,'--push',ease(progress))
+        set(visual,'--light',clear)
+      }
+    }
+  }
+  function mode(){
+    cancelAnimationFrame(frame)
+    frame=0
+    root.classList.toggle('story-motion',!reduced.matches)
+    if(!reduced.matches)draw()
+  }
+  addEventListener('scroll',request,{passive:true})
+  addEventListener('resize',request)
+  addEventListener('pageshow',request)
+  if(window.ResizeObserver)new ResizeObserver(request).observe(root)
+  reduced.addEventListener('change',mode)
+  mode()
 }
