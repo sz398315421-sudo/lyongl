@@ -180,6 +180,142 @@ else if($('#choose-truck')){
   dialog.onclick=e=>{if(e.target===dialog||e.target.closest('button'))dialog.close()}
 }
 
+// Feed independently decodable groups on one continuous clock.
+// For browsers without MediaSource, retain the regular muted MP4 loop.
+function continuousHero(video, sync) {
+  const variants={"brandfilm4k": {"mime": "video/mp4; codecs=\"avc1.4d4034\"", "offsets": [0, 2859273, 5145053, 7431181, 9876961, 11434805, 13373119, 16559328, 19400096, 22257263, 25115060, 27043037, 29275627, 32452040, 35307092, 37573396, 39501375, 42394388, 45283899, 47437673, 49843468, 52319279, 55515106, 58359175, 61178505, 64028563, 66846246, 69664467, 72482341, 75273039, 77102239, 79640981, 82321466, 85419428], "init": 842}, "brandfilm": {"mime": "video/mp4; codecs=\"avc1.4d4033\"", "offsets": [0, 1546763, 2721899, 3797402, 4897154, 5602705, 6516877, 8293628, 9865843, 11416471, 12911123, 13661913, 14566576, 16341290, 17917257, 19041631, 19737789, 21141882, 22394021, 23382447, 24483103, 25630652, 27402257, 28962376, 30550450, 32092665, 33470998, 34910876, 36360546, 37754327, 38516042, 39587387, 40692277, 42027386], "init": 842}, "portrait30": {"mime": "video/mp4; codecs=\"avc1.4d4033\"", "offsets": [0, 802903, 1326286, 1913334, 2478190, 2912650, 3670613, 4470453, 5264128, 6006500, 6697903, 7442209, 8137637, 8943660, 9747821, 10210705, 10834308, 11309961, 11881562, 12814020, 13197207, 13804872, 14728154, 15578652, 16343278, 16967541, 17574958, 18215190, 18915971, 19413539, 19790554, 20364938, 21026541, 21870667], "init": 842}}
+  const sources=[...video.querySelectorAll('source')]
+  let release=()=>{}
+  function select() {
+    release()
+    const source=sources.find(s=>!s.media || matchMedia(s.media).matches)
+    const id=source.dataset.film
+    const spec=variants[id]
+    const address=source.src
+    const local=location.protocol==='file:' && address.startsWith('file:')
+    let stopped=false, objectURL, timer, buffer, fetcher=new AbortController()
+    const cache=[]
+    let allBytes
+    const stop=()=>{
+      stopped=true
+      clearTimeout(timer)
+      fetcher.abort()
+      cache.length=0
+      if(objectURL)URL.revokeObjectURL(objectURL)
+    }
+    release=stop
+    const native=()=>{
+      if(stopped)return
+      stop()
+      video.src=address
+      video.loop=true
+      video.dataset.playback='native'
+      video.load()
+      sync()
+    }
+    if(!spec || !window.MediaSource || !MediaSource.isTypeSupported(spec.mime))return native()
+    function diskGroup(index){
+      // Browsers block fetch(file://). Local preview files have equivalent script chunks.
+      return new Promise((resolve,reject)=>{
+        const s=document.createElement('script')
+        const event='film-'+id+'-'+index
+        const cleanup=()=>{s.remove();window.removeEventListener(event,receive)}
+        function receive(e){
+          cleanup()
+          try{
+            if(Uint8Array.fromBase64)resolve(Uint8Array.fromBase64(e.detail))
+            else{
+              const binary=atob(e.detail), data=new Uint8Array(binary.length)
+              for(let j=0;j<binary.length;j++)data[j]=binary.charCodeAt(j)
+              resolve(data)
+            }
+          }catch(error){reject(error)}
+        }
+        s.onerror=()=>{cleanup();reject(new Error('Preview group unavailable'))}
+        s.src='../work/film60/stream/'+id+'-'+index+'.js'
+        window.addEventListener(event,receive)
+        document.head.append(s)
+      })
+    }
+    async function read(index){
+      if(cache[index])return cache[index]
+      if(local)return diskGroup(index)
+      const a=spec.offsets[index], b=spec.offsets[index+1]
+      if(allBytes)return allBytes.subarray(a,b)
+      const res=await fetch(address,{headers:{Range:'bytes='+a+'-'+(b-1)},signal:fetcher.signal})
+      if(!res.ok)throw new Error('Media request failed')
+      const bytes=new Uint8Array(await res.arrayBuffer())
+      if(res.status===200){
+        allBytes=bytes
+        return bytes.subarray(a,b)
+      }
+      return bytes
+    }
+    const groups=spec.offsets.length-1, span=33/groups
+    const pending=new Map()
+    function request(i){
+      if(cache[i])return Promise.resolve(cache[i])
+      if(!pending.has(i)){
+        const transfer=read(i).then(data=>{
+          if(data.byteLength!==spec.offsets[i+1]-spec.offsets[i])throw new Error('Incomplete media range')
+          if(!stopped)cache[i]=data
+          return data
+        }).finally(()=>pending.delete(i))
+        pending.set(i,transfer)
+      }
+      return pending.get(i)
+    }
+    const media=new MediaSource()
+    let next=0, busy=false
+    async function pump(){
+      if(stopped || busy || buffer.updating || media.readyState!=='open')return
+      const now=video.currentTime
+      if(buffer.buffered.length && buffer.buffered.start(0)<now-10){
+        buffer.remove(0,Math.floor(now-6))
+        return
+      }
+      if(next*span>now+7){
+        timer=setTimeout(pump,350)
+        return
+      }
+      busy=true
+      try{
+        const index=next%groups
+        const current=request(index)
+        // Keep subsequent seconds in flight, especially on high latency hosts.
+        if(!local && !allBytes && next<groups){
+          for(let k=1;k<=3 && index+k<groups;k++)request(index+k).catch(()=>{})
+        }
+        const data=await current
+        if(stopped)return
+        cache[index]=data
+        if(index===0)buffer.timestampOffset=33*Math.floor(next/groups)
+        buffer.appendBuffer(index===0 && next>0?data.subarray(spec.init):data)
+        next++
+      }catch(error){native()}
+      finally{busy=false}
+    }
+    media.addEventListener('sourceopen',()=>{
+      if(stopped)return
+      try{
+        buffer=media.addSourceBuffer(spec.mime)
+        buffer.addEventListener('error',native,{once:true})
+        buffer.addEventListener('updateend',pump)
+        pump()
+      }catch(error){native()}
+    },{once:true})
+    video.addEventListener('error',native,{once:true,signal:fetcher.signal})
+    video.dataset.playback='continuous'
+    video.dataset.variant=id
+    video.loop=false
+    objectURL=URL.createObjectURL(media)
+    video.src=objectURL
+    sync()
+  }
+  select()
+  return select
+}
+
 function showroom(){
   const buttons=all('.categories button'),screen=$('.display'),image=$('.display img'),room=$('.showroom'),film=$('video'),intro=$('.intro'),stage=$('.stage'),story=$('.story')
   const models=$('.models'),productHead=$('.product-header'),caption=$('.product-caption'),picker=$('.model-picker')
@@ -242,11 +378,8 @@ function showroom(){
     const setPoster=()=>{film.poster=portrait.matches?portraitSource.dataset.poster:widePoster}
     setPoster()
     portrait.addEventListener('change',()=>{
-      const time=film.currentTime
       setPoster()
-      film.load()
-      if(time>0)film.currentTime=time
-      sync()
+      selectFilm()
     })
   }
   function sync(){
@@ -256,7 +389,7 @@ function showroom(){
   }
   document.addEventListener('visibilitychange',sync)
   reduced.addEventListener('change',()=>{paused=reduced.matches;sync();update()})
-  sync()
+  const selectFilm=continuousHero(film,sync)
   const title=$('.headline h1'),sub=$('.headline p')
   const light=window.createLight($('#light'),screen,title,renderPage)
   let previous=-1
