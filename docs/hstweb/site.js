@@ -192,6 +192,10 @@ function continuousHero(video, sync) {
     const id=source.dataset.film
     const spec=variants[id]
     const address=source.src
+    const opening=window.hstOpening
+    delete window.hstOpening
+    const warm=opening?.url===address && opening.end===spec?.offsets[1]?opening:null
+    if(opening&&!warm)opening.controller.abort()
     const local=location.protocol==='file:' && address.startsWith('file:')
     let stopped=false, objectURL, timer, buffer, fetcher=new AbortController()
     const cache=[]
@@ -200,6 +204,7 @@ function continuousHero(video, sync) {
       stopped=true
       clearTimeout(timer)
       fetcher.abort()
+      warm?.controller.abort()
       cache.length=0
       if(objectURL)URL.revokeObjectURL(objectURL)
     }
@@ -237,17 +242,53 @@ function continuousHero(video, sync) {
         document.head.append(s)
       })
     }
+    // Append the first packets as they arrive. Keep the complete original
+    // fragment for future loops, including the packets already appended.
+    let delivered=0
+    async function openingBytes(res,length){
+      const data=new Uint8Array(length), reader=res.body.getReader()
+      let pos=0
+      for(;;){
+        const {done,value}=await reader.read()
+        if(done)break
+        if(stopped)throw new Error('Playback stopped')
+        data.set(value,pos)
+        pos+=value.length
+        if(pos<length && pos-delivered>=length*(delivered ? .18 : .60)){
+          await new Promise((resolve,reject)=>{
+            buffer.addEventListener('updateend',resolve,{once:true})
+            buffer.appendBuffer(data.subarray(delivered,pos))
+          })
+          if(!delivered)request(1).catch(()=>{})
+          delivered=pos
+        }
+      }
+      if(pos!==length)throw new Error('Incomplete opening')
+      return data
+    }
     async function read(index){
       if(cache[index])return cache[index]
       if(local)return diskGroup(index)
       const a=spec.offsets[index], b=spec.offsets[index+1]
       if(allBytes)return allBytes.subarray(a,b)
-      const res=await fetch(address,{headers:{Range:'bytes='+a+'-'+(b-1)},signal:fetcher.signal})
+      const early=index===0 && warm
+      let res=early ? await warm.response : warm && index<3 && await warm.lookup(index)
+      if(!res || !res.ok)res=await fetch(address,{
+        headers:{Range:'bytes='+a+'-'+(b-1)},priority:index===0?'high':'auto',signal:fetcher.signal
+      })
       if(!res.ok)throw new Error('Media request failed')
-      const bytes=new Uint8Array(await res.arrayBuffer())
-      if(res.status===200){
-        allBytes=bytes
-        return bytes.subarray(a,b)
+      if(res.status===200 && Number(res.headers.get('Content-Length'))!==b-a){
+        allBytes=new Uint8Array(await res.arrayBuffer())
+        return allBytes.subarray(a,b)
+      }
+      const bytes=early && res.status===206 && res.body
+        ? await openingBytes(res,b) : new Uint8Array(await res.arrayBuffer())
+      // Only the opening three seconds are retained across visits. Cache API
+      // requires a complete response, so each fragment gets its own key.
+      if(warm && index<3 && res.status===206 && bytes.length===b-a){
+        warm.store.then(db=>db?.put(warm.key(index),new Response(bytes,{headers:{
+          'Content-Type':'video/mp4','Content-Length':String(bytes.length)
+        }}))).catch(()=>{})
       }
       return bytes
     }
@@ -268,13 +309,13 @@ function continuousHero(video, sync) {
     const media=new MediaSource()
     let next=0, busy=false
     async function pump(){
-      if(stopped || busy || buffer.updating || media.readyState!=='open')return
+      if(stopped || busy || video.paused || buffer.updating || media.readyState!=='open')return
       const now=video.currentTime
       if(buffer.buffered.length && buffer.buffered.start(0)<now-10){
         buffer.remove(0,Math.floor(now-6))
         return
       }
-      if(next*span>now+7){
+      if(next*span>now+10){
         timer=setTimeout(pump,350)
         return
       }
@@ -282,15 +323,22 @@ function continuousHero(video, sync) {
       try{
         const index=next%groups
         const current=request(index)
+        if(next===0 && warm){
+          // Start the next second early even when the first response has high latency.
+          current.then(()=>!stopped && request(1)).catch(()=>{})
+          setTimeout(()=>{if(!stopped && next===0)request(1).catch(()=>{})},Math.max(0,550-(performance.now()-warm.started)))
+        }
         // Keep subsequent seconds in flight, especially on high latency hosts.
         if(!local && !allBytes && next<groups){
-          for(let k=1;k<=3 && index+k<groups;k++)request(index+k).catch(()=>{})
+          const lead=next*span-now
+          const ahead=lead<1.7?0:lead<3?1:3
+          for(let k=1;k<=ahead && index+k<groups;k++)request(index+k).catch(()=>{})
         }
         const data=await current
         if(stopped)return
         cache[index]=data
-        if(index===0)buffer.timestampOffset=33*Math.floor(next/groups)
-        buffer.appendBuffer(index===0 && next>0?data.subarray(spec.init):data)
+        if(index===0 && next>0)buffer.timestampOffset=33*Math.floor(next/groups)
+        buffer.appendBuffer(index===0?data.subarray(next===0?delivered:spec.init):data)
         next++
       }catch(error){native()}
       finally{busy=false}
@@ -301,6 +349,7 @@ function continuousHero(video, sync) {
         buffer=media.addSourceBuffer(spec.mime)
         buffer.addEventListener('error',native,{once:true})
         buffer.addEventListener('updateend',pump)
+        video.addEventListener('play',()=>{clearTimeout(timer);pump()},{signal:fetcher.signal})
         pump()
       }catch(error){native()}
     },{once:true})

@@ -5,9 +5,38 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>视界即未来 | 瀚思通汽车电子 HARDSTONE</title>
 <meta name="theme-color" content="#030810">
+<script>
+/* Request the opening before the stylesheet, fonts and deferred scripts finish. */
+(()=>{
+  if(!window.MediaSource || !/^https?:$/.test(location.protocol) ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash.startsWith('#products'))return
+  const [path,end,mime]=matchMedia("(max-width: 600px) and (orientation: portrait)").matches?["assets/portrait30.mp4?v=film60b", 802903, "video/mp4; codecs=\"avc1.4d4033\""]:
+    matchMedia("(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)").matches?["assets/brandfilm4k.mp4?v=film60b", 2859273, "video/mp4; codecs=\"avc1.4d4034\""]:
+    ["assets/brandfilm.mp4?v=film60b", 1546763, "video/mp4; codecs=\"avc1.4d4033\""]
+  if(!MediaSource.isTypeSupported(mime))return
+  const url=new URL(path,document.baseURI).href
+  const controller=new AbortController()
+  const started=performance.now()
+  const store=Promise.resolve().then(()=>window.isSecureContext && window.caches ?
+    caches.open('hstweb-opening-v1'):null).catch(()=>null)
+  const key=i=>url+'&opening='+end+'-'+i
+  const lookup=i=>Promise.race([
+    store.then(db=>db?.match(key(i))).catch(()=>null),
+    new Promise(resolve=>setTimeout(resolve,75,null))
+  ])
+  const response=lookup(0).then(hit=>hit || fetch(url,{
+    headers:{Range:'bytes=0-'+(end-1)},priority:'high',signal:controller.signal
+  })).catch(()=>null)
+  window.hstOpening={url,end,controller,response,store,key,lookup,started}
+})()
+</script>
 <link rel="stylesheet" href="site.css?v=showroom5">
-<script defer src="particles.js"></script>
-<script defer src="site.js?v=film60b"></script>
+<style>
+@font-face{font-family:"Hardstone Home SC";src:url("assets/homeSC.woff2") format("woff2");font-weight:250 900;font-display:swap}
+:root{--font-ui:"Hardstone Home SC","Hardstone Sans SC","Source Han Sans SC","思源黑体","Noto Sans SC",sans-serif}
+</style>
+<script defer src="particles.js?v=film60c"></script>
+<script defer src="site.js?v=film60c"></script>
 </head>
 <body class="home" id="top" data-section="0">
 <header id="header">
@@ -38,7 +67,7 @@
     <p id="model-tag">223 英寸虚像　·　20 米虚像距离</p>
     <a class="more to-product" href="product.html">查看产品详情</a>
    </div>
-   <a class="display" href="product.html" aria-label="查看光波导 AR-HUD"><img src="assets/view.webp" alt="光波导 AR-HUD 应用示意"></a>
+   <a class="display" href="product.html" aria-label="查看光波导 AR-HUD"><img fetchpriority="low" decoding="async" src="assets/view.webp" alt="光波导 AR-HUD 应用示意"></a>
   </div>
   <div class="model-picker">
    <div class="model-intro"><span>选择型号</span><span id="ordinal">01 / 03</span></div>
@@ -68,7 +97,7 @@
 <div class="partner-strip">
   <a class="partners" href="about.html#partners">
     <h3>合作伙伴</h3>
-    <div class="logo-window"><div class="logo-row"><img src="assets/brand0.png" alt="吉利汽车"><img src="assets/brand1.png" alt="江淮"><img src="assets/brand2.png" alt="广汽"><img src="assets/brand3.png" alt="广汽丰田"><img src="assets/brand4.png" alt="奇瑞"><img src="assets/brand6.png" alt="一汽"><img src="assets/brand7.png" alt="大众"></div></div>
+    <div class="logo-window"><div class="logo-row"><img loading="lazy" decoding="async" src="assets/brand0.png" alt="吉利汽车"><img loading="lazy" decoding="async" src="assets/brand1.png" alt="江淮"><img loading="lazy" decoding="async" src="assets/brand2.png" alt="广汽"><img loading="lazy" decoding="async" src="assets/brand3.png" alt="广汽丰田"><img loading="lazy" decoding="async" src="assets/brand4.png" alt="奇瑞"><img loading="lazy" decoding="async" src="assets/brand6.png" alt="一汽"><img loading="lazy" decoding="async" src="assets/brand7.png" alt="大众"></div></div>
   </a>
 </div>
 <section id="news" class="wrap">
@@ -97,7 +126,7 @@
    <h2 id="inquiry-title">一起探索智能座舱</h2>
    <button id="contact-open" aria-haspopup="dialog" aria-controls="contact-dialog">联系我们<span aria-hidden="true"></span></button>
   </div>
-  <img class="wordmark" src="assets/wordmark.webp" alt="" aria-hidden="true">
+  <img loading="lazy" decoding="async" class="wordmark" src="assets/wordmark.webp" alt="" aria-hidden="true">
  </div>
 </section>
 <dialog id="contact-dialog" aria-labelledby="contact-title">

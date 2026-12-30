@@ -45,17 +45,23 @@ window.createLight=function(canvas,product,title,renderPage){
       flow[i]=(sx-left)/Math.max(1,right-left)
     }
   }
+  // Leave the full-screen canvas unallocated until a scroll needs particles.
+  let dirty=true
+  function invalidate(){dirty=true;wake()}
   function resize(){
     w=canvas.clientWidth;h=canvas.clientHeight
+    if(!w||!h)return
     const dpr=Math.min(2,devicePixelRatio)
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
     g.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
     g.globalCompositeOperation='lighter'
-    sampleTitle();wake()
+    sampleTitle()
+    dirty=false
   }
-  new ResizeObserver(resize).observe(canvas)
-  new ResizeObserver(()=>{sampleTitle();wake()}).observe(title)
-  document.fonts.ready.then(resize)
+  const sizeObserver=new ResizeObserver(invalidate)
+  sizeObserver.observe(canvas)
+  sizeObserver.observe(title)
+  document.fonts.ready.then(invalidate)
   canvas.parentElement.addEventListener('pointermove',e=>{
     if(!visible||e.pointerType!=='mouse')return
     const box=canvas.getBoundingClientRect()
@@ -73,9 +79,12 @@ window.createLight=function(canvas,product,title,renderPage){
     const reveal=ease((p-.01)/.085)
     const sweep=ease((p-.26)/.50)
     renderPage(p,reveal,sweep)
-    g.clearRect(0,0,w,h)
-    if(p===0&&target===0||reduced.matches)return
-    if(p===target&&p>=.76)return
+    const active=(p>0&&p<.76||p!==target)&&!reduced.matches
+    if(canvas.hidden===active)canvas.hidden=!active
+    if(!active)return
+    if(dirty)resize()
+    if(w&&h)g.clearRect(0,0,w,h)
+    if(!w||!h)return
     const mobile=w<761||w/h<.8
     const scale=Math.min(1.32,Math.max(.7,w/1390))
     const viewport=canvas.getBoundingClientRect(),dest=product.getBoundingClientRect()
