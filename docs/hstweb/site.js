@@ -202,6 +202,7 @@ function continuousHero(video, sync) {
     let allBytes
     const stop=()=>{
       stopped=true
+      delete video.dataset.priming
       clearTimeout(timer)
       fetcher.abort()
       warm?.controller.abort()
@@ -248,13 +249,16 @@ function continuousHero(video, sync) {
     async function openingBytes(res,length){
       const data=new Uint8Array(length), reader=res.body.getReader()
       let pos=0
+      const start=performance.now()
       for(;;){
         const {done,value}=await reader.read()
         if(done)break
         if(stopped)throw new Error('Playback stopped')
         data.set(value,pos)
         pos+=value.length
-        if(pos<length && pos-delivered>=length*(delivered ? .18 : .60)){
+        const fast=pos>=length*.30 && performance.now()-start<95
+        const portion=delivered ? .18 : fast ? .30 : .60
+        if(pos<length && pos-delivered>=length*portion){
           await new Promise((resolve,reject)=>{
             buffer.addEventListener('updateend',resolve,{once:true})
             buffer.appendBuffer(data.subarray(delivered,pos))
@@ -309,7 +313,7 @@ function continuousHero(video, sync) {
     const media=new MediaSource()
     let next=0, busy=false
     async function pump(){
-      if(stopped || busy || video.paused || buffer.updating || media.readyState!=='open')return
+      if(stopped || busy || (video.paused && !video.hasAttribute('data-priming')) || buffer.updating || media.readyState!=='open')return
       const now=video.currentTime
       if(buffer.buffered.length && buffer.buffered.start(0)<now-10){
         buffer.remove(0,Math.floor(now-6))
@@ -358,7 +362,25 @@ function continuousHero(video, sync) {
     video.dataset.variant=id
     video.loop=false
     objectURL=URL.createObjectURL(media)
+    if(warm){
+      // Decode the first group before advancing the clock. Preserve the poster
+      // and the visibility / reduced motion rules while the decoder warms up.
+      video.dataset.priming=''
+      let primed=false
+      const begin=()=>{
+        if(stopped || primed)return
+        primed=true
+        delete video.dataset.priming
+        sync()
+      }
+      video.addEventListener('loadeddata',()=>{
+        requestAnimationFrame(()=>requestAnimationFrame(begin))
+      },{once:true,signal:fetcher.signal})
+      // Some data-saving browsers defer loadeddata until play() is called.
+      setTimeout(begin,2400)
+    }
     video.src=objectURL
+    if(warm)video.preload='auto'
     sync()
   }
   select()
@@ -434,7 +456,7 @@ function showroom(){
   function sync(){
     const playing=!paused&&visible&&!document.hidden
     if(!playing)film.pause()
-    else if(film.paused)film.play().catch(e=>{if(e.name!=='AbortError'){paused=true;sync()}})
+    else if(film.paused && !film.hasAttribute('data-priming'))film.play().catch(e=>{if(e.name!=='AbortError'){paused=true;sync()}})
   }
   document.addEventListener('visibilitychange',sync)
   reduced.addEventListener('change',()=>{paused=reduced.matches;sync();update()})
