@@ -26,4 +26,4 @@
   font-size: 13px;
 }
 .hud-medusa-entry-links a:hover, .hud-medusa-entry-links a:focus-visible { border-color: #2198ff; }
-.hud-medusa-entry-links a:first-child { border-color: #2198ff; }
+.hud-medusa-entry-links a:last-child { border-color: #2198ff; }
