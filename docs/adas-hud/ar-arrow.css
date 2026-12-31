@@ -12,6 +12,33 @@
   border-radius: 50%;
   background: #2198ff;
 }
+.ar-stage[data-signal="red"]::before { background: #ff4c62; }
+.ar-stage[data-signal="green"]::before { background: #31de9e; }
+
+.ar-scheme-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.ar-scheme-options[hidden] { display: none; }
+.ar-medusa-presets { margin-top: 8px; }
+.ar-scheme-options a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--ui-radius);
+  color: var(--text-secondary);
+  font-size: var(--type-control, 14px);
+  text-align: center;
+  text-decoration: none;
+}
+.ar-scheme-options a:hover { color: var(--text); }
+.ar-scheme-options a[aria-current] {
+  border-color: #2198ff;
+  color: var(--text);
+}
 .ar-playback { display: grid; gap: 18px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .ar-playback #ar-play { flex: 1; }
 .ar-timeline {

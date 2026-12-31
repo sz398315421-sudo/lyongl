@@ -85,3 +85,9 @@ Blender 素材来源、重新导出和坐标说明见 [Blender 箭头说明](ass
 
 修改 HUD 预览的共享入口或渲染模块后运行 `node scripts/build-hud-preview.mjs`。修改编辑器的三维模块后运行 `node scripts/build-hud-stage.mjs`。在未安装构建依赖的仓库，可将 `HMI_BUILD_PACKAGE` 指向已有包含 `three` 和 `esbuild` 的 package.json。两页可直接静态部署，需同时保留 `docs/adas/`。WebGL 加载失败显示重试按钮，编辑器仍可使用透明 HUD 导出。素材许可见 [CREDITS.md](CREDITS.md)。
 - 「HUD 光毯」采用较低的前向视角，只显示贴地的青色渐变引导带。播放「左变道演示」可预览光毯从直行到左弯，再回到直行的过程。支持透明视频和 PNG 序列。
+
+## 章鱼箭头方案
+
+在 [AR 箭头](./ar-arrow.html?design=medusa) 中切换蓝色折面和章鱼箭头。章鱼支持直行、等红绿灯、左转和右转，使用 Blender 骨骼、水阻、软伞帽和粒子尾迹生成的 60 fps 透明序列。支持透明 PNG、WebM 和 AE PNG 序列导出。
+
+重新生成素材时，使用 `blender -b -Y <源模型.blend> --python-exit-code 1 --python scripts/render-hud-medusa-straight.py -- .qa/hud-medusa/straight-frames straight`，再运行 `node scripts/pack-hud-medusa.mjs .qa/hud-medusa/straight-frames straight`。其他场景名称为 `signal`、`left`、`right`。打包需要 sharp，可通过 `HMI_BUILD_PACKAGE` 指定包含该依赖的 package.json。

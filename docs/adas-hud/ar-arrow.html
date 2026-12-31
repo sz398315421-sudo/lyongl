@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../adas/scene-playback.css?v=20261020-all-lanes-1">
   <link rel="stylesheet" href="../adas/traffic-flow.css?v=20261022-traffic-layout-1">
   <link rel="stylesheet" href="./hud.css?v=2ce91d0eb942">
-  <link rel="stylesheet" href="./ar-arrow.css?v=5">
+  <link rel="stylesheet" href="./ar-arrow.css?v=medusa-1">
   <script>
     try {
       if (localStorage.getItem('hud:sr-theme') === 'light') document.documentElement.dataset.theme = 'light';
@@ -68,6 +68,7 @@
             <a class="scene" href="./ar-arrow.html" data-ar-preset="right" aria-current="page">路口右转</a>
             <a class="scene" href="./ar-arrow.html?scene=left" data-ar-preset="left">路口左转</a>
             <a class="scene" href="./ar-arrow.html?scene=u-turn" data-ar-preset="u-turn">左侧掉头</a>
+            <a class="scene" href="./ar-arrow.html?design=medusa" data-ar-preset="medusa">章鱼箭头</a>
           </div>
         </section>
       </nav>
@@ -96,6 +97,19 @@
       </div>
       <section class="preview-settings ar-settings" aria-labelledby="ar-settings-title">
         <h1 id="scene-title" class="hud-inspector-title">路口右转</h1>
+        <section class="hud-inspector-group" aria-labelledby="ar-design-title">
+          <h2 class="hud-group-title" id="ar-design-title">箭头方案</h2>
+          <div class="ar-scheme-options" role="group" aria-labelledby="ar-design-title">
+            <a id="ar-design-arrow" href="./ar-arrow.html" aria-current="true">蓝色折面</a>
+            <a id="ar-design-medusa" href="./ar-arrow.html?design=medusa">章鱼箭头</a>
+          </div>
+          <div class="ar-scheme-options ar-medusa-presets" id="ar-medusa-presets" role="group" aria-label="章鱼箭头场景" hidden>
+            <a href="./ar-arrow.html?design=medusa&amp;scene=straight" data-medusa-preset="straight">直行</a>
+            <a href="./ar-arrow.html?design=medusa&amp;scene=signal" data-medusa-preset="signal">等红绿灯</a>
+            <a href="./ar-arrow.html?design=medusa&amp;scene=left" data-medusa-preset="left">左转</a>
+            <a href="./ar-arrow.html?design=medusa&amp;scene=right" data-medusa-preset="right">右转</a>
+          </div>
+        </section>
         <section class="hud-inspector-group" aria-labelledby="ar-settings-title">
           <h2 class="hud-group-title" id="ar-settings-title">演示控制</h2>
           <div class="ar-stage" id="ar-stage" role="status">直行</div>
@@ -134,7 +148,7 @@
             </div>
           </fieldset>
         </section>
-        <section class="hud-inspector-group" aria-labelledby="hud-adjust-title">
+        <section class="hud-inspector-group" id="ar-adjustments" aria-labelledby="hud-adjust-title">
           <h2 class="hud-group-title" id="hud-adjust-title">相机与箭头</h2>
           <details class="ar-camera-settings hud-inspector-detail" name="hud-inspector">
             <summary>摄像机视角</summary>
@@ -204,6 +218,6 @@
     </section>
   </main>
   <dialog id="hud-immersive-dialog" aria-label="HUD 沉浸预览，按 Esc 或点击画面退出"></dialog>
-  <script type="module" src="./ar-arrow.mjs?v=24"></script>
+  <script type="module" src="./ar-arrow.mjs?v=medusa-1"></script>
 </body>
 </html>

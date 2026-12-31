@@ -1,7 +1,9 @@
 import {exportSize} from '../adas/screen-format.js';
 import {createRightTurn, rightTurn, turnPresets} from './ar-arrow-motion.mjs?v=17';
 import {createArArrowScene, loadArArrow, loadArArrowMotion} from './ar-arrow-scene.bundle.mjs?v=18';
-import {initArArrowExport} from './ar-arrow-export.mjs?v=18';
+import {initArArrowExport} from './ar-arrow-export.mjs?v=medusa-1';
+import {medusaPresets} from './ar-medusa-motion.mjs';
+import {createArMedusaScene, loadArMedusa} from './ar-medusa-scene.mjs';
 import {carpetView} from './hud-camera-view.mjs';
 import {hudPreferences} from './hud-storage.mjs';
 import {bindHudRange, bindHudRangeNumber} from './hud-range.mjs?v=4';
@@ -22,9 +24,12 @@ const loadMessage = get('ar-load-message');
 const retry = get('ar-retry');
 const positionControls = get('ar-position-controls');
 const cameraControls = get('ar-camera-controls');
-const preset = new URLSearchParams(location.search).get('scene');
-let clip = Object.hasOwn(turnPresets, preset) ? turnPresets[preset] : rightTurn;
-const positionStorageKey = clip === rightTurn ? 'ar-arrow-position-v1' : `ar-arrow-position-v1-${clip.id}`;
+const params = new URLSearchParams(location.search);
+const medusa = params.get('design') === 'medusa';
+const preset = params.get('scene');
+const presets = medusa ? medusaPresets : turnPresets;
+let clip = Object.hasOwn(presets, preset) ? presets[preset] : medusa ? medusaPresets.straight : rightTurn;
+const positionStorageKey = medusa ? `ar-medusa-position-v1-${clip.id}` : clip === rightTurn ? 'ar-arrow-position-v1' : `ar-arrow-position-v1-${clip.id}`;
 const cameraStorageKey = 'ar-arrow-camera-v1';
 const flashStorageKey = 'ar-arrow-guide-flash-v1';
 const glowStorageKey = 'ar-arrow-glow-v1';
@@ -41,9 +46,20 @@ let activeStage = -1;
 
 document.title = `${clip.name} · AR箭头 · AR-HUD编辑器`;
 get('scene-title').textContent = clip.name;
-canvas.setAttribute('aria-label', `蓝色折面箭头的${clip.name}预览`);
+canvas.setAttribute('aria-label', medusa ? `${clip.name}预览` : `蓝色折面箭头的${clip.name}预览`);
+get('ar-adjustments').hidden = medusa;
+if (medusa) {
+  get('ar-glow').closest('label').hidden = true;
+  get('ar-design-arrow').removeAttribute('aria-current');
+  get('ar-design-medusa').setAttribute('aria-current', 'true');
+  get('ar-medusa-presets').hidden = false;
+  get('ar-medusa-presets').querySelector(`[data-medusa-preset="${clip.id}"]`).setAttribute('aria-current', 'page');
+} else if (clip.id === 'left' || clip.id === 'right') {
+  get('ar-design-arrow').href = `./ar-arrow.html?scene=${clip.id}`;
+  get('ar-design-medusa').href = `./ar-arrow.html?design=medusa&scene=${clip.id}`;
+}
 for (const link of document.querySelectorAll('[data-ar-preset]')) {
-  if (link.dataset.arPreset === clip.id) link.setAttribute('aria-current', 'page');
+  if (link.dataset.arPreset === (medusa ? 'medusa' : clip.id)) link.setAttribute('aria-current', 'page');
   else link.removeAttribute('aria-current');
 }
 
@@ -67,6 +83,8 @@ function sync() {
   const stage = clip.stages.findLastIndex(phase => elapsed >= phase.start);
   if (stage !== activeStage) {
     if (stageLabel.textContent !== clip.stages[stage].label) stageLabel.textContent = clip.stages[stage].label;
+    if (clip.stages[stage].signal) stageLabel.dataset.signal = clip.stages[stage].signal;
+    else delete stageLabel.dataset.signal;
     stageButtons.forEach(button => button?.setAttribute('aria-pressed', String(button.textContent === stageLabel.textContent)));
     activeStage = stage;
   }
@@ -98,8 +116,8 @@ function readSetting(key) {
 glow.checked = readSetting(glowStorageKey) === true;
 function syncFlash() {
   guideFlash.disabled = glow.checked;
-  renderer?.setFlashEnabled(guideFlash.checked);
-  renderer?.setGlowEnabled(glow.checked);
+  renderer?.setFlashEnabled?.(guideFlash.checked);
+  renderer?.setGlowEnabled?.(glow.checked);
   renderer?.draw(elapsed);
 }
 glow.addEventListener('change', () => {
@@ -120,7 +138,7 @@ if (clip.guideFlash) {
     elapsed = elapsed >= previousEnd ? elapsed + end - previousEnd : Math.min(elapsed, end);
     if (frameRequest) startedAt = performance.now() - elapsed;
     timeline.max = clip.durationMs;
-    renderer?.setClip(clip);
+    renderer?.setClip?.(clip);
     sync();
   }
   for (const input of guideControls.querySelectorAll('input[type="range"]')) {
@@ -145,9 +163,9 @@ syncFlash();
 
 function updatePositions(endpoint) {
   try { hudPreferences.setItem(positionStorageKey, JSON.stringify(offsets)); } catch {}
-  renderer?.setOffsets(offsets);
+  renderer?.setOffsets?.(offsets);
   if (endpoint) {
-    seek(clip.stages.find(stage => stage.position === endpoint).preview);
+    seek(clip.stages.find(stage => stage.position === endpoint)?.preview ?? elapsed);
   } else {
     sync();
   }
@@ -170,7 +188,7 @@ get('ar-position-reset').addEventListener('click', () => {
 
 function updateCamera() {
   try { hudPreferences.setItem(cameraStorageKey, JSON.stringify(view)); } catch {}
-  renderer?.setView(view);
+  renderer?.setView?.(view);
   renderer?.draw(elapsed);
 }
 
@@ -232,21 +250,21 @@ sync();
 
 async function init() {
   retry.hidden = true;
-  loadMessage.textContent = '正在加载箭头模型…';
+  loadMessage.textContent = medusa ? '正在加载章鱼动画…' : '正在加载箭头模型…';
   preview.setAttribute('aria-busy', 'true');
   try {
     [model, referenceMotion] = await Promise.all([
-      model ?? loadArArrow(),
+      model ?? (medusa ? loadArMedusa(clip) : loadArArrow()),
       clip.referenceMotion ? referenceMotion ?? loadArArrowMotion() : null
     ]);
-    renderer = createArArrowScene(canvas, model, clip, {offsets, view, referenceMotion, flashEnabled: guideFlash.checked, glowEnabled: glow.checked});
+    renderer = medusa ? createArMedusaScene(canvas, model) : createArArrowScene(canvas, model, clip, {offsets, view, referenceMotion, flashEnabled: guideFlash.checked, glowEnabled: glow.checked});
     renderer.resize(canvas.width, canvas.height);
     resizePreview();
     loadMessage.parentElement.hidden = true;
     download.disabled = get('hud-immersive').disabled = get('ar-playback').disabled = positionControls.disabled = cameraControls.disabled = false;
   } catch (error) {
     console.error('Could not load the HUD AR arrow scene', error);
-    loadMessage.textContent = '无法加载三维箭头。';
+    loadMessage.textContent = medusa ? '无法加载章鱼动画。' : '无法加载三维箭头。';
     retry.hidden = false;
   } finally {
     preview.setAttribute('aria-busy', 'false');
