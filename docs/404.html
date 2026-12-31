@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>页面未找到</title>
+<style>
+:root{background:#040b14;color:#fff;font:16px/1.6 system-ui,sans-serif;color-scheme:dark}
+main{max-width:34rem;margin:16vh auto;padding:0 1.5rem}
+a{color:#9bc6ff}
+</style>
+</head>
+<body>
+<main>
+<h1>页面未找到</h1>
+<p>请检查链接，或<a id="home" href="/">返回首页</a>。</p>
+</main>
+<script>
+if (location.pathname.startsWith('/hstweb/')) {
+  const page = '/hstweb/404.html';
+  document.getElementById('home').href = '/hstweb/';
+  fetch(page, { redirect: 'error' })
+    .then(response => response.ok ? response.text() : '')
+    .then(html => {
+      if (!html) return;
+      document.open();
+      document.write(html);
+      document.close();
+    })
+    .catch(() => {});
+}
+</script>
+</body>
+</html>

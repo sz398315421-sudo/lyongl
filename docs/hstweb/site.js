@@ -4,6 +4,13 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=n=>Math.min(1,Math.max(0,n))
 function ease(p){p=clamp(p);return p*p*(3-2*p)}
 const menu=$('.menu')
+const skip=$('.skip-link')
+if(skip)skip.onclick=e=>{
+  e.preventDefault()
+  const main=$('#main-content')
+  main.focus({preventScroll:true})
+  main.scrollIntoView({behavior:'instant'})
+}
 function toggleMenu(open){
   $('#header').classList.toggle('open',open)
   menu.setAttribute('aria-expanded',open)
@@ -17,8 +24,10 @@ function enter(el, delay=0, direction=1, restart=false) {
   current?.cancel()
   const photo = el.matches('.tile,.news-photo,#about > img,.display img,.experience-photo')
   const small = el.matches('footer *,header *,button,dt,.more,.slider *,dialog *')
+  const control = el.matches('a,button,input,select,textarea,summary,[role="button"]')
   const distance = small ? 28 : Math.min(76,innerWidth * .125)
-  const start = photo
+  // Keep the hit area in place between pointerdown and click on touch screens.
+  const start = control ? {opacity:0} : photo
     ? { opacity:0, clipPath:direction > 0 ? 'inset(18% 5% 0)' : 'inset(0 5% 18%)', scale:'.94' }
     : { opacity:0, translate:'0 '+direction*distance+'px', scale:small ? '.94' : '.97' }
   const animation = el.animate([start,{}], {
@@ -74,7 +83,7 @@ function navigation(){
     const products=items===categories
     const content=products
       ? `<div class="fly-tabs families">${items.map(name=>`<button>${name}</button>`).join('')}</div>
-         <div class="fly-info"></div><a class="fly-photo" tabindex="-1"><img alt=""><span></span></a>`
+         <div class="fly-info"></div><a class="fly-photo" tabindex="-1"><img alt="" loading="lazy" decoding="async"><span></span></a>`
       : items.map(([name,href])=>`<a href="${href}">${name}</a>`).join('')
     return `<div class="branch b${i}">${link}
       <button class="expand" aria-label="展开${title}菜单" aria-controls="panel${i}" aria-expanded="false"></button>
@@ -134,7 +143,13 @@ function navigation(){
   })
   nav.onpointerleave=()=>{if(!mobile.matches)timer=setTimeout(()=>open(null),230)}
   nav.onpointerenter=()=>clearTimeout(timer)
-  menu.onclick=()=>header.classList.contains('open')?close():toggleMenu(true)
+  menu.onclick=e=>{
+    if(header.classList.contains('open'))close()
+    else{
+      toggleMenu(true)
+      if(e.detail===0)nav.querySelector('a').focus({preventScroll:true})
+    }
+  }
   document.addEventListener('click',e=>{if(!header.contains(e.target)||e.target.closest('a'))close()})
   document.addEventListener('focusin',e=>{
     if(!header.contains(e.target))close()
@@ -161,8 +176,8 @@ function navigation(){
         const image=id===1368?'hud':'hero'+id
         return `<a href="${modelURL(m)}">
           <div class="catalog-photo">
-            <img src="${photo(image)}" loading="lazy" alt="${id===1314||id===1315?'摄像头':'产品外观'}示意">
-            <img src="${photo(scene)}" loading="lazy" alt="">
+            <img src="${photo(image)}" loading="lazy" decoding="async" alt="${name}${id===1314||id===1315?'摄像头':'外观'}示意">
+            <img src="${photo(scene)}" loading="lazy" decoding="async" alt="">
           </div>
           <h3>${name}</h3><p>${summary.split('　·　').map(text=>`<span>${text}</span>`).join('')}</p>
           <span>了解详情</span>
@@ -179,411 +194,6 @@ else if($('#choose-truck')){
   $('#choose-truck').onclick=()=>dialog.showModal()
   dialog.onclick=e=>{if(e.target===dialog||e.target.closest('button'))dialog.close()}
 }
-
-// Feed independently decodable groups on one continuous clock.
-// For browsers without MediaSource, retain the regular muted MP4 loop.
-function continuousHero(video, sync) {
-  const variants={"brandfilm4k": {"mime": "video/mp4; codecs=\"avc1.4d4034\"", "offsets": [0, 2859273, 5145053, 7431181, 9876961, 11434805, 13373119, 16559328, 19400096, 22257263, 25115060, 27043037, 29275627, 32452040, 35307092, 37573396, 39501375, 42394388, 45283899, 47437673, 49843468, 52319279, 55515106, 58359175, 61178505, 64028563, 66846246, 69664467, 72482341, 75273039, 77102239, 79640981, 82321466, 85419428], "init": 842}, "brandfilm": {"mime": "video/mp4; codecs=\"avc1.4d4033\"", "offsets": [0, 1546763, 2721899, 3797402, 4897154, 5602705, 6516877, 8293628, 9865843, 11416471, 12911123, 13661913, 14566576, 16341290, 17917257, 19041631, 19737789, 21141882, 22394021, 23382447, 24483103, 25630652, 27402257, 28962376, 30550450, 32092665, 33470998, 34910876, 36360546, 37754327, 38516042, 39587387, 40692277, 42027386], "init": 842}, "portrait30": {"mime": "video/mp4; codecs=\"avc1.4d4033\"", "offsets": [0, 802903, 1326286, 1913334, 2478190, 2912650, 3670613, 4470453, 5264128, 6006500, 6697903, 7442209, 8137637, 8943660, 9747821, 10210705, 10834308, 11309961, 11881562, 12814020, 13197207, 13804872, 14728154, 15578652, 16343278, 16967541, 17574958, 18215190, 18915971, 19413539, 19790554, 20364938, 21026541, 21870667], "init": 842}}
-  const sources=[...video.querySelectorAll('source')]
-  let release=()=>{}
-  function select() {
-    release()
-    const source=sources.find(s=>!s.media || matchMedia(s.media).matches)
-    const id=source.dataset.film
-    const spec=variants[id]
-    const address=source.src
-    const opening=window.hstOpening
-    delete window.hstOpening
-    const warm=opening?.url===address && opening.end===spec?.offsets[1]?opening:null
-    if(opening&&!warm)opening.controller.abort()
-    const local=location.protocol==='file:' && address.startsWith('file:')
-    let stopped=false, objectURL, timer, buffer, fetcher=new AbortController()
-    const cache=[]
-    let allBytes
-    const stop=()=>{
-      stopped=true
-      delete video.dataset.priming
-      clearTimeout(timer)
-      fetcher.abort()
-      warm?.controller.abort()
-      cache.length=0
-      if(objectURL)URL.revokeObjectURL(objectURL)
-    }
-    release=stop
-    const native=()=>{
-      if(stopped)return
-      stop()
-      video.src=address
-      video.loop=true
-      video.dataset.playback='native'
-      video.load()
-      sync()
-    }
-    if(!spec || !window.MediaSource || !MediaSource.isTypeSupported(spec.mime))return native()
-    function diskGroup(index){
-      // Browsers block fetch(file://). Local preview files have equivalent script chunks.
-      return new Promise((resolve,reject)=>{
-        const s=document.createElement('script')
-        const event='film-'+id+'-'+index
-        const cleanup=()=>{s.remove();window.removeEventListener(event,receive)}
-        function receive(e){
-          cleanup()
-          try{
-            if(Uint8Array.fromBase64)resolve(Uint8Array.fromBase64(e.detail))
-            else{
-              const binary=atob(e.detail), data=new Uint8Array(binary.length)
-              for(let j=0;j<binary.length;j++)data[j]=binary.charCodeAt(j)
-              resolve(data)
-            }
-          }catch(error){reject(error)}
-        }
-        s.onerror=()=>{cleanup();reject(new Error('Preview group unavailable'))}
-        s.src='../work/film60/stream/'+id+'-'+index+'.js'
-        window.addEventListener(event,receive)
-        document.head.append(s)
-      })
-    }
-    // Append the first packets as they arrive. Keep the complete original
-    // fragment for future loops, including the packets already appended.
-    let delivered=0
-    async function openingBytes(res,length){
-      const data=new Uint8Array(length), reader=res.body.getReader()
-      let pos=0
-      const start=performance.now()
-      for(;;){
-        const {done,value}=await reader.read()
-        if(done)break
-        if(stopped)throw new Error('Playback stopped')
-        data.set(value,pos)
-        pos+=value.length
-        const fast=pos>=length*.30 && performance.now()-start<95
-        const portion=delivered ? .18 : fast ? .30 : .60
-        if(pos<length && pos-delivered>=length*portion){
-          await new Promise((resolve,reject)=>{
-            buffer.addEventListener('updateend',resolve,{once:true})
-            buffer.appendBuffer(data.subarray(delivered,pos))
-          })
-          if(!delivered)request(1).catch(()=>{})
-          delivered=pos
-        }
-      }
-      if(pos!==length)throw new Error('Incomplete opening')
-      return data
-    }
-    async function read(index){
-      if(cache[index])return cache[index]
-      if(local)return diskGroup(index)
-      const a=spec.offsets[index], b=spec.offsets[index+1]
-      if(allBytes)return allBytes.subarray(a,b)
-      const early=index===0 && warm
-      let res=early ? await warm.response : warm && index<3 && await warm.lookup(index)
-      if(!res || !res.ok)res=await fetch(address,{
-        headers:{Range:'bytes='+a+'-'+(b-1)},priority:index===0?'high':'auto',signal:fetcher.signal
-      })
-      if(!res.ok)throw new Error('Media request failed')
-      if(res.status===200 && Number(res.headers.get('Content-Length'))!==b-a){
-        allBytes=new Uint8Array(await res.arrayBuffer())
-        return allBytes.subarray(a,b)
-      }
-      const bytes=early && res.status===206 && res.body
-        ? await openingBytes(res,b) : new Uint8Array(await res.arrayBuffer())
-      // Only the opening three seconds are retained across visits. Cache API
-      // requires a complete response, so each fragment gets its own key.
-      if(warm && index<3 && res.status===206 && bytes.length===b-a){
-        warm.store.then(db=>db?.put(warm.key(index),new Response(bytes,{headers:{
-          'Content-Type':'video/mp4','Content-Length':String(bytes.length)
-        }}))).catch(()=>{})
-      }
-      return bytes
-    }
-    const groups=spec.offsets.length-1, span=33/groups
-    const pending=new Map()
-    function request(i){
-      if(cache[i])return Promise.resolve(cache[i])
-      if(!pending.has(i)){
-        const transfer=read(i).then(data=>{
-          if(data.byteLength!==spec.offsets[i+1]-spec.offsets[i])throw new Error('Incomplete media range')
-          if(!stopped)cache[i]=data
-          return data
-        }).finally(()=>pending.delete(i))
-        pending.set(i,transfer)
-      }
-      return pending.get(i)
-    }
-    const media=new MediaSource()
-    let next=0, busy=false
-    async function pump(){
-      if(stopped || busy || (video.paused && !video.hasAttribute('data-priming')) || buffer.updating || media.readyState!=='open')return
-      const now=video.currentTime
-      if(buffer.buffered.length && buffer.buffered.start(0)<now-10){
-        buffer.remove(0,Math.floor(now-6))
-        return
-      }
-      if(next*span>now+10){
-        timer=setTimeout(pump,350)
-        return
-      }
-      busy=true
-      try{
-        const index=next%groups
-        const current=request(index)
-        if(next===0 && warm){
-          // Start the next second early even when the first response has high latency.
-          current.then(()=>!stopped && request(1)).catch(()=>{})
-          setTimeout(()=>{if(!stopped && next===0)request(1).catch(()=>{})},Math.max(0,550-(performance.now()-warm.started)))
-        }
-        // Keep subsequent seconds in flight, especially on high latency hosts.
-        if(!local && !allBytes && next<groups){
-          const lead=next*span-now
-          const ahead=lead<1.7?0:lead<3?1:3
-          for(let k=1;k<=ahead && index+k<groups;k++)request(index+k).catch(()=>{})
-        }
-        const data=await current
-        if(stopped)return
-        cache[index]=data
-        if(index===0 && next>0)buffer.timestampOffset=33*Math.floor(next/groups)
-        buffer.appendBuffer(index===0?data.subarray(next===0?delivered:spec.init):data)
-        next++
-      }catch(error){native()}
-      finally{busy=false}
-    }
-    media.addEventListener('sourceopen',()=>{
-      if(stopped)return
-      try{
-        buffer=media.addSourceBuffer(spec.mime)
-        buffer.addEventListener('error',native,{once:true})
-        buffer.addEventListener('updateend',pump)
-        video.addEventListener('play',()=>{clearTimeout(timer);pump()},{signal:fetcher.signal})
-        pump()
-      }catch(error){native()}
-    },{once:true})
-    video.addEventListener('error',native,{once:true,signal:fetcher.signal})
-    video.dataset.playback='continuous'
-    video.dataset.variant=id
-    video.loop=false
-    objectURL=URL.createObjectURL(media)
-    if(warm){
-      // Decode the first group before advancing the clock. Preserve the poster
-      // and the visibility / reduced motion rules while the decoder warms up.
-      video.dataset.priming=''
-      let primed=false
-      const begin=()=>{
-        if(stopped || primed)return
-        primed=true
-        delete video.dataset.priming
-        sync()
-      }
-      video.addEventListener('loadeddata',()=>{
-        requestAnimationFrame(()=>requestAnimationFrame(begin))
-      },{once:true,signal:fetcher.signal})
-      // Some data-saving browsers defer loadeddata until play() is called.
-      setTimeout(begin,2400)
-    }
-    video.src=objectURL
-    if(warm)video.preload='auto'
-    sync()
-  }
-  select()
-  return select
-}
-
-function showroom(){
-  const buttons=all('.categories button'),screen=$('.display'),image=$('.display img'),room=$('.showroom'),film=$('video'),intro=$('.intro'),stage=$('.stage'),story=$('.story')
-  const models=$('.models'),productHead=$('.product-header'),caption=$('.product-caption'),picker=$('.model-picker')
-  let category=0,index=0
-  function select(c,i=0,animate=true){
-    const items=groups[c]
-    if(category!==c||!models.childElementCount){
-      models.replaceChildren(...items.map(([name],j)=>{
-        const button=document.createElement('button')
-        button.textContent=name
-        button.onclick=()=>choose(c,j)
-        return button
-      }))
-    }
-    if(animate && c!==category) sequence([...models.children])
-    category=c;index=(items.length+i)%items.length
-    const [name,tag,file,id,lc]=items[index]
-    $('#model-name').textContent=name
-    $('#model-tag').textContent=tag
-    $('#ordinal').textContent='0'+(index+1)+' / 0'+items.length
-    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===c))
-    Array.from(models.children).forEach((b,j)=>b.setAttribute('aria-pressed',j===index))
-    image.src=photo(file)
-    image.alt=name+' 应用示意'
-    screen.setAttribute('aria-label','查看'+name)
-    screen.href=$('.to-product').href=modelURL(items[index])
-    if(animate) sequence([image,...caption.children])
-  }
-  function choose(c,i=c===category?index:0){
-    if(c!==category||i!==index)select(c,i)
-    // Complete the sticky reveal so an early selection shows the whole product.
-    if(previous<.76 && $('#products').getBoundingClientRect().top>0)jump()
-  }
-  buttons.forEach((b,i)=>b.onclick=()=>choose(i))
-  room.addEventListener('keydown',e=>{
-    if(!['ArrowLeft','ArrowRight'].includes(e.key)&&!(e.target.closest('.models')&&['ArrowUp','ArrowDown'].includes(e.key)))return
-    e.preventDefault()
-    const direction=['ArrowRight','ArrowDown'].includes(e.key)?1:-1
-    if(e.target.closest('.categories')){
-      choose((category+buttons.length+direction)%buttons.length)
-      buttons[category].focus({preventScroll:true})
-    }else{
-      choose(category,index+direction)
-      if(e.target.closest('.models'))models.children[index].focus({preventScroll:true})
-    }
-  })
-  let down
-  const swipe=$('.feature')
-  swipe.addEventListener('touchcancel',()=>{down=null})
-  swipe.addEventListener('touchstart',e=>{down=e.touches[0]},{passive:true})
-  swipe.addEventListener('touchend',e=>{if(!down)return
-    let p=e.changedTouches[0],x=p.clientX-down.clientX,y=p.clientY-down.clientY
-    if(Math.abs(x)>60&&Math.abs(y)<Math.abs(x)*.6)choose(category,index+Math.sign(-x))
-    down=null
-  })
-  let paused=reduced.matches,visible=true
-  const portraitSource=film.querySelector('source[data-poster]')
-  if(portraitSource){
-    const portrait=matchMedia(portraitSource.media),widePoster=film.poster
-    const setPoster=()=>{film.poster=portrait.matches?portraitSource.dataset.poster:widePoster}
-    setPoster()
-    portrait.addEventListener('change',()=>{
-      setPoster()
-      selectFilm()
-    })
-  }
-  function sync(){
-    const playing=!paused&&visible&&!document.hidden
-    if(!playing)film.pause()
-    else if(film.paused && !film.hasAttribute('data-priming'))film.play().catch(e=>{if(e.name!=='AbortError'){paused=true;sync()}})
-  }
-  document.addEventListener('visibilitychange',sync)
-  reduced.addEventListener('change',()=>{paused=reduced.matches;sync();update()})
-  const selectFilm=continuousHero(film,sync)
-  const title=$('.headline h1'),sub=$('.headline p')
-  const light=window.createLight($('#light'),screen,title,renderPage)
-  let previous=-1
-  function fade(el,opacity){
-    el.style.opacity=opacity
-    const hidden=opacity===0
-    if(el.inert!==hidden)el.inert=hidden
-  }
-  function renderPage(p,reveal,sweep){
-    if(p===previous)return
-    // The hero and product panel share a sticky viewport. Their visibility changes
-    // with scroll progress even when their rectangles do not move.
-    if((previous<0 || previous>=.1) && p<.1)
-      sequence([title,sub,$('.explore')],previous<0?1:-1)
-    if(previous<.25 && p>=.25) sequence([$('.product-header h2'),...buttons])
-    if(previous<.36 && p>=.36) sequence([...caption.children])
-    if(previous<.47 && p>=.47) sequence([...$('.model-intro').children,...models.children])
-    previous=p
-    title.style.opacity=1-reveal
-    sub.style.opacity=1-ease(p/.108)
-    fade(intro,1-ease((p-.05)/.4))
-    fade(room,ease((p-.2)/.21))
-    fade(productHead,ease((p-.25)/.29))
-    fade(caption,ease((p-.36)/.31))
-    fade(picker,ease((p-.47)/.29))
-    fade(screen,ease((p-.29)/.23))
-    if(swipe.inert!==screen.inert)swipe.inert=screen.inert
-    const edge=sweep*128-14
-    screen.style.maskImage=sweep===1?'none':'linear-gradient(90deg,#000 '+(edge-14)+'%,transparent '+(edge+14)+'%)'
-  }
-  function update(){
-    const rect=story.getBoundingClientRect(),h=stage.offsetHeight
-    let p=clamp(-rect.top/(rect.height-h))
-    const soon=p>.52
-    if(visible!==!soon){visible=!soon;sync()}
-    if(reduced.matches)p=+(p>.5)
-    light(p,rect.bottom>0&&rect.top<innerHeight)
-  }
-  function jump(c){
-    if(c!==undefined)select(c)
-    $('#products').scrollIntoView({behavior:reduced.matches?'instant':'smooth'})
-  }
-  function follow(){
-    const m=location.hash.match(/^#products-([0-3])$/)
-    if(m)jump(+m[1])
-  }
-  addEventListener('hashchange',follow)
-  all('[data-category]').forEach(a=>a.onclick=e=>{if(a.hash===location.hash){e.preventDefault();jump(+a.dataset.category)}})
-  let frame=0
-  const refresh=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;update()})}
-  addEventListener('scroll',refresh,{passive:true});addEventListener('resize',refresh)
-  addEventListener('pageshow',refresh);select(0,0,false);follow();update()
-  function bindDialog(opener,dialog){
-    opener.onclick=()=>dialog.showModal()
-    dialog.onclick=e=>{if(e.target===dialog||e.target.closest('button'))dialog.close()}
-  }
-  bindDialog($('#choose-truck'),$('dialog[aria-label="选择商用车方案"]'))
-  bindDialog($('#contact-open'),$('#contact-dialog'))
-}
-function assembly(){
-  const hero=$('#overview'),glass=$('.glass-macro img')
-  if(glass){
-    // Start a fresh pass when the photograph enters view or switches orientation.
-    let visible=false
-    const play=()=>hero.classList.toggle('show-rays',visible && glass.complete && glass.naturalWidth>0)
-    glass.addEventListener('load',play)
-    new IntersectionObserver(([entry])=>{
-      visible=entry.isIntersecting
-      play()
-    }).observe(hero)
-    matchMedia('(max-aspect-ratio: 9/10)').addEventListener('change',()=>{
-      hero.classList.remove('show-rays')
-      requestAnimationFrame(play)
-    })
-  }
-  const frame=$('#assembly'),range=$('#spread'),parts=all('.part')
-  const flow = opticalFlow(frame,parts,i=>choose(i,false))
-  let active=1,touched=false,anim=0
-  window.hudTurntable?.($('#machine'),parts,(radians,user)=>{
-    if(user){touched=true;cancelAnimationFrame(anim);return}
-    flow.orient?.(radians)
-  })
-  function set(v){
-    v=Math.round(v)
-    range.value=v
-    frame.style.setProperty('--amt',v/100)
-    frame.style.setProperty('--percent',v+'%')
-    $('#machine').classList.toggle('ready',v>=64)
-    flow.update(v)
-    range.setAttribute('aria-valuetext',v+'% 展开')
-  }
-  function slide(v){
-    cancelAnimationFrame(anim)
-    let from=Number(range.value),t=performance.now(),duration=Math.abs(v-from)*12+180
-    if(reduced.matches)return set(v)
-    function tick(now){const progress=(now-t)/duration;set(from+(v-from)*ease(progress));if(progress<1)anim=requestAnimationFrame(tick)}
-    anim=requestAnimationFrame(tick)
-  }
-  function choose(i,open=true){
-    active=(i+5)%5
-    parts.forEach((el,j)=>{
-      el.classList.toggle('active',j===active)
-      el.querySelector('button').setAttribute('aria-pressed',j===active)
-    })
-    $('.readout [aria-live] b').textContent='0'+(active+1)+'　'+parts[active].querySelector('b').textContent
-    $('.readout [aria-live] p').textContent=parts[active].querySelector('small').textContent
-    if(open) flow.seek(active)
-    if(open){touched=true;if(range.value<95)slide(100)}
-  }
-  parts.forEach((el,i)=>el.onclick=()=>choose(i))
-  $('.prev').onclick=()=>choose(active-1)
-  $('.next').onclick=()=>choose(active+1)
-  $('#close-machine').onclick=()=>{touched=true;slide(0)}
-  $('#open-machine').onclick=()=>{touched=true;slide(100)}
-  range.onpointerdown=()=>{touched=true;cancelAnimationFrame(anim)}
-  range.oninput=()=>{touched=true;cancelAnimationFrame(anim);set(+range.value)}
-  choose(3,false);set(0)
-  const observer=new IntersectionObserver(([e])=>{
-    if(e.isIntersecting){observer.disconnect();setTimeout(()=>{if(!touched)slide(100)},window.hudTurntable&&!reduced.matches?1550:0)}
-  },{threshold:.42})
-  observer.observe(frame)
-}
-
 
 const strip = $('.partner-strip')
 if (strip) {
@@ -635,164 +245,6 @@ if ('IntersectionObserver' in window) {
     const watchModels = () => [...models.children].forEach(el=>observer.observe(el))
     watchModels()
     new MutationObserver(watchModels).observe(models,{childList:true})
-  }
-}
-
-/* Coordinates from the illustrative Blender assembly. The animation explains
-   the functions of the layers, not measured ray paths or device timings. */
-function opticalFlow(frame,parts,highlight) {
-  const canvas=$('#beam'), g=canvas.getContext('2d')
-  if(!g) return {update(){},seek(){}}
-  const order=[3,2,1,0,4], duration=2900
-  let index=0, elapsed=0, last=0, visible=false, open=false, raf=0, dirty=true
-  let width,height,centres,unit
-  function layout(){
-    width=parts[2].offsetWidth
-    const top=parts[0].offsetTop-width*.36
-    centres=parts.map(el=>el.offsetTop-top)
-    height=Math.ceil(centres[4]+width*.34)
-    unit=Math.max(.72,Math.min(1.55,width/400))
-    const ratio=Math.min(2,devicePixelRatio)
-    canvas.width=Math.ceil(width*ratio)
-    canvas.height=Math.ceil(height*ratio)
-    Object.assign(canvas.style,{width:width+'px',height:height+'px',
-      left:parts[2].offsetLeft-width/2+'px',top:top+'px'})
-    g.setTransform(ratio,0,0,ratio,0,0)
-    dirty=false
-  }
-  // Orthographic camera at (8.7,-10,4.72), scale 7.6. Each layer has its own
-  // screen-space offset because the user controls the exploded spacing.
-  let cosYaw=1,sinYaw=0
-  function project(layer,u,v,z){
-    const x=u*cosYaw-v*sinYaw,y=u*sinYaw+v*cosYaw
-    return [width*(.5+(.7545*x+.6564*y)/7.6),
-      centres[layer]+width*(.2202*x-.2531*y-.942*z)/7.6]
-  }
-  function spot([x,y],color,r,alpha){
-    r*=unit
-    const light=g.createRadialGradient(x,y,0,x,y,r)
-    light.addColorStop(0,'white')
-    light.addColorStop(.16,color)
-    light.addColorStop(1,color+'00')
-    g.globalAlpha=alpha
-    g.fillStyle=light
-    g.fillRect(x-r,y-r,r*2,r*2)
-  }
-  function trail(points,color,phase,count=5,strength=1){
-    g.strokeStyle=color
-    g.globalAlpha=strength*.5
-    g.lineWidth=unit
-    g.beginPath()
-    for(const [x,y] of points)g.lineTo(x,y)
-    g.stroke()
-    for(let j=0;j<count;j++){
-      const u=((phase+j/count)%1)*(points.length-1)
-      const k=Math.floor(u), a=points[k], b=points[k+1]
-      const x=a[0]+(b[0]-a[0])*(u-k),y=a[1]+(b[1]-a[1])*(u-k)
-      spot([x,y],color,4.6,strength)
-    }
-  }
-  const red='#ff5228',gold='#ffac51',blue='#32caff'
-  function draw(layer,t){
-    g.clearRect(0,0,width,height)
-    g.globalCompositeOperation='lighter'
-    const pulse=.78+.2*Math.cos(t*4*Math.PI)
-    const lens=project(2,-.354,.646,.36), input=project(1,-.92,.64,.495)
-    if(layer===3){
-      // Signal activity at the four rows of chips.
-      for(const y of [-1.24,-.4,.4,1.24]){
-        const chips=[-1.75,-.86,0,.86,1.75].map(x=>project(3,x,y,.02))
-        trail(chips,blue,t*1.7+y+2,3)
-        spot(chips[Math.floor((t*5+y+2)%5)],blue,12,pulse)
-      }
-    }else if(layer===2){
-      // Show the three source channels locally; the internal relay is not documented.
-      ;[red,'#4bff90','#4097ff'].forEach((color,j)=>{
-        const y=-.95+j*.684
-        const led=project(2,-1.776,y,.25)
-        spot(led,color,11,pulse)
-        trail([led,project(2,-1.16,y,.256)],color,3*t,2)
-      })
-      spot(lens,red,20,pulse)
-      trail([lens,input],red,1.8*t,7)
-      spot(input,gold,10,pulse)
-    }else if(layer===1 || layer===0){
-      const rays=[.46,.64,.82]
-      if(layer===1){
-        spot(input,gold,13,pulse)
-        rays.forEach((y,j)=>{
-          const ray=[input]
-          for(let k=0;k<=16;k++)
-            ray.push(project(1,-.92+.16*k,y,k%2?.356:.482))
-          trail(ray,red,t*1.65+j*.05,7,.77)
-        })
-      }
-      // Six partially reflecting strips and the curved clear aperture.
-      for(let k=0;k<6;k++){
-        const x=-.08+.358*k,y=.64
-        const facet=project(1,x,y,.421)
-        const windowZ=.526+.905*((y+2)/4)**1.86
-        const glass=project(0,x,y,windowZ)
-        if(layer===1){
-          spot(facet,red,9,pulse)
-          trail([facet,glass],gold,t*1.4+k*.12,3,.43)
-        }else{
-          trail([facet,glass],red,t*1.7+k*.07,5,.84)
-          spot(glass,gold,12,pulse)
-          const out=project(0,x,y,windowZ+.65)
-          trail([glass,out],gold,t*2.2+k*.07,2,.55)
-        }
-      }
-    }else{
-      // Distributed warmth on the base and along the grille, not optical emission.
-      for(let j=0;j<18;j++){
-        const x=-1.65+j*.2
-        const heat=.5+.45*Math.cos(6.28*(t*2-j/18))
-        spot(project(4,x,-2.112,-.63),gold,9,heat)
-        for(let row=0;row<3;row++)
-          spot(project(4,x,-1.35+row*1.2,-.16),red,21,heat*.19)
-      }
-    }
-    g.globalAlpha=1
-  }
-  function tick(now){
-    raf=0
-    if(dirty)layout()
-    if(last && !reduced.matches)elapsed+=Math.min(100,now-last)
-    last=now
-    if(elapsed>=duration){
-      elapsed-=duration
-      index=(index+1)%order.length
-      highlight(order[index])
-    }
-    draw(order[index],elapsed/duration)
-    if(!reduced.matches)raf=requestAnimationFrame(tick)
-  }
-  function sync(){
-    cancelAnimationFrame(raf)
-    last=0
-    canvas.hidden=!open
-    if(open && visible && !document.hidden)raf=requestAnimationFrame(tick)
-  }
-  new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync()}).observe(frame)
-  new ResizeObserver(()=>{dirty=true;sync()}).observe(frame)
-  reduced.addEventListener('change',sync)
-  document.addEventListener('visibilitychange',sync)
-  return {
-    update(value){
-      dirty=true
-      open=value>=64
-      sync()
-    },
-    orient(angle){
-      cosYaw=Math.cos(angle);sinYaw=Math.sin(angle)
-      if(open&&visible&&reduced.matches)sync()
-    },
-    seek(layer){
-      index=order.indexOf(layer)
-      elapsed=0
-      sync()
-    }
   }
 }
 
@@ -862,10 +314,12 @@ if($('.about .company-nav')){
   addEventListener('scroll',trackYear,{passive:true})
   addEventListener('resize',trackYear)
   showPanel()
-  const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{
-    if(e.isIntersecting&&!reduced.matches)e.target.animate([{opacity:0,translate:'0 26px'},{}],{duration:580,easing:'ease-out'})
-  }))
-  milestones.forEach(m=>reveal.observe(m))
+  if(window.IntersectionObserver){
+    const reveal=new IntersectionObserver(entries=>entries.forEach(e=>{
+      if(e.isIntersecting&&!reduced.matches)e.target.animate([{opacity:0,translate:'0 26px'},{}],{duration:580,easing:'ease-out'})
+    }))
+    milestones.forEach(m=>reveal.observe(m))
+  }
 }
 if($('#honors')){
   const viewer=$('#viewer'),zoom=viewer.querySelector('.zoom'),pic=zoom.querySelector('img')
@@ -920,7 +374,8 @@ if($('.product-nav')){
   function markSection(){
     const line=$('.product-nav').offsetHeight+$('#header').offsetHeight+40
     const atBottom=scrollY+innerHeight>=document.documentElement.scrollHeight-2
-    const index=atBottom?targets.length-1:Math.max(0,targets.findLastIndex(t=>t.getBoundingClientRect().top<=line))
+    let index=targets.length-1
+    if(!atBottom)while(index>0 && targets[index].getBoundingClientRect().top>line)index--
     links.forEach((a,i)=>{
       a.classList.toggle('selected',i===index)
       if(i===index)a.setAttribute('aria-current','location')
@@ -930,6 +385,29 @@ if($('.product-nav')){
   addEventListener('scroll',markSection,{passive:true})
   addEventListener('resize',markSection)
   markSection()
+}
+if($('#site-search')){
+  const form=$('#site-search'),query=$('#site-query'),count=$('#search-count'),results=$('#search-results')
+  const entries=JSON.parse($('#page-search-index').textContent)
+  form.onsubmit=e=>{
+    e.preventDefault()
+    const words=query.value.toLowerCase().trim().split(/\s+/).filter(Boolean)
+    const matches=words.length?entries.filter(([,name,description])=>{
+      const text=(name+' '+description).toLowerCase()
+      return words.every(word=>text.includes(word))
+    }):[]
+    const limit=8
+    results.replaceChildren(...matches.slice(0,limit).map(([href,name])=>{
+      const item=document.createElement('li'),link=document.createElement('a')
+      link.href=href
+      link.textContent=name
+      item.append(link)
+      return item
+    }))
+    results.hidden=!matches.length
+    count.textContent=!words.length?'请输入关键词。':matches.length?
+      `找到 ${matches.length} 个结果${matches.length>limit?'，显示前 '+limit+' 个':''}。`:'没有找到相关页面，可试试产品型号或新闻标题。'
+  }
 }
 if($('#news-year')){
   const year=$('#news-year'),cards=all('.press-grid .article'),pager=$('.paging')

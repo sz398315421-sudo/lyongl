@@ -58,9 +58,11 @@ window.createLight=function(canvas,product,title,renderPage){
     sampleTitle()
     dirty=false
   }
-  const sizeObserver=new ResizeObserver(invalidate)
-  sizeObserver.observe(canvas)
-  sizeObserver.observe(title)
+  if(window.ResizeObserver){
+    const sizeObserver=new ResizeObserver(invalidate)
+    sizeObserver.observe(canvas)
+    sizeObserver.observe(title)
+  }else addEventListener('resize',invalidate)
   document.fonts.ready.then(invalidate)
   canvas.parentElement.addEventListener('pointermove',e=>{
     if(!visible||e.pointerType!=='mouse')return
@@ -114,8 +116,9 @@ window.createLight=function(canvas,product,title,renderPage){
   }
   function wake(){if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(paint)}
   document.addEventListener('visibilitychange',wake)
-  return (progress,on)=>{
-    if(!visible)p=progress
+  return (progress,on,snap)=>{
+    if(!visible||snap)p=progress
+    if(snap)renderPage(p,ease((p-.01)/.085),ease((p-.26)/.50))
     target=progress;visible=on;wake()
   }
 }

@@ -108,13 +108,15 @@ function resize(){
  x0=w*(mini()?.5:.544);y0=h*.5
  hideTip()
 }
-new ResizeObserver(resize).observe(cv)
-new IntersectionObserver(([entry])=>{
+if(window.ResizeObserver)new ResizeObserver(resize).observe(cv)
+else addEventListener('resize',resize)
+if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
  visible=entry.isIntersecting
  last=0
  if(visible)resize()
  else hideTip()
 }).observe(cv)
+else{visible=true;resize()}
 function gradient(x,y,start,end,colors){
  let g=ctx.createRadialGradient(x,y,start,x,y,end)
  for(const [pos,col] of colors)g.addColorStop(pos,col)

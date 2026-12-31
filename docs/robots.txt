@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://lyongl.xyz/hstweb/sitemap.xml

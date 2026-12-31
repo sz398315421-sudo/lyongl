@@ -5,14 +5,59 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>视界即未来 | 瀚思通汽车电子 HARDSTONE</title>
 <meta name="theme-color" content="#030810">
+<!-- SEO -->
+<meta name="description" content="瀚思通汽车电子专注于汽车智能显示与座舱电子产品研发制造，产品包括 AR-HUD 抬头显示仪、智能光显、车载多媒体和电子后视镜。">
+<link rel="canonical" href="https://lyongl.xyz/hstweb/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="视界即未来 | 瀚思通汽车电子 HARDSTONE">
+<meta property="og:description" content="瀚思通汽车电子专注于汽车智能显示与座舱电子产品研发制造，产品包括 AR-HUD 抬头显示仪、智能光显、车载多媒体和电子后视镜。">
+<meta property="og:image" content="https://lyongl.xyz/hstweb/assets/brandfilm3.webp">
+<meta property="og:url" content="https://lyongl.xyz/hstweb/">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="视界即未来 | 瀚思通汽车电子 HARDSTONE">
+<meta name="twitter:description" content="瀚思通汽车电子专注于汽车智能显示与座舱电子产品研发制造，产品包括 AR-HUD 抬头显示仪、智能光显、车载多媒体和电子后视镜。">
+<meta name="twitter:image" content="https://lyongl.xyz/hstweb/assets/brandfilm3.webp">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://lyongl.xyz/hstweb/#organization",
+      "name": "深圳市瀚思通汽车电子有限公司",
+      "alternateName": [
+        "瀚思通汽车电子",
+        "HARDSTONE"
+      ],
+      "url": "https://lyongl.xyz/hstweb/",
+      "logo": "https://lyongl.xyz/hstweb/assets/mark.webp",
+      "description": "瀚思通汽车电子专注于汽车智能显示与座舱电子产品研发制造，产品包括 AR-HUD 抬头显示仪、智能光显、车载多媒体和电子后视镜。",
+      "foundingDate": "2013",
+      "email": "sales@hardstonemobile.com",
+      "telephone": "+86-755-26512376",
+      "address": {
+        "@type": "PostalAddress",
+        "addressCountry": "CN",
+        "addressRegion": "广东省",
+        "addressLocality": "深圳市",
+        "streetAddress": "南山区打石一路深圳国际创新谷6栋B座10楼1007-1009"
+      }
+    }
+  ]
+}
+</script>
+<!-- /SEO -->
 <script>
 /* Request the opening before the stylesheet, fonts and deferred scripts finish. */
 (()=>{
+  if(!location.pathname.endsWith("/")&&!location.pathname.endsWith("/index.html"))return
   if(!window.MediaSource || !/^https?:$/.test(location.protocol) ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash.startsWith('#products'))return
-  const [path,end,mime]=matchMedia("(max-width: 600px) and (orientation: portrait)").matches?["assets/portrait30.mp4?v=film60b", 802903, "video/mp4; codecs=\"avc1.4d4033\""]:
-    matchMedia("(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)").matches?["assets/brandfilm4k.mp4?v=film60b", 2859273, "video/mp4; codecs=\"avc1.4d4034\""]:
-    ["assets/brandfilm.mp4?v=film60b", 1546763, "video/mp4; codecs=\"avc1.4d4033\""]
+    matchMedia('(prefers-reduced-motion: reduce)').matches || (location.hash && location.hash!=='#top'))return
+  if(navigator.connection?.saveData && document.createElement('video').canPlayType('video/webm; codecs="av01.0.04M.08"'))return
+  const [path,end,mime]=matchMedia("(max-width: 600px) and (orientation: portrait)").matches?["assets/portrait30.mp4?v=film60b",802903,"video/mp4; codecs=\"avc1.4d4033\""]:
+    matchMedia("(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)").matches?["assets/brandfilm4k.mp4?v=film60b",2859273,"video/mp4; codecs=\"avc1.4d4034\""]:
+    ["assets/brandfilm.mp4?v=film60b",1546763,"video/mp4; codecs=\"avc1.4d4033\""]
   if(!MediaSource.isTypeSupported(mime))return
   const url=new URL(path,document.baseURI).href
   const controller=new AbortController()
@@ -30,45 +75,55 @@
   window.hstOpening={url,end,controller,response,store,key,lookup,started}
 })()
 </script>
-<link rel="stylesheet" href="site.css?v=showroom5">
+<link rel="preload" as="image" href="assets/portrait30.avif" type="image/avif" media="(max-width: 600px) and (orientation: portrait)">
+<link rel="preload" as="image" href="assets/brandfilm3.avif" type="image/avif" media="not all and (max-width: 600px) and (orientation: portrait)">
+<link rel="stylesheet" href="site.css?v=design1">
 <style>
 @font-face{font-family:"Hardstone Home SC";src:url("assets/homeSC.woff2") format("woff2");font-weight:250 900;font-display:swap}
-:root{--font-ui:"Hardstone Home SC","Hardstone Sans SC","Source Han Sans SC","思源黑体","Noto Sans SC",sans-serif}
+:root{--font-ui:"Hardstone Home SC","Hardstone Sans SC","Source Han Sans SC","思源黑体","Noto Sans SC","Microsoft YaHei",sans-serif;background:#040b14;color:#fff}
 </style>
-<script defer src="particles.js?v=film60c"></script>
-<script defer src="site.js?v=film60d"></script>
+<script defer src="particles.js?v=design1"></script>
+<script defer src="home.js?v=design1"></script>
+<script defer src="site.js?v=design1"></script>
 </head>
 <body class="home" id="top" data-section="0">
+<a class="skip-link" href="#main-content">跳到主要内容</a>
 <header id="header">
  <a href="#top" class="brand"><img alt="HARDSTONE 瀚思通首页" src="assets/mark.webp"></a>
  <nav id="main-nav" aria-label="主菜单"></nav>
  <div class="tools"><a href="http://hardstonemobile.com/" lang="en">EN</a><button class="menu small-only" aria-expanded="false" aria-controls="main-nav" aria-label="切换菜单"><i></i><i></i></button></div>
 </header>
-<main>
+<main id="main-content" tabindex="-1">
 <section class="story" aria-label="驾驶体验与产品中心">
  <div class="stage">
  <div class="intro">
-  <video tabindex="-1" muted loop playsinline poster="assets/brandfilm3.webp?v=film60b" preload="none" aria-label="瀚思通品牌概念片，展示整车行驶、智能座舱、电子产线、光学成像与 AR-HUD 导航">
-   <source media="(max-width: 600px) and (orientation: portrait)" data-film="portrait30" src="assets/portrait30.mp4?v=film60b" data-poster="assets/portrait30.webp?v=film60b" type="video/mp4">
-   <source media="(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)" data-film="brandfilm4k" src="assets/brandfilm4k.mp4?v=film60b" type="video/mp4">
-   <source data-film="brandfilm" src="assets/brandfilm.mp4?v=film60b" type="video/mp4">
+  <picture class="hero-poster" aria-hidden="true">
+   <source media="(max-width: 600px) and (orientation: portrait)" srcset="assets/portrait30.avif" type="image/avif">
+   <source media="(max-width: 600px) and (orientation: portrait)" srcset="assets/portrait30.webp" type="image/webp">
+   <source srcset="assets/brandfilm3.avif" type="image/avif">
+   <img src="assets/brandfilm3.webp" alt="" fetchpriority="high">
+  </picture>
+  <video tabindex="-1" muted loop playsinline preload="metadata" aria-label="瀚思通品牌概念片，展示整车行驶、智能座舱、电子产线、光学成像与 AR-HUD 导航">
+   <source media="(max-width: 600px) and (orientation: portrait)" data-film="portrait30" data-src="assets/portrait30.mp4?v=film60b" data-saver="assets/portrait30-saver.webm" type="video/mp4">
+   <source media="(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)" data-film="brandfilm4k" data-src="assets/brandfilm4k.mp4?v=film60b" data-saver="assets/brandfilm-saver.webm" type="video/mp4">
+   <source data-film="brandfilm" data-src="assets/brandfilm.mp4?v=film60b" data-saver="assets/brandfilm-saver.webm" type="video/mp4">
   </video>
-  <div class="headline"><h1>视界即未来</h1><p><span>成为全球汽车智能视界的领航者</span></p></div>
-  <a href="#products" class="explore">探索产品<i></i></a>
+  <div class="headline"><h1><span class="hero-title">视界即未来</span><span class="sr-only"> | 瀚思通汽车电子</span></h1><p><span>成为全球汽车智能视界的领航者</span></p></div>
+  <a href="#products" class="explore">查看产品中心<i></i></a>
  </div>
  <canvas id="light" aria-hidden="true"></canvas>
  <section class="showroom wrap" aria-label="产品展示" inert>
-  <div class="product-header"><h2>产品中心</h2>
+  <div class="product-header"><h2 tabindex="-1">产品中心</h2>
   <div class="categories" role="group" aria-label="产品分类"><button aria-pressed="true">抬头显示仪</button><button aria-pressed="false">智能光显</button><button aria-pressed="false">车载多媒体</button><button aria-pressed="false">后视镜</button></div>
   </div>
-  <div class="feature">
+  <article class="feature" aria-labelledby="model-name">
    <div class="product-caption" aria-live="polite" aria-atomic="true">
     <h3 id="model-name">光波导 AR-HUD</h3>
     <p id="model-tag">223 英寸虚像　·　20 米虚像距离</p>
     <a class="more to-product" href="product.html">查看产品详情</a>
    </div>
-   <a class="display" href="product.html" aria-label="查看光波导 AR-HUD"><img fetchpriority="low" decoding="async" src="assets/view.webp" alt="光波导 AR-HUD 应用示意"></a>
-  </div>
+   <a class="display" href="product.html" aria-label="查看光波导 AR-HUD"><img fetchpriority="low" loading="lazy" decoding="async" src="assets/view.webp" alt="光波导 AR-HUD 应用示意"></a>
+  </article>
   <div class="model-picker">
    <div class="model-intro"><span>选择型号</span><span id="ordinal">01 / 03</span></div>
    <div class="models" role="group" aria-label="选择型号"></div>
@@ -81,14 +136,14 @@
 <h2>从乘用车到商用车</h2>
 <div class="vehicle-grid">
 <a href="passenger.html" class="tile">
-<img loading="lazy" src="assets/passenger.webp" alt=""><div><h3>乘用车解决方案</h3><p>智能座舱　/　抬头显示　/　光场屏</p></div><i class="round"></i>
+<img loading="lazy" decoding="async" src="assets/passenger.webp" srcset="assets/passenger-480.webp 480w, assets/passenger-800.webp 800w, assets/passenger.webp 1140w" sizes="(max-width: 760px) 88vw, (max-aspect-ratio: 4/5) 89vw, 44vw" alt=""><div><h3>乘用车解决方案</h3><p>智能座舱　/　抬头显示　/　光场屏</p></div><i class="round"></i>
 </a>
-<button type="button" class="tile" id="choose-truck"><img loading="lazy" src="assets/commercial.webp" alt=""><div><h3>商用车解决方案</h3><p>卡车 OEM　/　大巴 OEM</p></div><i class="round"></i></button>
+<button type="button" class="tile" id="choose-truck" aria-haspopup="dialog" aria-controls="vehicle-dialog"><img loading="lazy" decoding="async" src="assets/commercial.webp" srcset="assets/commercial-480.webp 480w, assets/commercial-800.webp 800w, assets/commercial.webp 1171w" sizes="(max-width: 760px) 88vw, (max-aspect-ratio: 4/5) 89vw, 44vw" alt=""><div><h3>商用车解决方案</h3><p>卡车 OEM　/　大巴 OEM</p></div><i class="round"></i></button>
 </div>
 </section>
-<dialog aria-label="选择商用车方案"><button aria-label="关闭">×</button><h2>商用车解决方案</h2><a class="more" href="truck.html">卡车 OEM 解决方案</a><a class="more" href="bus.html">大巴 OEM 解决方案</a></dialog>
+<dialog id="vehicle-dialog" aria-labelledby="vehicle-dialog-title"><button aria-label="关闭">×</button><h2 id="vehicle-dialog-title">商用车解决方案</h2><a class="more" href="truck.html">卡车 OEM 解决方案</a><a class="more" href="bus.html">大巴 OEM 解决方案</a></dialog>
 <section id="about">
-<img src="assets/office.webp" loading="lazy" alt="瀚思通办公楼">
+<img src="assets/office.webp" srcset="assets/office-480.webp 480w, assets/office.webp 792w" sizes="(max-width: 760px) 100vw, (max-aspect-ratio: 4/5) 100vw, 50vw" loading="lazy" decoding="async" alt="瀚思通深圳总部所在的深圳国际创新谷办公楼">
 <div class="bio"><span class="overline">ABOUT HARDSTONE</span>
 <h2>了解瀚思通</h2><p>瀚思通成立于深圳，专注于汽车智能显示与座舱电子产品的研发和制造，是国家高新技术企业。</p>
 <dl><div><dt>成立年份</dt><dd>2013</dd></div><div><dt>OEM 合作伙伴</dt><dd>20+</dd></div><div><dt>全球代理商</dt><dd>20+</dd></div></dl>
@@ -104,17 +159,17 @@
 <div class="section-line"><div><span class="overline">NEWSROOM</span><h2>新闻中心</h2></div><a href="news.html" class="more">全部新闻</a></div>
 <div class="news-grid">
   <a class="article" href="news-1372.html">
-   <div class="news-photo"><img loading="lazy" src="assets/news1372.webp" alt="江汽集团供应链合作伙伴大会颁奖现场"></div>
+   <div class="news-photo"><img loading="lazy" decoding="async" src="assets/news1372.webp" srcset="assets/news1372-360.webp 360w, assets/news1372-640.webp 640w, assets/news1372.webp 720w" sizes="(max-width: 760px) 89vw, (max-aspect-ratio: 4/5) 89vw, 29vw" alt="江汽集团供应链合作伙伴大会颁奖现场"></div>
    <time class="more" datetime="2026-11-26">2026.11.26</time>
    <h3>瀚思通荣获江汽集团供应链质量领先奖</h3>
   </a>
   <a class="article" href="news-1371.html">
-   <div class="news-photo"><img loading="lazy" src="assets/news1371.webp" alt="第八届金辑奖最佳技术实践应用奖颁奖现场"></div>
+   <div class="news-photo"><img loading="lazy" decoding="async" src="assets/news1371.webp" srcset="assets/news1371-360.webp 360w, assets/news1371-640.webp 640w, assets/news1371.webp 720w" sizes="(max-width: 760px) 89vw, (max-aspect-ratio: 4/5) 89vw, 29vw" alt="第八届金辑奖最佳技术实践应用奖颁奖现场"></div>
    <time class="more" datetime="2026-10-27">2026.10.27</time>
    <h3>光波导光场屏荣获第八届金辑奖“最佳技术实践应用奖”</h3>
   </a>
   <a class="article" href="news-1370.html">
-   <div class="news-photo"><img loading="lazy" src="assets/news1370.webp" alt="毕马威中国领先汽车科技榜单颁奖合影"></div>
+   <div class="news-photo"><img loading="lazy" decoding="async" src="assets/news1370.webp" srcset="assets/news1370-360.webp 360w, assets/news1370-640.webp 640w, assets/news1370.webp 720w" sizes="(max-width: 760px) 89vw, (max-aspect-ratio: 4/5) 89vw, 29vw" alt="毕马威中国领先汽车科技榜单颁奖合影"></div>
    <time class="more" datetime="2026-09-22">2026.09.22</time>
    <h3>瀚思通连续四年登榜毕马威中国领先汽车科技 50</h3>
   </a>
@@ -148,7 +203,7 @@
  <div><strong>了解瀚思通</strong><a href="about.html">企业介绍</a><a href="about.html#culture">企业文化</a><a href="about.html#honors">荣誉与资质</a><a href="about.html#history">发展历程</a><a href="about.html#global">全球布局</a><a href="about.html#partners">合作伙伴</a><a href="news.html">公司新闻</a></div>
  <div><strong>联系与支持</strong><a href="contact.html">联系方式</a><a href="message.html">客户留言</a><a href="support.html">技术支持</a><a href="careers.html">人才招聘</a></div>
 </div>
-<div class="copyright"><span>© 2026 HARDSTONE　粤ICP备14086612号-1</span><div><a href="sitemap.html">网站地图</a><a href="legal.html">法律声明</a><a href="#top">返回顶部 ↑</a></div></div>
+<div class="copyright"><span>© 2026 HARDSTONE　<a href="https://beian.miit.gov.cn/">粤ICP备14086612号-1</a></span><div><a href="sitemap.html">网站地图</a><a href="legal.html">法律声明</a><a href="privacy.html">隐私说明</a><a href="#top">返回顶部 ↑</a></div></div>
 </div>
 </footer>
 </body>

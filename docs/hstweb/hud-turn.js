@@ -162,7 +162,9 @@ window.hudTurntable=function(machine,parts,change){
     if(tap&&machine.classList.contains('ready'))tap.click()
   }
   for(const type of ['pointerup','pointercancel','lostpointercapture'])machine.addEventListener(type,stop)
-  new ResizeObserver(()=>align(current)).observe(parts[0])
+  const fit=()=>align(current)
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(parts[0])
+  else addEventListener('resize',fit)
   compact.addEventListener('change',()=>align(current))
   function resume(){
     if(!nearby||document.hidden)return
@@ -173,11 +175,16 @@ window.hudTurntable=function(machine,parts,change){
   document.addEventListener('visibilitychange',resume)
   window.addEventListener('pageshow',resume)
   window.addEventListener('online',resume)
-  const near=new IntersectionObserver(([entry])=>{
-    if(!entry.isIntersecting)return
-    near.disconnect()
+  if(window.IntersectionObserver){
+    const near=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)return
+      near.disconnect()
+      nearby=true
+      resume()
+    },{rootMargin:'650px'})
+    near.observe(frame)
+  }else{
     nearby=true
     resume()
-  },{rootMargin:'650px'})
-  near.observe(frame)
+  }
 }
