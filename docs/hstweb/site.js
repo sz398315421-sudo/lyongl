@@ -408,6 +408,7 @@ if($('#site-search')){
     count.textContent=!words.length?'请输入关键词。':matches.length?
       `找到 ${matches.length} 个结果${matches.length>limit?'，显示前 '+limit+' 个':''}。`:'没有找到相关页面，可试试产品型号或新闻标题。'
   }
+  form.querySelector('button[type="submit"]').disabled=false
 }
 if($('#news-year')){
   const year=$('#news-year'),cards=all('.press-grid .article'),pager=$('.paging')
