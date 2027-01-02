@@ -55,9 +55,9 @@
   if(!window.MediaSource || !/^https?:$/.test(location.protocol) ||
     matchMedia('(prefers-reduced-motion: reduce)').matches || (location.hash && location.hash!=='#top'))return
   if(navigator.connection?.saveData && document.createElement('video').canPlayType('video/webm; codecs="av01.0.04M.08"'))return
-  const [path,end,mime]=matchMedia("(max-width: 600px) and (orientation: portrait)").matches?["assets/portrait30.mp4?v=film60b",802903,"video/mp4; codecs=\"avc1.4d4033\""]:
-    matchMedia("(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)").matches?["assets/brandfilm4k.mp4?v=film60b",2859273,"video/mp4; codecs=\"avc1.4d4034\""]:
-    ["assets/brandfilm.mp4?v=film60b",1546763,"video/mp4; codecs=\"avc1.4d4033\""]
+  const [path,end,mime]=matchMedia("(max-width: 600px) and (orientation: portrait)").matches?["assets/portrait30.mp4?v=cockpit1",797490,"video/mp4; codecs=\"avc1.4d4033\""]:
+    matchMedia("(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)").matches?["assets/brandfilm4k.mp4?v=cockpit1",2859273,"video/mp4; codecs=\"avc1.4d4034\""]:
+    ["assets/brandfilm.mp4?v=cockpit1",1546763,"video/mp4; codecs=\"avc1.4d4033\""]
   if(!MediaSource.isTypeSupported(mime))return
   const url=new URL(path,document.baseURI).href
   const controller=new AbortController()
@@ -83,7 +83,7 @@
 :root{--font-ui:"Hardstone Home SC","Hardstone Sans SC","Source Han Sans SC","思源黑体","Noto Sans SC","Microsoft YaHei",sans-serif;background:#040b14;color:#fff}
 </style>
 <script defer src="particles.js?v=design1"></script>
-<script defer src="home.js?v=design1"></script>
+<script defer src="home.js?v=cockpit1"></script>
 <script defer src="site.js?v=design1"></script>
 </head>
 <body class="home" id="top" data-section="0">
@@ -104,9 +104,9 @@
    <img src="assets/brandfilm3.webp" alt="" fetchpriority="high">
   </picture>
   <video tabindex="-1" muted loop playsinline preload="metadata" aria-label="瀚思通品牌概念片，展示整车行驶、智能座舱、电子产线、光学成像与 AR-HUD 导航">
-   <source media="(max-width: 600px) and (orientation: portrait)" data-film="portrait30" data-src="assets/portrait30.mp4?v=film60b" data-saver="assets/portrait30-saver.webm" type="video/mp4">
-   <source media="(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)" data-film="brandfilm4k" data-src="assets/brandfilm4k.mp4?v=film60b" data-saver="assets/brandfilm-saver.webm" type="video/mp4">
-   <source data-film="brandfilm" data-src="assets/brandfilm.mp4?v=film60b" data-saver="assets/brandfilm-saver.webm" type="video/mp4">
+   <source media="(max-width: 600px) and (orientation: portrait)" data-film="portrait30" data-src="assets/portrait30.mp4?v=cockpit1" data-saver="assets/portrait30-saver.webm?v=cockpit1" type="video/mp4">
+   <source media="(min-width: 1800px), (min-width: 1100px) and (min-resolution: 1.5dppx)" data-film="brandfilm4k" data-src="assets/brandfilm4k.mp4?v=cockpit1" data-saver="assets/brandfilm-saver.webm?v=cockpit1" type="video/mp4">
+   <source data-film="brandfilm" data-src="assets/brandfilm.mp4?v=cockpit1" data-saver="assets/brandfilm-saver.webm?v=cockpit1" type="video/mp4">
   </video>
   <div class="headline"><h1><span class="hero-title">视界即未来</span><span class="sr-only"> | 瀚思通汽车电子</span></h1><p><span>成为全球汽车智能视界的领航者</span></p></div>
   <a href="#products" class="explore">查看产品中心<i></i></a>
